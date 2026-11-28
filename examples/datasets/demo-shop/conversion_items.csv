@@ -1,0 +1,1534 @@
+conversion_id,sku,product_id,name,category,brand,unit_price,quantity,discount
+o000001,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000002,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000003,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000003,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000003,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000004,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,4.90
+o000004,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,18.90
+o000004,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000004,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,4.90
+o000004,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,6.90
+o000005,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000006,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000007,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000008,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000008,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000009,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000010,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000011,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000012,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000013,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,8.90
+o000014,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000014,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000015,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000015,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000016,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000017,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000017,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000018,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000019,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000020,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,14.90
+o000021,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000022,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000023,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000024,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000025,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000025,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000026,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000027,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000028,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000029,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000030,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000030,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000031,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000032,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000033,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000034,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,14.90
+o000034,HM-005,HM005,Air Purifier,home,Acme,249.00,1,24.90
+o000034,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,4.90
+o000035,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000036,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000037,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,12.75
+o000037,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,22.35
+o000038,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000038,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000039,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000040,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000041,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000042,AP-002,AP002,Hoodie,apparel,Lumen,59.00,2,11.80
+o000042,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000043,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000044,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000044,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000044,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000044,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000045,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000045,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000046,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000047,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000047,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000047,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000047,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000048,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000048,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000048,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000048,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000048,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000049,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000049,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000050,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,1.80
+o000051,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000051,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000052,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,1.90
+o000052,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,2,9.00
+o000052,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,9.90
+o000052,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,1.80
+o000053,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000053,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000054,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000055,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000055,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000056,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000056,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000056,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000056,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000057,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000057,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000058,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000059,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000059,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000059,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,2,0.00
+o000059,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000060,BT-004,BT004,Shampoo,beauty,Kiro,12.00,2,0.00
+o000060,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000061,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000062,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000062,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000062,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000063,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000063,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000064,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000064,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000065,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000065,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000066,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000066,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000066,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000067,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000067,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000068,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000068,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000069,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000070,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000070,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000071,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000072,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000073,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000073,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000074,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000075,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000075,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000075,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000076,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000076,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000076,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000076,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000077,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000077,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000078,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000079,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,2,0.00
+o000079,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000079,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000080,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000081,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000081,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000082,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000083,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000084,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000085,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000086,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000087,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000087,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000088,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000089,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000090,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000091,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000091,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000092,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000093,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000093,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000093,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000094,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000095,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,2,0.00
+o000095,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000096,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000097,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000098,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000099,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000099,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000100,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000100,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000101,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000102,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000103,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000104,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000104,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000104,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000104,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000105,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000106,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000106,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000107,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,54.90
+o000108,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000108,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000108,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000109,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000110,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000111,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000112,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000113,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000114,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000115,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000116,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000116,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000117,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000118,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000119,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,6.75
+o000120,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000121,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000122,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000122,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000123,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000123,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000123,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000124,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000124,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000125,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000125,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000125,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000125,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000126,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000126,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000127,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000127,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000128,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000128,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000129,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000129,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,14.90
+o000130,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000130,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000130,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000131,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000131,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000132,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000132,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000132,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000133,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,8.90
+o000133,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,7.50
+o000133,HM-005,HM005,Air Purifier,home,Acme,249.00,1,24.90
+o000133,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000133,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,4.50
+o000134,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000135,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000136,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000137,HM-001,HM001,Ceramic Mug,home,Acme,14.00,2,0.00
+o000138,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000138,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000139,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000140,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000141,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000142,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,2.85
+o000143,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000144,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000145,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000146,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000146,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000146,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000147,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000147,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000148,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000149,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000149,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,2,0.00
+o000149,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000150,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000150,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000151,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000152,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000153,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000154,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000154,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000155,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000156,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000156,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000157,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000158,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000158,HM-001,HM001,Ceramic Mug,home,Acme,14.00,2,0.00
+o000159,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000159,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000159,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000160,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000160,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000161,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,17.90
+o000162,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000163,BT-004,BT004,Shampoo,beauty,Kiro,12.00,2,0.00
+o000163,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000164,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000165,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000166,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000167,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000167,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000168,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000168,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000169,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000169,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000169,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000170,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000171,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000172,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000173,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000173,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000174,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000174,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000175,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000175,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000176,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000177,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000178,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000179,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,12.75
+o000179,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,179.85
+o000180,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000181,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000182,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000182,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000183,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000183,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000184,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000184,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000185,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000185,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000185,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000186,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000186,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000186,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000186,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000187,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000188,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000188,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000189,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000190,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,2,0.00
+o000191,AC-004,AC004,Wallet,accessories,Orbit,49.00,2,0.00
+o000191,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000191,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000192,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000192,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000193,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000193,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,2,0.00
+o000194,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000195,HM-005,HM005,Air Purifier,home,Acme,249.00,1,37.35
+o000195,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,13.35
+o000195,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,7.35
+o000196,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000196,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000197,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000198,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000199,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000200,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000201,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,8.50
+o000202,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000203,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,1.90
+o000204,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,7.35
+o000205,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000206,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000207,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000208,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000208,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000209,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000210,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000211,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,12.90
+o000212,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000212,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000212,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000213,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000213,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000214,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000214,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000215,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000216,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000217,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000218,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000218,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000219,BT-002,BT002,Lipstick,beauty,Kiro,18.00,2,0.00
+o000219,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000220,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000220,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000220,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000220,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000221,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000221,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000222,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000223,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000224,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000225,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000226,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000227,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000228,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000228,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000229,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,2,0.00
+o000229,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000230,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000231,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000231,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000232,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000233,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000234,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000234,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,13.35
+o000234,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000235,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000236,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000236,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000237,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000237,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000237,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000238,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000238,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000239,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000239,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000240,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000241,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000242,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000242,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000243,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000244,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000245,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000246,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000247,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000248,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000248,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000248,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000249,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000249,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000250,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000250,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000251,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000252,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000252,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000252,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000252,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000252,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000253,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,7.35
+o000253,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,10.35
+o000254,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000254,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000254,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000255,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000256,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000257,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000258,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000259,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000259,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,1.80
+o000260,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000260,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000260,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000261,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000261,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000262,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000263,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000263,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000264,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000264,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000265,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000266,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000267,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000267,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000267,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000268,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000269,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000269,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000270,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000271,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000271,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000272,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000273,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000274,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000275,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000275,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000275,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000275,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000276,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000276,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000276,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000276,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000276,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000277,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000277,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000278,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000279,EL-008,EL008,Camera,electronics,Orbit,2199.00,1,0.00
+o000279,BT-004,BT004,Shampoo,beauty,Kiro,12.00,2,0.00
+o000280,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000280,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000281,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000282,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000282,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000282,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000283,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000283,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000284,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000284,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000285,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000286,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000287,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000288,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000288,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000289,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000290,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000291,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000292,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000292,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000293,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000293,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000294,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000294,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000295,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000296,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000296,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000296,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000297,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000298,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000298,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000299,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000300,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000301,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,1.90
+o000301,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000301,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,5.50
+o000301,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000302,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000303,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000303,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000304,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000305,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000305,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000306,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000306,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000306,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000306,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000306,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000307,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000307,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000307,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000308,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000308,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000309,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000309,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000310,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000311,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,11.85
+o000312,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000312,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000313,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000314,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000315,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,49.90
+o000315,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,9.90
+o000316,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000316,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000317,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000317,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000318,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000319,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000319,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000320,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000320,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000320,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000321,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000321,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000321,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000321,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000321,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000322,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000323,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000323,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000324,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000325,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000325,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000326,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000326,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000326,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000326,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000327,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000328,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000329,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000330,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000331,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,82.35
+o000331,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000331,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,2.85
+o000332,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000333,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000333,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000333,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,4.50
+o000333,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000334,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000335,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000336,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000336,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,4.90
+o000337,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000337,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000338,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000338,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000338,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000338,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000338,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000339,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000339,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000339,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000340,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000341,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,7.90
+o000342,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000343,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000344,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000344,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000344,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000345,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000345,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000346,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000347,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000348,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000349,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000349,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000350,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000351,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000351,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000352,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000352,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000352,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000352,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000353,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000354,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000355,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000355,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000355,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000356,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000357,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000357,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000357,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000358,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000359,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000360,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000361,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000362,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000363,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000364,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,6.75
+o000365,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000366,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000367,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000368,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000368,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000369,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000370,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000371,HM-001,HM001,Ceramic Mug,home,Acme,14.00,2,0.00
+o000372,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000373,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000373,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000374,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000374,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000375,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000376,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000377,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000378,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,4.90
+o000379,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000380,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000380,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000380,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000380,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000381,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000381,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000381,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000382,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000383,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000383,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,3.90
+o000384,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000385,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000385,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000386,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000387,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000388,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000389,AC-001,AC001,Backpack,accessories,Orbit,75.00,2,0.00
+o000390,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000391,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000392,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000393,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000394,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000395,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000395,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000396,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000396,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000397,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000398,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000398,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000399,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000399,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000399,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000400,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000401,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000401,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000402,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000402,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,2,0.00
+o000403,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000404,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000405,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000405,EL-008,EL008,Camera,electronics,Orbit,2199.00,1,219.90
+o000405,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,4.50
+o000405,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,8.50
+o000406,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000406,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000407,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000408,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000408,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000409,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000410,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000411,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000411,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000412,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000412,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000413,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000414,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000414,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000415,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000416,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000416,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000416,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000417,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000418,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000419,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,2.10
+o000419,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,10.35
+o000419,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,6.75
+o000420,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000420,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,8.85
+o000421,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000421,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000422,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000423,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000423,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000423,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000423,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000424,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000424,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000425,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000426,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,49.90
+o000426,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,7.50
+o000427,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000427,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000428,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000429,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000429,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000430,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000430,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000431,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000431,BT-003,BT003,Perfume,beauty,Kiro,79.00,2,0.00
+o000431,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,2,0.00
+o000432,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000433,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000433,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000434,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000435,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000436,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000436,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000437,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000438,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000438,HM-003,HM003,Desk Lamp,home,Acme,69.00,2,0.00
+o000439,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000440,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000441,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,1.80
+o000441,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,4.50
+o000441,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,4.90
+o000442,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000443,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,8.50
+o000444,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000445,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000446,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000447,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000447,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000447,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000448,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000448,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000448,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000449,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000449,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000449,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000449,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000449,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000450,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000451,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000451,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000452,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000452,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000453,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000454,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000454,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000455,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,1.90
+o000455,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,5.50
+o000456,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000457,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000457,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000458,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000459,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000460,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000461,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000462,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000463,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,4.50
+o000463,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,4.90
+o000464,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000464,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000464,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000465,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000466,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000467,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,8.25
+o000467,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,26.85
+o000468,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000469,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000470,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000471,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000471,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000472,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000472,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000473,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000474,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000474,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000474,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000475,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000476,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000477,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000478,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000479,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000479,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000479,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000479,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000480,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000481,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000481,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000482,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,1.80
+o000482,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,4.90
+o000482,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,7.50
+o000483,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000483,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000483,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000484,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000485,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000486,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000487,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,2.85
+o000488,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000489,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,2,0.00
+o000490,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000490,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000491,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000492,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000493,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000493,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000494,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000494,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000495,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000496,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000497,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000497,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000497,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000497,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000497,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000498,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000498,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000499,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000500,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000501,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000501,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000502,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000502,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000503,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000503,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000503,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000504,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000505,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000506,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000506,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000507,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000507,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000508,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000509,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000510,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,2.10
+o000511,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000512,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000513,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000513,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,2,0.00
+o000513,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000513,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000514,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000515,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000515,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000516,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000517,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000517,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000517,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000517,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000517,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000518,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000518,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000518,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000519,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000519,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000520,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000521,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000522,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,2.70
+o000522,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000523,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000524,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000524,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000524,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000525,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000526,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000526,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000527,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000528,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000529,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000529,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000530,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000530,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000531,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000532,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000533,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,2,0.00
+o000533,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000533,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000534,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000534,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000535,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000535,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000536,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000536,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000537,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000537,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000537,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000537,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000538,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000538,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000539,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,17.90
+o000540,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000541,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000541,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000541,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000542,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000543,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000543,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000544,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000545,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000545,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000545,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000545,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000546,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000547,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000548,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000548,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000548,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000549,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000549,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000549,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000549,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000549,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000550,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,2.70
+o000551,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000552,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000552,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000553,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000554,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000554,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000555,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000556,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000556,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000557,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000558,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000559,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000559,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000560,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000561,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000561,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000561,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000561,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000561,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000562,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000563,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000563,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000564,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000565,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,5.85
+o000566,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000567,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.80
+o000567,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,2.10
+o000567,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,11.85
+o000568,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000568,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000569,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000569,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000570,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000570,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000571,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000572,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000572,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000572,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000573,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000574,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000574,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000575,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000576,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000576,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000577,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000577,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000577,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000578,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000579,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,3,0.00
+o000580,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000580,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000581,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000581,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000582,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000582,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000583,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,2.70
+o000584,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000584,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000585,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000586,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000587,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,2,0.00
+o000587,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000588,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000589,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000590,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000591,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000591,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000592,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000593,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000593,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000593,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000594,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000595,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,64.90
+o000595,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,7.50
+o000596,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000597,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000598,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,22.35
+o000598,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,8.25
+o000598,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,52.35
+o000599,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000600,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000600,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000600,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000600,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000600,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000601,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000602,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000602,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000602,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000603,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000604,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000605,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000606,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000606,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000607,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000608,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000609,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000609,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000609,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000610,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000610,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000610,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000610,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000610,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000611,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000612,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000612,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000613,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000614,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000615,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000615,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000616,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000616,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000617,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000618,AP-002,AP002,Hoodie,apparel,Lumen,59.00,2,0.00
+o000618,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000619,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000619,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000620,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000621,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,7.35
+o000621,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.80
+o000622,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000623,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000623,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,17.90
+o000624,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000624,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000625,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000626,BT-001,BT001,Face Serum,beauty,Kiro,34.00,2,0.00
+o000626,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000626,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000626,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000627,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,7.50
+o000628,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,2.70
+o000628,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,13.35
+o000628,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,22.35
+o000629,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000630,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000631,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000632,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000632,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000633,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000634,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000634,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000634,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000634,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000635,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000636,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000637,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000638,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,5.50
+o000638,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000639,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000639,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,1.90
+o000639,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,189.90
+o000640,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000640,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000640,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000641,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000642,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000643,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000644,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000645,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000646,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000647,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000648,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000649,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000650,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000650,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000651,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000651,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000652,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000652,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000652,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000652,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000652,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000653,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000653,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000653,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000654,BT-001,BT001,Face Serum,beauty,Kiro,34.00,2,0.00
+o000654,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000654,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000655,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,12.90
+o000656,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000656,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000657,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000658,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000659,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000659,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000659,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000660,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,2,0.00
+o000661,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000662,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,5.10
+o000662,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,2.10
+o000663,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000664,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000665,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000665,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000666,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000666,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000666,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000667,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000668,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000668,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000668,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000668,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000669,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000670,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000671,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000672,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000673,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000674,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000675,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000676,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000677,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000678,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000678,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,2,0.00
+o000679,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000680,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000680,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000681,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000682,HM-001,HM001,Ceramic Mug,home,Acme,14.00,2,0.00
+o000682,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000682,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000683,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000684,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000684,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000684,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000685,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000686,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000687,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000687,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000688,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000689,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,2,0.00
+o000689,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000690,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,12.90
+o000690,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,4.90
+o000690,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000691,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000691,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000691,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000692,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000693,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000694,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000695,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000696,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000697,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000697,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000698,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000699,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000700,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,17.90
+o000701,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000702,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000703,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000704,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000705,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,1.40
+o000705,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,17.90
+o000705,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,3.90
+o000706,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000707,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000707,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000707,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000708,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000709,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000710,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000710,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000710,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000711,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000711,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000712,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000713,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000714,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000714,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000714,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000715,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000715,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,12.00
+o000716,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000717,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000718,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000719,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000720,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000721,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000721,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000721,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000721,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000722,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000722,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000722,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000723,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000724,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.80
+o000724,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,179.85
+o000725,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000726,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000727,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000727,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000728,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000728,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000729,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000730,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000731,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000732,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,19.35
+o000733,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000734,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000735,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000736,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000736,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000736,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000737,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000737,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000737,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000737,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000738,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000738,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000738,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000739,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,2,0.00
+o000739,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000739,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000740,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000741,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000741,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000741,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000742,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000742,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000743,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000743,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000744,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000744,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000745,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000745,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000746,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000746,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,2,0.00
+o000747,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000748,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000749,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000749,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000750,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,2.85
+o000751,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000751,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000751,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000751,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000752,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000752,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000753,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000754,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000755,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,12.90
+o000755,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,5.50
+o000756,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000756,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000757,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000758,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000758,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000759,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000760,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000760,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000760,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000761,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000761,HM-006,HM006,Espresso Machine,home,Acme,649.00,1,0.00
+o000762,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000763,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000763,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000763,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000764,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000764,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000764,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000765,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000766,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000766,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000767,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000767,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000767,BT-004,BT004,Shampoo,beauty,Kiro,12.00,2,0.00
+o000768,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000769,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000769,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000770,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000771,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000772,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000773,EL-003,EL003,Tablet,electronics,Orbit,499.00,1,0.00
+o000773,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000774,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000775,EL-005,EL005,Laptop,electronics,Orbit,1599.00,1,0.00
+o000775,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000776,BT-001,BT001,Face Serum,beauty,Kiro,34.00,2,0.00
+o000776,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000776,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000777,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000778,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000778,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000778,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000779,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000779,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000779,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000779,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000780,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000781,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000781,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000782,EL-007,EL007,4K TV,electronics,Orbit,1899.00,1,0.00
+o000783,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.80
+o000784,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000784,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000784,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000785,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000786,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000787,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000787,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000788,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000789,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000790,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000791,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000791,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000792,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000793,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000793,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000793,HM-001,HM001,Ceramic Mug,home,Acme,14.00,2,0.00
+o000793,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000794,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000795,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000795,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000796,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000796,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000796,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000796,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000797,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000797,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000798,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000799,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000800,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000801,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000802,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000802,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000803,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000804,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000804,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000804,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000804,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000805,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000806,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000807,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000807,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000808,BT-002,BT002,Lipstick,beauty,Kiro,18.00,2,0.00
+o000808,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000808,HM-006,HM006,Espresso Machine,home,Acme,649.00,2,0.00
+o000809,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000809,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000810,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000811,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000812,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000813,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000813,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000813,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000813,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000814,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000814,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000815,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000815,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000816,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000817,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000818,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000819,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000820,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000820,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000820,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000821,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000821,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000822,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000822,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000823,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000824,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000824,HM-004,HM004,Coffee Maker,home,Acme,129.00,1,0.00
+o000825,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000825,HM-002,HM002,Throw Blanket,home,Acme,49.00,2,0.00
+o000826,FW-003,FW003,Sneakers,footwear,Orbit,85.00,2,0.00
+o000826,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000826,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000827,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000827,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000828,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000829,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000830,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000831,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000832,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000832,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000833,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000833,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,0.00
+o000834,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000835,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,9.90
+o000835,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000835,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,14.90
+o000835,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,119.90
+o000836,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000836,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000837,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000837,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000838,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000839,BT-003,BT003,Perfume,beauty,Kiro,79.00,2,0.00
+o000839,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000840,BT-001,BT001,Face Serum,beauty,Kiro,34.00,2,0.00
+o000840,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000840,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000841,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000841,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000842,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000842,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000843,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000844,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000845,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000846,EL-004,EL004,Smartwatch,electronics,Orbit,349.00,1,0.00
+o000847,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000848,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000849,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000849,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000850,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000851,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000852,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,12.75
+o000853,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000854,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000855,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,3.40
+o000856,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000856,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000856,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000856,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000857,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000858,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000859,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000860,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000861,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,1.20
+o000862,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,1,0.00
+o000863,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000864,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000865,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,0.00
+o000865,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000865,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000866,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,2.10
+o000867,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000868,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000869,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000869,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000870,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,19.35
+o000871,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000872,EL-006,EL006,Smartphone,electronics,Orbit,1199.00,1,0.00
+o000872,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000872,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000873,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000874,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000875,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000875,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000876,EL-009,EL009,Gaming Console,electronics,Orbit,549.00,1,0.00
+o000876,AC-004,AC004,Wallet,accessories,Orbit,49.00,1,0.00
+o000876,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000877,BT-002,BT002,Lipstick,beauty,Kiro,18.00,1,0.00
+o000878,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000878,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000878,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000879,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000880,FW-002,FW002,Leather Boots,footwear,Vexa,179.00,1,0.00
+o000880,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000880,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000881,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000882,AP-001,AP001,Basic Tee,apparel,Lumen,19.00,1,0.00
+o000883,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000884,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000884,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000884,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000885,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000885,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000886,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000886,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000887,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000888,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000889,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,0.00
+o000890,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000890,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000891,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,0.00
+o000892,HM-002,HM002,Throw Blanket,home,Acme,49.00,1,7.35
+o000892,AC-001,AC001,Backpack,accessories,Orbit,75.00,1,11.25
+o000893,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000894,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,0.00
+o000895,FW-004,FW004,Sandals,footwear,Orbit,39.00,1,0.00
+o000896,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000897,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000897,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000898,BT-004,BT004,Shampoo,beauty,Kiro,12.00,1,0.00
+o000899,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000900,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,5.50
+o000901,BT-003,BT003,Perfume,beauty,Kiro,79.00,1,0.00
+o000901,HM-001,HM001,Ceramic Mug,home,Acme,14.00,1,0.00
+o000902,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,0.00
+o000903,AC-003,AC003,Watch,accessories,Vexa,299.00,1,0.00
+o000904,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000905,AP-003,AP003,Denim Jacket,apparel,Nordal,89.00,1,8.90
+o000905,FW-003,FW003,Sneakers,footwear,Orbit,85.00,1,8.50
+o000905,AP-006,AP006,Wool Coat,apparel,Nordal,189.00,1,18.90
+o000905,AP-002,AP002,Hoodie,apparel,Lumen,59.00,1,5.90
+o000906,EL-001,EL001,Wireless Earbuds,electronics,Orbit,149.00,2,0.00
+o000906,EL-002,EL002,Smart Speaker,electronics,Orbit,99.00,1,0.00
+o000906,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000906,HM-005,HM005,Air Purifier,home,Acme,249.00,1,0.00
+o000907,AP-005,AP005,Chino Pants,apparel,Lumen,55.00,1,0.00
+o000907,FW-001,FW001,Running Shoes,footwear,Vexa,120.00,1,0.00
+o000907,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00
+o000907,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000908,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000909,HM-003,HM003,Desk Lamp,home,Acme,69.00,1,0.00
+o000909,BT-001,BT001,Face Serum,beauty,Kiro,34.00,1,0.00
+o000909,AC-002,AC002,Sunglasses,accessories,Vexa,129.00,1,0.00
+o000909,AP-004,AP004,Linen Shirt,apparel,Nordal,45.00,1,0.00

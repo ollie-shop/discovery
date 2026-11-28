@@ -1,0 +1,615 @@
+error_id,session_id,ts,kind,code,message,step,path
+x000001,s000001,2026-10-25 20:16:08,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000002,s000033,2026-10-29 14:00:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000003,s000035,2026-10-18 21:37:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000004,s000036,2026-10-22 08:48:34,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000005,s000042,2026-10-30 05:50:45,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000006,s000045,2026-10-13 20:09:58,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000007,s000048,2026-10-09 05:54:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000008,s000049,2026-10-14 07:48:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000009,s000058,2026-10-21 21:33:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000010,s000059,2026-10-28 04:03:40,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000011,s000066,2026-10-05 19:47:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000012,s000068,2026-10-10 13:00:10,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000013,s000071,2026-10-18 09:10:34,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000014,s000076,2026-10-24 20:00:02,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000015,s000076,2026-10-24 20:02:09,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000016,s000081,2026-10-06 08:40:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000017,s000082,2026-10-11 19:12:25,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000018,s000083,2026-10-22 22:12:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000019,s000088,2026-10-11 21:19:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000020,s000089,2026-10-02 11:12:47,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000021,s000093,2026-10-06 23:48:53,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000022,s000096,2026-10-11 21:39:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000023,s000100,2026-10-09 14:54:10,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000024,s000101,2026-10-27 11:24:09,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000025,s000108,2026-10-01 07:57:06,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000026,s000108,2026-10-01 07:57:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000027,s000110,2026-10-13 14:28:37,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000028,s000120,2026-10-29 23:42:23,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000029,s000121,2026-10-26 17:01:56,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000030,s000123,2026-10-10 22:44:02,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000031,s000123,2026-10-10 22:44:46,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000032,s000128,2026-10-29 13:10:15,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000033,s000128,2026-10-29 13:10:15,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000034,s000130,2026-10-18 09:32:25,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000035,s000132,2026-10-04 23:08:52,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000036,s000153,2026-10-02 15:49:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000037,s000163,2026-10-25 13:34:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000038,s000164,2026-10-26 13:34:04,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000039,s000165,2026-10-12 20:27:40,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000040,s000170,2026-10-30 10:11:05,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000041,s000173,2026-10-02 18:03:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000042,s000176,2026-10-08 01:39:18,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000043,s000187,2026-10-30 08:29:25,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000044,s000187,2026-10-30 08:30:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000045,s000195,2026-10-27 15:10:07,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000046,s000216,2026-10-06 21:32:23,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000047,s000226,2026-10-26 22:45:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000048,s000246,2026-10-30 16:49:05,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000049,s000255,2026-10-01 17:14:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000050,s000262,2026-10-03 12:45:18,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000051,s000265,2026-10-22 18:21:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000052,s000271,2026-10-07 12:39:00,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000053,s000275,2026-10-20 19:25:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000054,s000276,2026-10-17 22:28:51,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000055,s000288,2026-10-08 14:22:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000056,s000289,2026-10-26 11:50:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000057,s000291,2026-10-08 13:37:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000058,s000299,2026-10-16 14:55:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000059,s000300,2026-10-06 07:29:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000060,s000304,2026-10-03 19:46:08,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000061,s000312,2026-10-05 08:51:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000062,s000317,2026-10-26 15:27:00,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000063,s000322,2026-10-15 18:24:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000064,s000326,2026-10-20 10:57:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000065,s000331,2026-10-05 03:19:32,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000066,s000333,2026-10-30 09:26:28,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000067,s000344,2026-10-12 09:50:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000068,s000358,2026-10-28 21:23:50,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000069,s000360,2026-10-03 15:19:59,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000070,s000365,2026-10-18 11:17:43,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000071,s000372,2026-10-25 13:40:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000072,s000377,2026-10-22 16:03:02,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000073,s000381,2026-10-14 02:04:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000074,s000413,2026-10-02 21:38:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000075,s000424,2026-10-15 11:54:24,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000076,s000426,2026-10-21 14:52:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000077,s000428,2026-10-29 19:57:50,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000078,s000432,2026-10-30 17:18:58,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000079,s000434,2026-10-04 13:26:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000080,s000436,2026-10-28 20:49:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000081,s000438,2026-10-03 15:01:46,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000082,s000450,2026-10-03 22:45:40,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000083,s000466,2026-10-30 17:43:18,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000084,s000466,2026-10-30 17:44:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000085,s000469,2026-10-04 11:44:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000086,s000489,2026-10-04 02:16:15,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000087,s000497,2026-10-02 13:42:55,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000088,s000498,2026-10-04 15:53:05,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000089,s000508,2026-10-23 14:16:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000090,s000511,2026-10-07 08:13:19,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000091,s000511,2026-10-07 08:13:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000092,s000515,2026-10-23 02:34:25,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000093,s000517,2026-10-24 12:06:08,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000094,s000529,2026-10-16 13:10:51,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000095,s000530,2026-10-27 19:39:47,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000096,s000542,2026-10-27 16:50:10,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000097,s000542,2026-10-27 16:51:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000098,s000551,2026-10-24 17:51:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000099,s000555,2026-10-12 18:12:27,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000100,s000569,2026-10-13 07:47:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000101,s000587,2026-10-06 23:20:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000102,s000593,2026-10-22 22:27:54,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000103,s000601,2026-10-04 15:48:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000104,s000603,2026-10-19 11:50:34,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000105,s000603,2026-10-19 11:52:47,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000106,s000612,2026-10-05 23:17:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000107,s000617,2026-10-12 08:35:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000108,s000627,2026-10-12 17:04:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000109,s000629,2026-10-08 21:27:24,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000110,s000634,2026-10-27 05:59:08,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000111,s000646,2026-10-21 14:06:39,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000112,s000647,2026-10-01 10:35:19,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000113,s000648,2026-10-28 06:12:48,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000114,s000648,2026-10-28 06:13:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000115,s000654,2026-10-14 09:46:15,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000116,s000656,2026-10-17 13:44:35,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000117,s000658,2026-10-23 21:38:34,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000118,s000661,2026-10-25 16:04:07,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000119,s000666,2026-10-03 16:57:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000120,s000675,2026-10-07 10:29:00,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000121,s000680,2026-10-12 15:54:36,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000122,s000680,2026-10-12 15:56:57,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000123,s000722,2026-10-23 20:30:37,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000124,s000724,2026-10-20 23:27:33,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000125,s000727,2026-10-19 12:56:36,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000126,s000728,2026-10-05 23:31:10,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000127,s000739,2026-10-14 21:25:18,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000128,s000759,2026-10-13 18:44:29,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000129,s000761,2026-10-14 18:58:55,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000130,s000768,2026-10-13 20:35:15,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000131,s000775,2026-10-09 23:23:21,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000132,s000778,2026-10-04 17:53:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000133,s000780,2026-10-26 13:16:45,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000134,s000786,2026-10-03 09:06:00,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000135,s000794,2026-10-27 13:46:10,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000136,s000796,2026-10-24 17:24:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000137,s000806,2026-10-13 22:29:58,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000138,s000808,2026-10-19 03:41:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000139,s000815,2026-10-29 04:25:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000140,s000818,2026-10-22 14:25:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000141,s000823,2026-10-17 06:08:10,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000142,s000841,2026-10-10 12:27:41,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000143,s000844,2026-10-14 22:39:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000144,s000849,2026-10-21 08:00:33,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000145,s000850,2026-10-25 16:18:33,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000146,s000858,2026-10-06 23:14:52,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000147,s000862,2026-10-01 01:02:52,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000148,s000877,2026-10-28 18:03:55,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000149,s000878,2026-10-29 22:02:23,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000150,s000880,2026-10-02 14:04:26,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000151,s000882,2026-10-12 00:14:22,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000152,s000883,2026-10-16 21:42:40,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000153,s000886,2026-10-27 12:52:12,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000154,s000893,2026-10-21 18:37:08,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000155,s000912,2026-10-21 12:58:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000156,s000918,2026-10-23 19:25:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000157,s000925,2026-10-18 00:11:34,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000158,s000931,2026-10-29 16:25:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000159,s000936,2026-10-07 21:18:11,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000160,s000937,2026-10-07 16:35:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000161,s000942,2026-10-04 07:27:02,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000162,s000949,2026-10-04 11:39:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000163,s000952,2026-10-28 10:49:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000164,s000968,2026-10-21 14:55:50,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000165,s000971,2026-10-25 09:55:58,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000166,s000975,2026-10-12 17:27:22,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000167,s000988,2026-10-18 11:35:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000168,s001012,2026-10-03 11:02:24,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000169,s001015,2026-10-24 15:10:48,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000170,s001015,2026-10-24 15:12:43,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000171,s001016,2026-10-06 09:45:32,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000172,s001021,2026-10-13 14:31:18,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000173,s001023,2026-10-07 12:42:56,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000174,s001035,2026-10-13 23:38:45,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000175,s001040,2026-10-22 12:59:06,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000176,s001050,2026-10-04 21:56:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000177,s001055,2026-10-08 15:40:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000178,s001056,2026-10-23 17:53:04,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000179,s001056,2026-10-23 17:54:13,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000180,s001057,2026-10-12 20:59:56,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000181,s001059,2026-10-19 13:32:07,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000182,s001067,2026-10-12 20:50:21,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000183,s001067,2026-10-12 20:51:05,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000184,s001074,2026-10-22 02:03:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000185,s001079,2026-10-02 09:30:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000186,s001088,2026-10-14 14:09:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000187,s001089,2026-10-24 16:05:05,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000188,s001093,2026-10-19 14:58:20,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000189,s001101,2026-10-04 13:41:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000190,s001102,2026-10-22 19:10:37,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000191,s001110,2026-10-02 20:56:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000192,s001121,2026-10-27 19:01:43,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000193,s001125,2026-10-05 22:20:33,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000194,s001128,2026-10-06 08:33:56,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000195,s001139,2026-10-08 21:19:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000196,s001144,2026-10-13 21:56:43,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000197,s001154,2026-10-16 05:52:47,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000198,s001177,2026-10-07 21:21:20,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000199,s001182,2026-10-11 18:03:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000200,s001184,2026-10-30 12:14:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000201,s001184,2026-10-30 12:15:36,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000202,s001187,2026-10-21 14:54:15,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000203,s001188,2026-10-21 20:19:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000204,s001189,2026-10-20 08:35:58,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000205,s001192,2026-10-21 15:56:35,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000206,s001196,2026-10-03 23:48:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000207,s001202,2026-10-22 08:10:40,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000208,s001205,2026-10-11 23:55:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000209,s001207,2026-10-09 16:32:13,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000210,s001207,2026-10-09 16:32:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000211,s001207,2026-10-09 16:32:34,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000212,s001222,2026-10-29 21:05:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000213,s001227,2026-10-16 01:22:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000214,s001228,2026-10-10 20:26:30,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000215,s001242,2026-10-20 06:51:17,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000216,s001262,2026-10-24 12:17:49,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000217,s001264,2026-10-12 11:48:40,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000218,s001265,2026-10-22 17:18:34,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000219,s001296,2026-10-05 17:47:09,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000220,s001298,2026-10-10 10:44:21,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000221,s001310,2026-10-22 20:12:21,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000222,s001315,2026-10-23 20:16:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000223,s001319,2026-10-14 20:01:25,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000224,s001321,2026-10-01 22:28:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000225,s001332,2026-10-13 01:02:20,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000226,s001342,2026-10-10 12:03:07,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000227,s001344,2026-10-20 17:31:52,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000228,s001346,2026-10-19 10:40:50,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000229,s001366,2026-10-21 18:09:02,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000230,s001386,2026-10-28 21:24:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000231,s001398,2026-10-10 21:18:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000232,s001426,2026-10-12 09:34:18,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000233,s001432,2026-10-04 12:23:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000234,s001443,2026-10-19 14:29:00,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000235,s001445,2026-10-08 10:40:55,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000236,s001445,2026-10-08 10:40:55,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000237,s001460,2026-10-01 11:11:03,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000238,s001470,2026-10-02 22:52:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000239,s001472,2026-10-03 19:42:53,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000240,s001474,2026-10-18 22:55:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000241,s001475,2026-10-30 23:02:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000242,s001488,2026-10-08 07:33:00,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000243,s001491,2026-10-23 13:35:15,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000244,s001495,2026-10-09 13:51:55,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000245,s001516,2026-10-15 16:21:21,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000246,s001516,2026-10-15 16:23:31,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000247,s001519,2026-10-23 19:31:05,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000248,s001527,2026-10-27 17:10:34,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000249,s001538,2026-10-08 21:32:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000250,s001543,2026-10-23 11:45:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000251,s001545,2026-10-27 05:16:58,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000252,s001547,2026-10-24 12:20:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000253,s001550,2026-10-11 17:09:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000254,s001556,2026-10-28 17:19:50,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000255,s001561,2026-10-23 15:18:19,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000256,s001563,2026-10-26 12:50:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000257,s001576,2026-10-25 22:22:52,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000258,s001582,2026-10-10 20:47:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000259,s001588,2026-10-27 07:41:22,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000260,s001593,2026-10-17 20:47:02,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000261,s001595,2026-10-11 09:49:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000262,s001606,2026-10-01 13:32:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000263,s001610,2026-10-09 22:13:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000264,s001611,2026-10-18 07:30:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000265,s001618,2026-10-27 22:17:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000266,s001628,2026-10-28 20:51:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000267,s001630,2026-10-27 06:53:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000268,s001636,2026-10-26 13:30:21,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000269,s001636,2026-10-26 13:31:11,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000270,s001643,2026-10-12 19:51:29,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000271,s001655,2026-10-18 08:43:30,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000272,s001658,2026-10-02 22:49:21,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000273,s001663,2026-10-20 22:10:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000274,s001667,2026-10-25 15:56:28,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000275,s001670,2026-10-18 23:32:30,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000276,s001678,2026-10-02 22:47:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000277,s001680,2026-10-11 22:37:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000278,s001685,2026-10-18 23:26:20,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000279,s001686,2026-10-14 14:28:00,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000280,s001688,2026-10-01 05:27:06,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000281,s001695,2026-10-26 20:51:05,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000282,s001700,2026-10-04 11:43:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000283,s001704,2026-10-14 08:17:11,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000284,s001711,2026-10-18 12:40:37,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000285,s001712,2026-10-19 11:22:45,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000286,s001729,2026-10-26 12:23:47,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000287,s001733,2026-10-15 18:18:42,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000288,s001734,2026-10-04 20:12:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000289,s001739,2026-10-23 10:29:40,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000290,s001741,2026-10-07 23:07:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000291,s001745,2026-10-25 15:52:09,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000292,s001757,2026-10-25 07:44:57,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000293,s001766,2026-10-10 17:51:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000294,s001767,2026-10-11 15:06:45,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000295,s001770,2026-10-04 08:53:12,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000296,s001792,2026-10-14 03:29:07,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000297,s001793,2026-10-01 18:06:35,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000298,s001802,2026-10-13 21:17:18,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000299,s001805,2026-10-13 11:32:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000300,s001807,2026-10-08 18:10:10,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000301,s001809,2026-10-06 22:35:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000302,s001823,2026-10-08 15:35:59,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000303,s001835,2026-10-04 12:37:30,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000304,s001862,2026-10-21 03:33:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000305,s001869,2026-10-23 11:12:55,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000306,s001878,2026-10-19 13:48:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000307,s001879,2026-10-19 19:45:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000308,s001899,2026-10-13 01:21:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000309,s001902,2026-10-26 12:57:22,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000310,s001925,2026-10-20 13:34:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000311,s001976,2026-10-20 10:09:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000312,s001984,2026-10-19 18:58:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000313,s001985,2026-10-30 07:38:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000314,s001991,2026-10-22 17:37:30,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000315,s002009,2026-10-05 16:19:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000316,s002020,2026-10-24 22:21:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000317,s002038,2026-10-29 12:57:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000318,s002052,2026-10-02 17:01:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000319,s002056,2026-10-11 11:42:36,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000320,s002057,2026-10-22 10:34:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000321,s002065,2026-10-17 23:41:46,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000322,s002066,2026-10-22 17:05:36,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000323,s002071,2026-10-30 12:53:09,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000324,s002072,2026-10-21 12:31:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000325,s002080,2026-10-19 08:19:31,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000326,s002090,2026-10-26 07:32:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000327,s002094,2026-10-08 13:06:54,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000328,s002103,2026-10-14 21:34:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000329,s002108,2026-10-15 23:54:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000330,s002113,2026-10-20 12:55:31,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000331,s002129,2026-10-22 13:13:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000332,s002132,2026-10-01 15:34:41,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000333,s002136,2026-10-23 17:08:21,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000334,s002137,2026-10-02 21:21:39,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000335,s002140,2026-10-18 20:19:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000336,s002147,2026-10-06 14:03:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000337,s002153,2026-10-26 15:26:32,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000338,s002162,2026-10-24 07:28:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000339,s002167,2026-10-21 19:52:21,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000340,s002173,2026-10-19 21:03:18,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000341,s002178,2026-10-09 18:16:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000342,s002184,2026-10-07 21:19:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000343,s002189,2026-10-22 23:00:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000344,s002202,2026-10-17 04:22:37,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000345,s002204,2026-10-07 19:33:27,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000346,s002226,2026-10-06 14:01:59,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000347,s002226,2026-10-06 14:03:11,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000348,s002230,2026-10-10 21:41:05,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000349,s002235,2026-10-08 12:10:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000350,s002237,2026-10-20 16:07:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000351,s002241,2026-10-14 09:23:56,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000352,s002242,2026-10-25 02:34:39,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000353,s002245,2026-10-21 13:41:46,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000354,s002251,2026-10-12 11:10:37,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000355,s002253,2026-10-13 17:35:51,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000356,s002254,2026-10-06 20:23:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000357,s002256,2026-10-03 08:12:37,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000358,s002258,2026-10-29 20:45:35,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000359,s002258,2026-10-29 20:45:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000360,s002283,2026-10-08 13:05:21,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000361,s002290,2026-10-04 15:20:00,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000362,s002295,2026-10-02 16:04:06,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000363,s002302,2026-10-17 12:18:55,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000364,s002302,2026-10-17 12:19:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000365,s002305,2026-10-05 22:54:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000366,s002307,2026-10-12 19:15:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000367,s002309,2026-10-24 22:21:58,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000368,s002319,2026-10-22 02:10:14,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000369,s002335,2026-10-24 20:01:15,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000370,s002338,2026-10-19 06:04:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000371,s002340,2026-10-04 20:26:50,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000372,s002350,2026-10-04 19:09:52,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000373,s002351,2026-10-17 14:42:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000374,s002360,2026-10-07 14:38:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000375,s002369,2026-10-14 09:35:34,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000376,s002381,2026-10-21 15:47:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000377,s002395,2026-10-21 14:34:27,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000378,s002400,2026-10-20 20:42:10,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000379,s002401,2026-10-22 19:17:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000380,s002402,2026-10-13 18:06:35,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000381,s002404,2026-10-20 10:10:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000382,s002406,2026-10-13 23:15:50,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000383,s002409,2026-10-03 08:48:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000384,s002426,2026-10-16 02:21:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000385,s002428,2026-10-17 10:53:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000386,s002436,2026-10-23 13:09:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000387,s002460,2026-10-15 07:36:15,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000388,s002470,2026-10-16 23:12:12,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000389,s002474,2026-10-02 03:51:03,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000390,s002475,2026-10-15 23:34:51,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000391,s002482,2026-10-15 08:52:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000392,s002488,2026-10-08 11:16:21,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000393,s002492,2026-10-08 10:57:29,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000394,s002505,2026-10-03 09:22:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000395,s002520,2026-10-16 17:40:23,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000396,s002521,2026-10-07 10:46:25,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000397,s002524,2026-10-23 12:30:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000398,s002526,2026-10-21 15:12:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000399,s002528,2026-10-02 03:51:37,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000400,s002531,2026-10-02 22:00:31,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000401,s002532,2026-10-24 14:39:41,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000402,s002532,2026-10-24 14:41:48,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000403,s002537,2026-10-17 19:36:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000404,s002538,2026-10-09 22:00:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000405,s002539,2026-10-29 05:34:53,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000406,s002542,2026-10-12 22:03:11,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000407,s002542,2026-10-12 22:03:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000408,s002549,2026-10-04 22:22:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000409,s002554,2026-10-27 09:27:58,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000410,s002560,2026-10-18 15:47:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000411,s002562,2026-10-16 13:27:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000412,s002566,2026-10-06 12:53:23,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000413,s002568,2026-10-09 21:15:42,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000414,s002575,2026-10-22 16:47:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000415,s002578,2026-10-19 21:30:51,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000416,s002586,2026-10-25 20:16:37,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000417,s002602,2026-10-19 19:29:28,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000418,s002605,2026-10-25 19:00:28,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000419,s002607,2026-10-16 18:44:30,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000420,s002612,2026-10-30 12:10:46,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000421,s002623,2026-10-29 06:03:26,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000422,s002638,2026-10-12 07:38:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000423,s002645,2026-10-21 21:00:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000424,s002653,2026-10-04 20:08:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000425,s002658,2026-10-17 15:51:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000426,s002662,2026-10-28 21:44:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000427,s002664,2026-10-19 21:48:05,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000428,s002668,2026-10-29 00:37:16,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000429,s002672,2026-10-21 17:07:58,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000430,s002677,2026-10-30 15:05:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000431,s002678,2026-10-08 09:32:40,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000432,s002678,2026-10-08 09:34:29,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000433,s002679,2026-10-12 22:47:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000434,s002683,2026-10-26 21:13:22,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000435,s002689,2026-10-21 12:16:53,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000436,s002694,2026-10-12 18:36:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000437,s002704,2026-10-14 23:14:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000438,s002705,2026-10-26 22:44:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000439,s002708,2026-10-26 18:18:13,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000440,s002713,2026-10-27 21:35:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000441,s002721,2026-10-21 11:12:25,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000442,s002722,2026-10-05 08:14:08,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000443,s002730,2026-10-13 18:38:22,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000444,s002733,2026-10-09 14:18:55,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000445,s002751,2026-10-01 23:20:29,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000446,s002759,2026-10-07 18:05:09,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000447,s002763,2026-10-07 14:19:29,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000448,s002765,2026-10-11 18:42:38,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000449,s002778,2026-10-30 10:39:02,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000450,s002780,2026-10-05 16:00:35,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000451,s002792,2026-10-25 22:05:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000452,s002801,2026-10-17 13:17:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000453,s002816,2026-10-07 21:19:32,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000454,s002823,2026-10-23 18:34:55,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000455,s002831,2026-10-18 11:55:24,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000456,s002837,2026-10-29 20:32:20,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000457,s002849,2026-10-01 15:14:49,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000458,s002851,2026-10-14 02:14:12,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000459,s002851,2026-10-14 02:15:07,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000460,s002855,2026-10-05 14:43:50,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000461,s002855,2026-10-05 14:46:07,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000462,s002863,2026-10-15 15:55:07,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000463,s002870,2026-10-19 08:51:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000464,s002877,2026-10-14 10:08:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000465,s002901,2026-10-19 11:43:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000466,s002933,2026-10-04 14:21:56,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000467,s002935,2026-10-30 09:31:28,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000468,s002937,2026-10-26 22:01:09,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000469,s002938,2026-10-09 09:34:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000470,s002941,2026-10-14 07:07:01,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000471,s002943,2026-10-07 06:22:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000472,s002947,2026-10-20 11:14:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000473,s002948,2026-10-06 16:09:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000474,s002949,2026-10-06 20:12:37,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000475,s002951,2026-10-04 04:42:56,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000476,s002952,2026-10-26 21:00:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000477,s002958,2026-10-14 21:32:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000478,s002959,2026-10-22 10:00:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000479,s002961,2026-10-14 13:26:12,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000480,s002962,2026-10-04 21:01:11,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000481,s002976,2026-10-29 11:52:51,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000482,s002977,2026-10-06 17:39:20,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000483,s002979,2026-10-26 13:55:15,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000484,s002993,2026-10-20 10:15:15,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000485,s003007,2026-10-08 01:31:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000486,s003008,2026-10-26 14:10:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000487,s003037,2026-10-21 13:43:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000488,s003049,2026-10-23 12:46:11,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000489,s003050,2026-10-18 20:28:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000490,s003065,2026-10-30 13:44:42,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000491,s003068,2026-10-26 20:07:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000492,s003073,2026-10-11 21:53:03,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000493,s003077,2026-10-15 20:47:34,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000494,s003084,2026-10-18 12:25:59,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000495,s003095,2026-10-24 22:34:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000496,s003106,2026-10-01 13:06:14,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000497,s003130,2026-10-30 11:59:56,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000498,s003132,2026-10-17 20:00:46,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000499,s003139,2026-10-15 06:01:33,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000500,s003140,2026-10-01 18:51:03,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000501,s003141,2026-10-13 13:22:03,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000502,s003141,2026-10-13 13:25:08,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000503,s003147,2026-10-16 09:50:54,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000504,s003147,2026-10-16 09:51:23,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000505,s003153,2026-10-04 13:57:01,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000506,s003163,2026-10-08 22:17:31,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000507,s003174,2026-10-25 12:39:30,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000508,s003176,2026-10-20 07:09:17,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000509,s003185,2026-10-18 23:37:01,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000510,s003197,2026-10-30 16:38:19,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000511,s003199,2026-10-09 12:19:55,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000512,s003203,2026-10-09 16:00:53,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000513,s003205,2026-10-14 14:04:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000514,s003207,2026-10-05 13:10:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000515,s003213,2026-10-08 16:06:45,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000516,s003216,2026-10-02 20:26:54,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000517,s003225,2026-10-12 04:21:43,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000518,s003226,2026-10-19 16:21:53,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000519,s003229,2026-10-21 22:13:57,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000520,s003230,2026-10-07 15:46:43,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000521,s003240,2026-10-04 20:52:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000522,s003244,2026-10-04 22:53:39,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000523,s003255,2026-10-29 10:42:04,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000524,s003263,2026-10-09 00:41:02,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000525,s003264,2026-10-04 22:18:04,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000526,s003276,2026-10-09 16:48:11,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000527,s003281,2026-10-19 16:32:35,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000528,s003284,2026-10-28 20:31:20,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000529,s003284,2026-10-28 20:32:25,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000530,s003287,2026-10-03 14:10:27,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000531,s003301,2026-10-17 13:51:57,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000532,s003325,2026-10-08 07:49:25,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000533,s003333,2026-10-09 22:17:30,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000534,s003339,2026-10-24 22:28:59,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000535,s003339,2026-10-24 22:31:12,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000536,s003343,2026-10-13 21:37:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000537,s003346,2026-10-13 12:26:29,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000538,s003349,2026-10-19 11:01:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000539,s003350,2026-10-29 15:10:53,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000540,s003358,2026-10-24 15:43:14,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000541,s003368,2026-10-02 20:46:17,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000542,s003379,2026-10-18 12:05:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000543,s003381,2026-10-10 08:05:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000544,s003388,2026-10-29 07:03:59,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000545,s003394,2026-10-03 19:03:56,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000546,s003396,2026-10-23 06:29:13,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000547,s003398,2026-10-23 11:33:52,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000548,s003418,2026-10-03 07:19:09,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000549,s003437,2026-10-08 03:04:21,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000550,s003442,2026-10-30 07:35:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000551,s003444,2026-10-23 23:09:27,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000552,s003458,2026-10-17 22:31:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000553,s003465,2026-10-22 22:43:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000554,s003470,2026-10-24 13:00:47,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000555,s003475,2026-10-21 15:59:45,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000556,s003478,2026-10-21 19:42:51,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000557,s003490,2026-10-16 18:37:23,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000558,s003490,2026-10-16 18:39:35,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000559,s003492,2026-10-22 08:16:30,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000560,s003493,2026-10-30 11:16:42,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000561,s003496,2026-10-15 21:42:10,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000562,s003503,2026-10-24 17:39:00,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000563,s003504,2026-10-24 17:25:45,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000564,s003508,2026-10-26 21:23:26,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000565,s003509,2026-10-30 09:16:15,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000566,s003509,2026-10-30 09:18:04,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000567,s003546,2026-10-13 20:11:51,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000568,s003547,2026-10-13 08:26:26,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000569,s003548,2026-10-09 23:28:02,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000570,s003549,2026-10-01 14:11:39,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000571,s003549,2026-10-01 14:13:04,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000572,s003550,2026-10-30 20:17:03,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000573,s003556,2026-10-13 19:35:45,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000574,s003561,2026-10-30 20:56:59,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000575,s003564,2026-10-24 17:55:03,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000576,s003564,2026-10-24 17:56:53,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000577,s003576,2026-10-12 11:45:14,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000578,s003610,2026-10-22 19:52:40,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000579,s003624,2026-10-22 18:03:21,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000580,s003635,2026-10-06 17:14:59,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000581,s003640,2026-10-19 19:25:19,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000582,s003651,2026-10-15 12:50:31,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000583,s003654,2026-10-14 22:53:17,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000584,s003660,2026-10-17 13:14:14,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000585,s003661,2026-10-11 10:22:34,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000586,s003661,2026-10-11 10:22:34,network,ERR_TIMEOUT,Shipping quote request timed out,shipping,/checkout/shipping
+x000587,s003665,2026-10-08 20:18:51,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000588,s003684,2026-10-12 21:19:16,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000589,s003686,2026-10-12 21:35:40,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000590,s003689,2026-10-17 19:14:27,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000591,s003689,2026-10-17 19:14:54,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000592,s003692,2026-10-24 20:44:45,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000593,s003695,2026-10-12 21:34:41,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000594,s003696,2026-10-23 07:51:53,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000595,s003697,2026-10-21 15:54:20,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000596,s003698,2026-10-06 18:47:45,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000597,s003704,2026-10-06 22:13:04,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000598,s003706,2026-10-09 16:35:46,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000599,s003708,2026-10-08 03:46:03,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000600,s003714,2026-10-04 16:40:07,validation,COUPON_INVALID,Coupon code is not valid,payment,/checkout/payment
+x000601,s003714,2026-10-04 16:41:53,payment,card_declined,Card declined by issuer,payment,/checkout/payment
+x000602,s003734,2026-10-22 18:04:28,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000603,s003734,2026-10-22 18:05:24,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000604,s003739,2026-10-10 02:07:44,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000605,s003765,2026-10-22 12:52:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000606,s003768,2026-10-07 17:40:17,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000607,s003776,2026-10-30 19:42:48,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000608,s003782,2026-10-05 11:53:08,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000609,s003785,2026-10-10 22:37:15,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000610,s003791,2026-10-18 22:45:53,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000611,s003793,2026-10-07 14:59:37,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000612,s003796,2026-10-23 14:55:59,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping
+x000613,s003800,2026-10-27 17:10:50,validation,ZIP_INVALID,Postal code not found,shipping,/checkout/shipping
+x000614,s003800,2026-10-27 17:12:18,js,TypeError_continue_btn,TypeError: undefined is not an object (evaluating 'btn.dataset.next'),shipping,/checkout/shipping

@@ -1,0 +1,210 @@
+//! Source adapters: posthog against a local mock server, http, mcp, command.
+
+mod common;
+
+use async_trait::async_trait;
+use discovery_core::target::TargetContext;
+use discovery_data::{DataWorkspace, DateRange, McpCaller, SourceContext, ingest_all};
+use serde_json::{Value, json};
+
+fn ctx<'a>(
+    target: &'a TargetContext,
+    dir: &std::path::Path,
+    mcp: Option<&'a dyn McpCaller>,
+) -> SourceContext<'a> {
+    SourceContext {
+        target,
+        range: DateRange::parse("2026-10-01..2026-10-30").unwrap(),
+        mcp,
+        cache_dir: dir.join("cache"),
+        settings: json!({}),
+    }
+}
+
+#[tokio::test]
+async fn posthog_adapter_against_mock_server() {
+    let (base, log) = common::mock_server(|body| {
+        if body.contains("GROUP BY session_id") {
+            json!({
+                "columns": ["session_id", "visitor_id", "started_at", "ended_at", "device", "os", "browser", "country", "region",
+                            "referrer", "utm_source", "utm_medium", "utm_campaign", "landing_path", "exit_path", "pageviews",
+                            "events", "converted", "revenue"],
+                "results": [
+                    ["ph-s1", "p1", "2026-10-02T10:00:00Z", "2026-10-02T10:05:00Z", "Mobile", "iOS", "Safari", "US", null, null, null, null, null, "/cart", "/checkout", 2, 3, true, 120.5],
+                    ["ph-s2", "p2", "2026-10-02T11:00:00Z", "2026-10-02T11:01:00Z", "Desktop", "Windows", "Chrome", "US", null, null, null, null, null, "/cart", "/cart", 1, 1, false, null]
+                ],
+                "hasMore": false
+            })
+            .to_string()
+        } else {
+            json!({
+                "columns": ["event_id", "session_id", "visitor_id", "ts", "name", "step", "path", "p__device", "p__browser", "p__os",
+                            "p__country", "p__cart_total", "p__customer_email"],
+                "results": [
+                    ["u1", "ph-s1", "p1", "2026-10-02T10:00:00Z", "checkout_step_viewed", "cart", "/cart", "Mobile", "Safari", "iOS", "US", 120.5, "a@b.co"],
+                    ["u2", "ph-s1", "p1", "2026-10-02T10:03:00Z", "checkout_step_viewed", "payment", "/checkout", "Mobile", "Safari", "iOS", "US", 120.5, null],
+                    ["u3", "ph-s2", "p2", "2026-10-02T11:00:00Z", "checkout_step_viewed", "cart", "/cart", "Desktop", "Chrome", "Windows", "US", 40, null]
+                ],
+                "hasMore": false
+            })
+            .to_string()
+        }
+    })
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let target = TargetContext::from_input("shop.test");
+    let ws = DataWorkspace::in_memory().unwrap();
+    let source = json!({
+        "type": "posthog", "host": base, "project_id": "123",
+        "api_key": "${DISCOVERY_TEST_UNSET_PH_KEY:-phx_test_key}",
+        "filter": "properties.$host = '{{ target.hosts[0] }}'",
+        "event_allowlist": ["checkout_step_viewed", "purchase"],
+        "property_allowlist": ["cart_total"],
+        "step_property": "checkout_step",
+        "revenue_property": "value"
+    });
+    let out = ingest_all(&[source], &ctx(&target, dir.path(), None), &ws).await;
+    assert!(out[0].ok(), "{:?}", out[0]);
+    assert_eq!(out[0].tables["events"], 3);
+    assert_eq!(out[0].tables["sessions"], 2);
+    let reqs = log.lock().unwrap().clone();
+    assert_eq!(reqs.len(), 2);
+    for (head, body) in &reqs {
+        assert!(head.starts_with("POST /api/projects/123/query/"), "{head}");
+        assert!(
+            head.to_ascii_lowercase()
+                .contains("authorization: bearer phx_test_key"),
+            "{head}"
+        );
+        let v: Value = serde_json::from_str(body).unwrap();
+        assert_eq!(v["query"]["kind"], "HogQLQuery");
+        let q = v["query"]["query"].as_str().unwrap();
+        assert!(q.contains("properties.$host = 'shop.test'"), "{q}");
+        assert!(
+            q.contains("toDateTime('2026-10-01 00:00:00')")
+                && q.contains("toDateTime('2026-10-31 00:00:00')"),
+            "{q}"
+        );
+        assert!(!q.contains("distinct_id"), "{q}");
+        assert!(q.contains("LIMIT"));
+    }
+    assert!(
+        reqs.iter()
+            .any(|(_, b)| b.contains("event IN ('checkout_step_viewed', 'purchase')"))
+    );
+    assert!(
+        reqs.iter()
+            .any(|(_, b)| b.contains("properties.cart_total AS p__cart_total"))
+    );
+    let props = ws
+        .query(
+            "SELECT CAST(props AS VARCHAR) FROM events WHERE event_id = 'u1'",
+            1,
+        )
+        .unwrap()
+        .rows[0][0]
+        .clone();
+    let props = props.as_str().unwrap().to_string();
+    assert!(
+        props.contains("cart_total") && !props.contains("a@b.co") && !props.contains("email"),
+        "{props}"
+    );
+    ws.finalize(&Default::default()).unwrap();
+    let r = ws
+        .query(
+            "SELECT device, converted, revenue FROM session_features WHERE session_id = 'ph-s1'",
+            1,
+        )
+        .unwrap();
+    assert_eq!(r.rows[0], vec![json!("mobile"), json!(true), json!(120.5)]);
+}
+
+#[tokio::test]
+async fn http_source_with_pointer_and_failure_is_a_warning() {
+    let (base, log) = common::mock_server(|_| {
+        json!({"data": {"items": [{"day": "2026-10-01", "orders": 12}, {"day": "2026-10-02", "orders": 15}]}}).to_string()
+    })
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let target = TargetContext::from_input("shop.test");
+    let ws = DataWorkspace::in_memory().unwrap();
+    let sources = vec![
+        json!({"type": "http", "id": "kpis", "url": format!("{base}/daily?from={{{{ range.start }}}}"),
+               "headers": {"Authorization": "Bearer ${DISCOVERY_TEST_UNSET_TOKEN:-tok}"},
+               "rows_pointer": "/data/items", "table": "metrics",
+               "columns": {"ts": "day", "metric": "'orders'", "value": "orders", "granularity": "'day'"}}),
+        json!({"type": "http", "id": "broken", "url": "http://127.0.0.1:9/x", "table": "metrics", "timeout_secs": 2}),
+        json!({"type": "nope"}),
+        json!({"type": "posthog", "id": "nokey", "project_id": "1", "api_key": "${DISCOVERY_TEST_SURELY_UNSET_KEY}"}),
+    ];
+    let out = ingest_all(&sources, &ctx(&target, dir.path(), None), &ws).await;
+    assert!(out[0].ok(), "{:?}", out[0]);
+    assert_eq!(out[0].tables["metrics"], 2);
+    assert!(
+        log.lock().unwrap()[0]
+            .0
+            .contains("GET /daily?from=2026-10-01")
+    );
+    assert!(out[1].error.is_some());
+    assert!(
+        out[2]
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("unknown source type")
+    );
+    let e = out[3].error.as_deref().unwrap();
+    assert!(
+        e.contains("DISCOVERY_TEST_SURELY_UNSET_KEY is not set"),
+        "{e}"
+    );
+    assert_eq!(
+        ws.query("SELECT sum(value) FROM metrics", 1).unwrap().rows[0][0],
+        json!(27.0)
+    );
+}
+
+struct FakeMcp;
+
+#[async_trait]
+impl McpCaller for FakeMcp {
+    async fn call_tool(&self, server: &str, tool: &str, args: Value) -> anyhow::Result<Value> {
+        assert_eq!((server, tool), ("warehouse", "query"));
+        let sql = args["sql"].as_str().unwrap_or("");
+        assert!(sql.contains("store = 'shop.test'"), "{sql}");
+        Ok(
+            json!({"content": [{"type": "text", "text": json!({"columns": ["conversion_id", "session_id", "value"], "rows": [["o1", "s1", 10.0], ["o2", "s2", 20.0]]}).to_string()}]}),
+        )
+    }
+}
+
+#[tokio::test]
+async fn mcp_and_command_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = TargetContext::from_input("shop.test");
+    let ws = DataWorkspace::in_memory().unwrap();
+    let mcp = FakeMcp;
+    let mut sources = vec![json!({
+        "type": "mcp", "server": "warehouse", "tool": "query",
+        "args": {"sql": "SELECT * FROM orders WHERE store = '{{ target.hosts[0] }}'"}, "table": "conversions"
+    })];
+    if cfg!(unix) {
+        sources.push(json!({
+            "type": "command", "id": "metrics-cmd", "command": "sh",
+            "args": ["-c", "printf 'ts,metric,value\\n{{ range.start }},orders,5\\n'"], "table": "metrics"
+        }));
+        sources.push(json!({"type": "command", "id": "failing", "command": "sh", "args": ["-c", "echo boom >&2; exit 3"], "table": "metrics"}));
+    }
+    let out = ingest_all(&sources, &ctx(&target, dir.path(), Some(&mcp)), &ws).await;
+    assert!(out[0].ok(), "{:?}", out[0]);
+    assert_eq!(out[0].tables["conversions"], 2);
+    if cfg!(unix) {
+        assert!(out[1].ok(), "{:?}", out[1]);
+        assert_eq!(out[1].tables["metrics"], 1);
+        let e = out[2].error.as_deref().unwrap();
+        assert!(e.contains("boom") && e.contains("exit"), "{e}");
+    }
+    // mcp source without a caller is a warning, not a panic
+    let out = ingest_all(&sources[..1], &ctx(&target, dir.path(), None), &ws).await;
+    assert!(out[0].error.as_deref().unwrap().contains("no MCP"));
+}

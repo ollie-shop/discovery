@@ -9,7 +9,6 @@ repository.workspace = true
 
 [dependencies]
 discovery-core.workspace = true
-discovery-integrations.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 chrono.workspace = true
@@ -30,3 +29,5 @@ uuid.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+tokio-util.workspace = true
+toml.workspace = true

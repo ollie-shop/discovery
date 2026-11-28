@@ -1,0 +1,477 @@
+//! Data-source adapters. Each source is a JSON object with a `type`:
+//! `files`, `posthog`, `plausible`, `command`, `mcp`, `http`. Common keys: `id` (defaults to
+//! the type), `enabled` (default true). String values are minijinja templates
+//! (`{{ target.ids.store_id }}`, `{{ range.start }}`) and may reference `${ENV}` /
+//! `${ENV:-default}` (expanded at use time, never logged). Failures become
+//! [`SourceOutcome::error`] warnings, never panics.
+
+mod command;
+mod files;
+mod http;
+mod mcp;
+mod plausible;
+mod posthog;
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use anyhow::{anyhow, bail};
+use async_trait::async_trait;
+use chrono::{Duration, NaiveDate, Utc};
+use discovery_core::target::TargetContext;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::workspace::{DataWorkspace, FileFormat, IngestReport};
+
+/// Calls a tool on an MCP server. The CLI adapts its MCP manager to this trait; the result
+/// is the tool's structured content (or its text content parsed as JSON when possible).
+#[async_trait]
+pub trait McpCaller: Send + Sync {
+    async fn call_tool(&self, server: &str, tool: &str, args: Value) -> anyhow::Result<Value>;
+}
+
+/// Inclusive date range (`start..=end`, UTC days).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DateRange {
+    pub start: NaiveDate,
+    pub end: NaiveDate,
+}
+
+impl DateRange {
+    pub fn new(start: NaiveDate, end: NaiveDate) -> Self {
+        if start <= end {
+            DateRange { start, end }
+        } else {
+            DateRange {
+                start: end,
+                end: start,
+            }
+        }
+    }
+
+    /// The last `days` full days ending yesterday (UTC).
+    pub fn last_days(days: u32) -> Self {
+        let end = Utc::now().date_naive() - Duration::days(1);
+        DateRange {
+            start: end - Duration::days(days.max(1) as i64 - 1),
+            end,
+        }
+    }
+
+    /// `30d`, `12w`, `2026-10-01..2026-10-31`, or a single day.
+    pub fn parse(s: &str) -> anyhow::Result<Self> {
+        let s = s.trim();
+        if let Some((a, b)) = s.split_once("..") {
+            return Ok(Self::new(a.trim().parse()?, b.trim().parse()?));
+        }
+        if let Some(n) = s.strip_suffix('d') {
+            return Ok(Self::last_days(n.parse()?));
+        }
+        if let Some(n) = s.strip_suffix('w') {
+            return Ok(Self::last_days(n.parse::<u32>()? * 7));
+        }
+        let d: NaiveDate = s
+            .parse()
+            .map_err(|_| anyhow!("invalid range `{s}` (use 30d or YYYY-MM-DD..YYYY-MM-DD)"))?;
+        Ok(Self::new(d, d))
+    }
+
+    pub fn days(&self) -> i64 {
+        (self.end - self.start).num_days() + 1
+    }
+
+    /// Exclusive end timestamp (`end + 1 day`, 00:00:00).
+    pub fn end_exclusive(&self) -> NaiveDate {
+        self.end + Duration::days(1)
+    }
+
+    /// Template view: `range.start`, `range.end`, `range.start_ts`, `range.end_ts`
+    /// (exclusive), `range.days`.
+    pub fn to_value(&self) -> Value {
+        json!({
+            "start": self.start.to_string(),
+            "end": self.end.to_string(),
+            "start_ts": format!("{}T00:00:00Z", self.start),
+            "end_ts": format!("{}T00:00:00Z", self.end_exclusive()),
+            "days": self.days(),
+        })
+    }
+}
+
+/// Everything adapters need.
+pub struct SourceContext<'a> {
+    pub target: &'a TargetContext,
+    pub range: DateRange,
+    pub mcp: Option<&'a dyn McpCaller>,
+    /// Where command/http outputs are cached (created on demand).
+    pub cache_dir: PathBuf,
+    /// Free-form settings; `base_dir` resolves relative file paths.
+    pub settings: Value,
+}
+
+impl SourceContext<'_> {
+    pub(crate) fn template_ctx(&self, id: &str, kind: &str) -> Value {
+        json!({
+            "target": self.target,
+            "range": self.range.to_value(),
+            "settings": self.settings,
+            "cache_dir": self.cache_dir.to_string_lossy(),
+            "source": {"id": id, "type": kind},
+        })
+    }
+
+    pub(crate) fn resolve_path(&self, p: &str) -> PathBuf {
+        let path = PathBuf::from(p);
+        if path.is_absolute() {
+            return path;
+        }
+        match self.settings.get("base_dir").and_then(Value::as_str) {
+            Some(base) => PathBuf::from(base).join(path),
+            None => path,
+        }
+    }
+}
+
+/// What happened to one source.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SourceOutcome {
+    pub id: String,
+    pub kind: String,
+    /// Rows ingested per canonical table.
+    pub tables: BTreeMap<String, u64>,
+    pub warnings: Vec<String>,
+    /// Set when the source failed (the run continues).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub duration_ms: u64,
+}
+
+impl SourceOutcome {
+    pub fn ok(&self) -> bool {
+        self.error.is_none()
+    }
+
+    pub fn rows(&self) -> u64 {
+        self.tables.values().sum()
+    }
+
+    pub(crate) fn add(&mut self, rep: &IngestReport) {
+        *self.tables.entry(rep.table.clone()).or_default() += rep.rows;
+        self.warnings
+            .extend(rep.warnings.iter().map(|w| format!("{}: {w}", rep.table)));
+    }
+
+    /// One line for logs / TUI (no secrets).
+    pub fn summary(&self) -> String {
+        let tables: Vec<String> = self
+            .tables
+            .iter()
+            .map(|(t, n)| format!("{t}={n}"))
+            .collect();
+        match &self.error {
+            Some(e) => format!("{} ({}) failed: {e}", self.id, self.kind),
+            None => format!(
+                "{} ({}): {} in {} ms",
+                self.id,
+                self.kind,
+                tables.join(", "),
+                self.duration_ms
+            ),
+        }
+    }
+}
+
+/// Parse `columns` mapping from a config object.
+pub(crate) fn columns_of(cfg: &Value) -> BTreeMap<String, String> {
+    cfg.get("columns")
+        .and_then(Value::as_object)
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub(crate) fn parse_cfg<T: serde::de::DeserializeOwned>(
+    cfg: &Value,
+    kind: &str,
+) -> anyhow::Result<T> {
+    serde_json::from_value(cfg.clone()).map_err(|e| anyhow!("invalid `{kind}` source config: {e}"))
+}
+
+/// Ingest every source in order. Never fails: errors are reported per source.
+pub async fn ingest_all(
+    sources: &[Value],
+    ctx: &SourceContext<'_>,
+    ws: &DataWorkspace,
+) -> Vec<SourceOutcome> {
+    let mut out = Vec::new();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    for (i, cfg) in sources.iter().enumerate() {
+        let kind = cfg
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let mut id = cfg
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                if kind.is_empty() {
+                    format!("source-{i}")
+                } else {
+                    kind.clone()
+                }
+            });
+        let n = seen.entry(id.clone()).or_default();
+        *n += 1;
+        if *n > 1 {
+            id = format!("{id}-{n}");
+        }
+        let mut outcome = SourceOutcome {
+            id: id.clone(),
+            kind: kind.clone(),
+            ..Default::default()
+        };
+        if cfg.get("enabled").and_then(Value::as_bool) == Some(false) {
+            outcome.warnings.push("disabled".into());
+            out.push(outcome);
+            continue;
+        }
+        let started = Instant::now();
+        let res = ingest_one(&kind, &id, cfg, ctx, ws, &mut outcome).await;
+        outcome.duration_ms = started.elapsed().as_millis() as u64;
+        if let Err(e) = res {
+            let msg = format!("{e:#}");
+            tracing::warn!(source = %id, kind = %kind, "data source failed: {msg}");
+            ws.warn(format!("source {id} ({kind}) failed: {msg}"));
+            outcome.error = Some(msg);
+        } else {
+            tracing::info!(source = %id, "{}", outcome.summary());
+        }
+        out.push(outcome);
+    }
+    out
+}
+
+async fn ingest_one(
+    kind: &str,
+    id: &str,
+    cfg: &Value,
+    ctx: &SourceContext<'_>,
+    ws: &DataWorkspace,
+    out: &mut SourceOutcome,
+) -> anyhow::Result<()> {
+    match kind {
+        "files" => files::ingest(id, cfg, ctx, ws, out),
+        "posthog" => posthog::ingest(id, cfg, ctx, ws, out).await,
+        "plausible" => plausible::ingest(id, cfg, ctx, ws, out).await,
+        "command" => command::ingest(id, cfg, ctx, ws, out).await,
+        "mcp" => mcp::ingest(id, cfg, ctx, ws, out).await,
+        "http" => http::ingest(id, cfg, ctx, ws, out).await,
+        "" => bail!("source without `type`"),
+        other => bail!(
+            "unknown source type `{other}` (expected files, posthog, plausible, command, mcp, http)"
+        ),
+    }
+}
+
+/// Rows extracted from an arbitrary JSON payload.
+pub(crate) enum Payload {
+    Rows(Vec<Value>),
+    File {
+        path: PathBuf,
+        format: Option<FileFormat>,
+    },
+}
+
+/// Normalize a tool/API response into rows: an array of objects, `{rows: […]}`,
+/// `{columns: […], rows|results: [[…]]}`, `{path, format}`, MCP `content[].text` JSON, or a
+/// JSON string. `pointer` (RFC 6901) selects a sub-document first.
+pub(crate) fn extract_rows(v: &Value, pointer: Option<&str>) -> anyhow::Result<Payload> {
+    let v = match pointer {
+        Some(p) if !p.is_empty() => v
+            .pointer(p)
+            .ok_or_else(|| anyhow!("rows_pointer `{p}` not found in response"))?,
+        _ => v,
+    };
+    match v {
+        Value::Array(items) => Ok(Payload::Rows(arrays_to_objects(items, None))),
+        Value::String(s) => {
+            let parsed: Value =
+                serde_json::from_str(s).map_err(|_| anyhow!("response is text, not JSON rows"))?;
+            extract_rows(&parsed, None)
+        }
+        Value::Object(o) => {
+            if let Some(path) = o.get("path").and_then(Value::as_str) {
+                let format = o
+                    .get("format")
+                    .and_then(Value::as_str)
+                    .and_then(FileFormat::parse);
+                return Ok(Payload::File {
+                    path: PathBuf::from(path),
+                    format,
+                });
+            }
+            let columns = o.get("columns").and_then(Value::as_array).map(|c| {
+                c.iter()
+                    .map(|x| match x {
+                        Value::String(s) => s.clone(),
+                        Value::Object(m) => m
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        other => other.to_string(),
+                    })
+                    .collect::<Vec<_>>()
+            });
+            for key in ["rows", "results", "data", "items", "records"] {
+                if let Some(Value::Array(items)) = o.get(key) {
+                    return Ok(Payload::Rows(arrays_to_objects(items, columns.as_deref())));
+                }
+            }
+            for key in ["structuredContent", "structured", "result"] {
+                if let Some(inner) = o.get(key)
+                    && !inner.is_null()
+                {
+                    return extract_rows(inner, None);
+                }
+            }
+            if let Some(Value::Array(content)) = o.get("content") {
+                for c in content {
+                    if let Some(text) = c.get("text").and_then(Value::as_str)
+                        && let Ok(parsed) = serde_json::from_str::<Value>(text)
+                    {
+                        return extract_rows(&parsed, None);
+                    }
+                }
+                bail!("tool returned text content that is not JSON");
+            }
+            bail!(
+                "could not find rows in response (keys: {})",
+                o.keys().cloned().collect::<Vec<_>>().join(", ")
+            )
+        }
+        _ => bail!("response has no rows"),
+    }
+}
+
+fn arrays_to_objects(items: &[Value], columns: Option<&[String]>) -> Vec<Value> {
+    items
+        .iter()
+        .filter_map(|it| match (it, columns) {
+            (Value::Object(_), _) => Some(it.clone()),
+            (Value::Array(vals), Some(cols)) => {
+                let mut m = serde_json::Map::new();
+                for (c, v) in cols.iter().zip(vals) {
+                    m.insert(c.clone(), v.clone());
+                }
+                Some(Value::Object(m))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Ingest a [`Payload`] into `table`.
+pub(crate) fn ingest_payload(
+    ws: &DataWorkspace,
+    table: &str,
+    payload: Payload,
+    fallback_format: Option<FileFormat>,
+    columns: &BTreeMap<String, String>,
+    id: &str,
+    out: &mut SourceOutcome,
+) -> anyhow::Result<()> {
+    let rep = match payload {
+        Payload::Rows(rows) => ws.ingest_rows_mapped(table, &rows, columns, id)?,
+        Payload::File { path, format } => {
+            let format = format
+                .or(fallback_format)
+                .or_else(|| FileFormat::from_path(&path))
+                .ok_or_else(|| anyhow!("cannot infer format of {}", path.display()))?;
+            ws.ingest_file(table, &path, format, columns, id)?
+        }
+    };
+    out.add(&rep);
+    Ok(())
+}
+
+/// Shared HTTP JSON request (errors never include the URL, which may carry keys).
+pub(crate) async fn http_json(
+    method: &str,
+    url: &str,
+    headers: &BTreeMap<String, String>,
+    body: Option<&Value>,
+    timeout_secs: u64,
+) -> anyhow::Result<Value> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs.max(1)))
+        .user_agent(concat!("discovery-data/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|e| anyhow!("http client: {}", e.without_url()))?;
+    let m = reqwest::Method::from_bytes(method.to_ascii_uppercase().as_bytes())
+        .map_err(|_| anyhow!("invalid HTTP method `{method}`"))?;
+    let mut req = client.request(m, url);
+    for (k, v) in headers {
+        req = req.header(k, v);
+    }
+    if let Some(b) = body {
+        req = req.json(b);
+    }
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| anyhow!("request failed: {}", e.without_url()))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| anyhow!("reading response: {}", e.without_url()))?;
+    if !status.is_success() {
+        let snippet: String = crate::pii::mask_text(&text).chars().take(300).collect();
+        bail!("HTTP {status}: {snippet}");
+    }
+    serde_json::from_str(&text).map_err(|e| anyhow!("response is not JSON: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ranges() {
+        let r = DateRange::parse("2026-10-01..2026-10-30").unwrap();
+        assert_eq!(r.days(), 30);
+        assert_eq!(r.to_value()["end_ts"], "2026-10-31T00:00:00Z");
+        assert_eq!(DateRange::parse("7d").unwrap().days(), 7);
+    }
+
+    #[test]
+    fn extracts_rows() {
+        let v = json!({"columns": ["a", "b"], "results": [[1, 2], [3, 4]]});
+        let Payload::Rows(rows) = extract_rows(&v, None).unwrap() else {
+            panic!()
+        };
+        assert_eq!(rows[1], json!({"a": 3, "b": 4}));
+        let v = json!({"content": [{"type": "text", "text": "{\"rows\": [{\"x\": 1}]}"}]});
+        let Payload::Rows(rows) = extract_rows(&v, None).unwrap() else {
+            panic!()
+        };
+        assert_eq!(rows, vec![json!({"x": 1})]);
+        let v = json!({"data": {"items": [{"y": 2}]}});
+        let Payload::Rows(rows) = extract_rows(&v, Some("/data/items")).unwrap() else {
+            panic!()
+        };
+        assert_eq!(rows, vec![json!({"y": 2})]);
+        assert!(matches!(
+            extract_rows(&json!({"path": "/tmp/x.parquet"}), None).unwrap(),
+            Payload::File { .. }
+        ));
+    }
+}
