@@ -1,0 +1,28 @@
+[package]
+name = "discovery-integrations"
+description = "Integration transports for profiles: MCP client manager, command runner, HTTP, templating"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+discovery-core.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+minijinja.workspace = true
+reqwest.workspace = true
+rmcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+shellexpand.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+which.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

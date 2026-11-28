@@ -1,0 +1,1 @@
+//! discovery-profile (scaffold)

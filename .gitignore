@@ -1,0 +1,6 @@
+/target
+/private/
+.discovery/
+*.local.toml
+.env
+.DS_Store

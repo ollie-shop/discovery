@@ -1,0 +1,27 @@
+[package]
+name = "discovery-browser"
+description = "Experience taster: browser backends (Playwright MCP), browsing tools, transaction guard, draft injection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+discovery-core.workspace = true
+discovery-integrations.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+which.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

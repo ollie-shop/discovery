@@ -1,0 +1,109 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/discovery-core",
+  "crates/discovery-llm",
+  "crates/discovery-integrations",
+  "crates/discovery-data",
+  "crates/discovery-browser",
+  "crates/discovery-profile",
+  "crates/discovery-agent",
+  "crates/discovery-tui",
+  "crates/discovery-cli",
+]
+default-members = ["crates/discovery-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/ollie-shop/discovery"
+homepage = "https://ollie.shop/discovery-ai"
+authors = ["Ollie Shop and contributors"]
+
+[workspace.dependencies]
+# internal
+discovery-core = { path = "crates/discovery-core" }
+discovery-llm = { path = "crates/discovery-llm" }
+discovery-integrations = { path = "crates/discovery-integrations" }
+discovery-data = { path = "crates/discovery-data" }
+discovery-browser = { path = "crates/discovery-browser" }
+discovery-profile = { path = "crates/discovery-profile" }
+discovery-agent = { path = "crates/discovery-agent" }
+discovery-tui = { path = "crates/discovery-tui" }
+
+# async + utils
+tokio = { version = "1.54", features = ["full"] }
+tokio-util = "0.7"
+futures = "0.3"
+async-trait = "0.1"
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# serde & formats
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "1"
+serde_yaml_ng = "0.10"
+schemars = { version = "1.2", features = ["chrono04", "uuid1"] }
+jsonschema = { version = "0.63", default-features = false }
+indexmap = { version = "2", features = ["serde"] }
+
+# time / ids
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+
+# net
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls"] }
+eventsource-stream = "0.2"
+url = { version = "2", features = ["serde"] }
+
+# cli / tui
+clap = { version = "4.6", features = ["derive", "env"] }
+ratatui = "0.30"
+crossterm = { version = "0.29", features = ["event-stream"] }
+textwrap = "0.16"
+unicode-width = "0.2"
+
+# templating / text
+minijinja = { version = "3", features = ["json", "loop_controls", "serde"] }
+regex = "1"
+walkdir = "2"
+directories = "6"
+dotenvy = "0.15"
+which = "8"
+base64 = "0.22"
+include_dir = "0.7"
+glob = "0.3"
+csv = "1.4"
+rand = "0.10"
+rand_chacha = "0.10"
+shellexpand = "3"
+humantime = "2"
+open = "5"
+tokio-stream = "0.1"
+sha2 = "0.10"
+
+# data
+duckdb = { version = "1.20001", features = ["bundled", "json", "parquet"] }
+
+# mcp
+rmcp = { version = "3.12", features = ["client", "server", "transport-child-process", "transport-io"] }
+
+# test
+tempfile = "3"
+insta = { version = "1", features = ["json"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

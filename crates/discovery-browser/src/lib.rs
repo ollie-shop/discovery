@@ -1,0 +1,1 @@
+//! discovery-browser (scaffold)
