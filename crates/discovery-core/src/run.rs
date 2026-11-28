@@ -19,7 +19,9 @@ pub type AgentId = String;
 /// Pipeline phases of the default "segment-first" playbook. Modules map onto phases:
 /// `data` → Data, `taste` → Taste, `hypothesize` → Hypothesize + Judge,
 /// `prototype` → Prototype, `draft` → Draft, `test` → Test.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Phase {
     /// Understand the target and the data available; plan the run.
@@ -135,7 +137,10 @@ impl RunPaths {
 
     /// Path relative to the run root (for storing in evidence records).
     pub fn relative(&self, p: &Path) -> String {
-        p.strip_prefix(&self.root).unwrap_or(p).to_string_lossy().into_owned()
+        p.strip_prefix(&self.root)
+            .unwrap_or(p)
+            .to_string_lossy()
+            .into_owned()
     }
 }
 
@@ -143,14 +148,24 @@ impl RunPaths {
 pub fn new_run_id(target_display: &str) -> RunId {
     let slug: String = target_display
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
         .collect::<String>()
         .split('-')
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join("-");
     let slug: String = slug.chars().take(40).collect();
-    format!("{}-{}", Utc::now().format("%Y%m%d-%H%M%S"), if slug.is_empty() { "run".into() } else { slug })
+    format!(
+        "{}-{}",
+        Utc::now().format("%Y%m%d-%H%M%S"),
+        if slug.is_empty() { "run".into() } else { slug }
+    )
 }
 
 /// Everything a tool may need about the current run. Cheap to clone (Arc inside).

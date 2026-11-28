@@ -33,9 +33,14 @@ pub struct ToolSpec {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ToolContent {
-    Text { text: String },
+    Text {
+        text: String,
+    },
     /// Base64 encoded image (screenshots).
-    Image { media_type: String, data: String },
+    Image {
+        media_type: String,
+        data: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,7 +54,10 @@ impl ToolOutput {
     pub fn text(text: impl Into<String>) -> Self {
         let text = text.into();
         let summary = first_line(&text, 120);
-        ToolOutput { content: vec![ToolContent::Text { text }], summary }
+        ToolOutput {
+            content: vec![ToolContent::Text { text }],
+            summary,
+        }
     }
 
     pub fn json(value: &Value) -> Self {
@@ -62,8 +70,15 @@ impl ToolOutput {
         self
     }
 
-    pub fn with_image(mut self, media_type: impl Into<String>, data_base64: impl Into<String>) -> Self {
-        self.content.push(ToolContent::Image { media_type: media_type.into(), data: data_base64.into() });
+    pub fn with_image(
+        mut self,
+        media_type: impl Into<String>,
+        data_base64: impl Into<String>,
+    ) -> Self {
+        self.content.push(ToolContent::Image {
+            media_type: media_type.into(),
+            data: data_base64.into(),
+        });
         self
     }
 
@@ -188,7 +203,11 @@ impl ToolRegistry {
 }
 
 pub fn first_line(s: &str, max: usize) -> String {
-    let line = s.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+    let line = s
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim();
     if line.chars().count() > max {
         let cut: String = line.chars().take(max).collect();
         format!("{cut}…")

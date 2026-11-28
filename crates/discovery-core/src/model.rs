@@ -313,7 +313,9 @@ pub enum ObservationKind {
     Measurement,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
     Low,
@@ -742,7 +744,10 @@ pub struct Hypothesis {
 impl Hypothesis {
     /// Central size per month, 0 when unsized.
     pub fn central_size(&self) -> f64 {
-        self.sizing.as_ref().map(|s| s.per_month.central).unwrap_or(0.0)
+        self.sizing
+            .as_ref()
+            .map(|s| s.per_month.central)
+            .unwrap_or(0.0)
     }
 }
 

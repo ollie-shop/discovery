@@ -9,7 +9,9 @@ use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{CoverageEntry, Evidence, GapAccount, Hypothesis, MeasurementRuler, Observation, Segment};
+use crate::model::{
+    CoverageEntry, Evidence, GapAccount, Hypothesis, MeasurementRuler, Observation, Segment,
+};
 use crate::run::Phase;
 use crate::target::TargetContext;
 use crate::usage::Usage;
@@ -46,7 +48,9 @@ pub struct RunInfo {
 }
 
 /// How much data the run had access to. Analysis depth adapts to it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum DataLevel {
     /// No data source: browse + heuristics only.
@@ -86,7 +90,11 @@ pub struct DataCoverage {
 
 impl Default for DataCoverage {
     fn default() -> Self {
-        DataCoverage { level: DataLevel::None, tables: BTreeMap::new(), warnings: vec![] }
+        DataCoverage {
+            level: DataLevel::None,
+            tables: BTreeMap::new(),
+            warnings: vec![],
+        }
     }
 }
 

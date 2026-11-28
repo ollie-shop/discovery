@@ -281,7 +281,8 @@ pub async fn resolve_target(input: &str, profile: &Profile, mcp: Option<&McpMana
 pub struct AgentSpec { pub role: String, pub name: String, pub phase: Phase, pub system: String,
     pub task: String, pub tools: ToolRegistry, pub max_turns: u32, pub effort: Option<Effort>, pub parent: Option<AgentId> }
 pub async fn run_agent(spec: AgentSpec, rt: &AgentRuntime) -> AgentOutcome;  // loop, retries, events, transcripts
-pub struct AgentRuntime { pub llm: Arc<dyn LlmProvider>, pub model: String, pub run: RunContext, pub max_tokens: u32 }
+pub struct AgentRuntime { pub llm, pub model, pub run, pub max_tokens, pub usage: UsageMeter, pub budget_usd, pub retry, pub max_images, pub max_tool_output_chars, pub stream_deltas }
+impl AgentRuntime { pub fn new(llm: Arc<dyn LlmProvider>, model: impl Into<String>, run: RunContext) -> Self; }
 
 pub struct EngineConfig { pub phases: Vec<Phase>, pub goal: Option<String>, pub effort: Option<Effort>,
     pub max_turns: u32, pub max_parallel: usize, pub tasters: usize, pub top_k: usize, pub budget_usd: Option<f64> }
@@ -297,8 +298,9 @@ pub mod report;    // Report assembly, ranking, report.md rendering
 The agent loop: system + task → LLM → execute tool calls (read-only tools in parallel) →
 append results → repeat until the agent calls `finish` (plain-text turns get one nudge),
 `max_turns`, budget, or cancellation. Warnings at 70/85/95% of turns/budget. Oversized tool
-output is truncated with the full text saved under `transcripts/`. At most the 3 latest
-screenshots stay as images in context (older ones are replaced by their evidence id).
+output is truncated with the full text saved under `transcripts/`. Because history is
+append-only (ADR 0010), each agent carries at most 6 images; later screenshots return their
+evidence id only.
 
 ### 3.8 `discovery-tui`
 

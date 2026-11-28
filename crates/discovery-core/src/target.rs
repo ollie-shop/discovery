@@ -156,9 +156,9 @@ fn looks_like_host(s: &str) -> bool {
     let host = s.split(':').next().unwrap_or(s);
     let labels: Vec<&str> = host.split('.').collect();
     labels.len() >= 2
-        && labels.iter().all(|l| {
-            !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-        })
+        && labels
+            .iter()
+            .all(|l| !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
         && labels
             .last()
             .map(|t| t.chars().all(|c| c.is_ascii_alphabetic()) && t.len() >= 2)
@@ -193,7 +193,10 @@ mod tests {
 
     #[test]
     fn classifies_inputs() {
-        assert_eq!(classify("https://www.americanas.com.br/checkout"), TargetKind::Url);
+        assert_eq!(
+            classify("https://www.americanas.com.br/checkout"),
+            TargetKind::Url
+        );
         assert_eq!(classify("www.americanas.com.br"), TargetKind::Host);
         assert_eq!(classify("http://localhost:3000"), TargetKind::LocalUrl);
         assert_eq!(classify("localhost:3000"), TargetKind::LocalUrl);
@@ -213,6 +216,9 @@ mod tests {
 
     #[test]
     fn host_extraction() {
-        assert_eq!(host_of("https://User@Shop.com:8080/a?b").as_deref(), Some("shop.com"));
+        assert_eq!(
+            host_of("https://User@Shop.com:8080/a?b").as_deref(),
+            Some("shop.com")
+        );
     }
 }

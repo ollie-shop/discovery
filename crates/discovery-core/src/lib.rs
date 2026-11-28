@@ -34,8 +34,8 @@ pub use report::{DataCoverage, DataLevel, Report, RunInfo, RunStatus, SCHEMA_VER
 pub use run::{AgentId, Phase, RunContext, RunId, RunPaths};
 pub use target::{TargetContext, TargetKind};
 pub use tool::{
-    Tool, ToolContent, ToolCtx, ToolError, ToolOutput, ToolRegistry, ToolSpec, Toolset, ToolsetFactory,
-    ToolsetSession,
+    Tool, ToolContent, ToolCtx, ToolError, ToolOutput, ToolRegistry, ToolSpec, Toolset,
+    ToolsetFactory, ToolsetSession,
 };
 pub use usage::Usage;
 

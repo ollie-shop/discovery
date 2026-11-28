@@ -151,7 +151,10 @@ impl Default for EventBus {
 impl EventBus {
     pub fn new(capacity: usize) -> Self {
         let (tx, _rx) = broadcast::channel(capacity);
-        EventBus { tx, seq: Arc::new(AtomicU64::new(0)) }
+        EventBus {
+            tx,
+            seq: Arc::new(AtomicU64::new(0)),
+        }
     }
 
     pub fn emit(&self, event: RunEvent) {
@@ -169,7 +172,10 @@ impl EventBus {
     }
 
     pub fn log(&self, level: LogLevel, message: impl Into<String>) {
-        self.emit(RunEvent::Log { level, message: message.into() });
+        self.emit(RunEvent::Log {
+            level,
+            message: message.into(),
+        });
     }
 
     pub fn info(&self, message: impl Into<String>) {

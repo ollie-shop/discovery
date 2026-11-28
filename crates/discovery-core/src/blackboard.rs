@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::event::{EventBus, RunEvent};
 use crate::model::{
-    Artifact, CoverageEntry, Evidence, GapAccount, Hypothesis, MeasurementCheck, MeasurementRuler,
-    KpiDefinition, Observation, Segment,
+    Artifact, CoverageEntry, Evidence, GapAccount, Hypothesis, KpiDefinition, MeasurementCheck,
+    MeasurementRuler, Observation, Segment,
 };
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -58,11 +58,17 @@ pub struct Blackboard {
 
 impl Blackboard {
     pub fn new(events: EventBus) -> Self {
-        Blackboard { state: Mutex::new(BoardState::default()), events }
+        Blackboard {
+            state: Mutex::new(BoardState::default()),
+            events,
+        }
     }
 
     pub fn from_state(state: BoardState, events: EventBus) -> Self {
-        Blackboard { state: Mutex::new(state), events }
+        Blackboard {
+            state: Mutex::new(state),
+            events,
+        }
     }
 
     fn emit(&self, artifact: Artifact) {
@@ -130,7 +136,11 @@ impl Blackboard {
     }
 
     /// Mutate a hypothesis in place. Returns the updated copy, or `None` if not found.
-    pub fn update_hypothesis(&self, id: &str, f: impl FnOnce(&mut Hypothesis)) -> Option<Hypothesis> {
+    pub fn update_hypothesis(
+        &self,
+        id: &str,
+        f: impl FnOnce(&mut Hypothesis),
+    ) -> Option<Hypothesis> {
         let updated = {
             let mut s = self.state.lock().unwrap();
             let h = s.hypotheses.iter_mut().find(|h| h.id == id)?;
@@ -188,7 +198,11 @@ impl Blackboard {
 
     pub fn add_note(&self, agent: &str, text: impl Into<String>) {
         let mut s = self.state.lock().unwrap();
-        s.notes.push(Note { agent: agent.to_string(), text: text.into(), ts: Some(Utc::now()) });
+        s.notes.push(Note {
+            agent: agent.to_string(),
+            text: text.into(),
+            ts: Some(Utc::now()),
+        });
     }
 
     pub fn snapshot(&self) -> BoardState {
@@ -196,7 +210,13 @@ impl Blackboard {
     }
 
     pub fn hypothesis(&self, id: &str) -> Option<Hypothesis> {
-        self.state.lock().unwrap().hypotheses.iter().find(|h| h.id == id).cloned()
+        self.state
+            .lock()
+            .unwrap()
+            .hypotheses
+            .iter()
+            .find(|h| h.id == id)
+            .cloned()
     }
 
     pub fn has_artifact(&self, id: &str) -> bool {
