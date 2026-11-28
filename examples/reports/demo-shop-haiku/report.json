@@ -1,0 +1,2007 @@
+{
+  "schema_version": "0.1",
+  "run": {
+    "id": "20261128-232128-localhost",
+    "started_at": "2026-11-28T23:21:28.976822Z",
+    "finished_at": "2026-11-28T23:58:53.997024Z",
+    "harness_version": "0.1.0",
+    "profile": "files",
+    "goal": "Find where mobile shoppers lose orders in checkout",
+    "model": "claude-code/claude-haiku-5-5",
+    "phases": [
+      "recon",
+      "data",
+      "taste",
+      "hypothesize",
+      "judge",
+      "report"
+    ],
+    "status": "completed",
+    "usage": {
+      "llm_calls": 48,
+      "input_tokens": 104,
+      "output_tokens": 488956,
+      "cache_read_tokens": 1321602,
+      "cache_write_tokens": 1247968,
+      "cost_usd": 0.7045732999999998
+    }
+  },
+  "target": {
+    "input": "http://localhost:8765",
+    "kind": "local_url",
+    "display_name": "localhost",
+    "urls": [
+      "http://localhost:8765"
+    ],
+    "hosts": [
+      "localhost"
+    ],
+    "ids": {},
+    "attributes": {},
+    "environment": "local",
+    "resolved_by": [
+      "builtin"
+    ]
+  },
+  "data_coverage": {
+    "level": "commerce",
+    "tables": {
+      "conversion_items": {
+        "rows": 3341,
+        "columns": [
+          "conversion_id",
+          "sku",
+          "product_id",
+          "name",
+          "category",
+          "brand",
+          "unit_price",
+          "quantity",
+          "discount"
+        ],
+        "sources": [
+          "local:conversion_items"
+        ]
+      },
+      "conversions": {
+        "rows": 1955,
+        "columns": [
+          "conversion_id",
+          "session_id",
+          "visitor_id",
+          "ts",
+          "type",
+          "status",
+          "value",
+          "currency",
+          "items",
+          "discount",
+          "coupon",
+          "shipping_type",
+          "shipping_value",
+          "payment_method"
+        ],
+        "min_ts": "2026-10-29T00:25:07Z",
+        "max_ts": "2026-11-27T23:27:02Z",
+        "sources": [
+          "local:conversions"
+        ]
+      },
+      "errors": {
+        "rows": 1313,
+        "columns": [
+          "error_id",
+          "session_id",
+          "ts",
+          "kind",
+          "code",
+          "message",
+          "step",
+          "path"
+        ],
+        "min_ts": "2026-10-29T00:54:25Z",
+        "max_ts": "2026-11-27T23:28:12Z",
+        "sources": [
+          "local:errors"
+        ]
+      },
+      "events": {
+        "rows": 52043,
+        "columns": [
+          "session_id",
+          "ts",
+          "name",
+          "category",
+          "step",
+          "path",
+          "value",
+          "props"
+        ],
+        "min_ts": "2026-10-29T00:08:16Z",
+        "max_ts": "2026-11-27T23:54:24Z",
+        "sources": [
+          "local:events"
+        ]
+      },
+      "sessions": {
+        "rows": 8000,
+        "columns": [
+          "session_id",
+          "visitor_id",
+          "started_at",
+          "ended_at",
+          "device",
+          "os",
+          "browser",
+          "country",
+          "referrer",
+          "utm_source",
+          "utm_medium",
+          "utm_campaign",
+          "channel",
+          "landing_path",
+          "exit_path",
+          "visitor_type",
+          "user_type",
+          "pageviews",
+          "events",
+          "converted",
+          "revenue"
+        ],
+        "min_ts": "2026-10-29T00:08:16Z",
+        "max_ts": "2026-11-27T23:54:24Z",
+        "sources": [
+          "local:sessions"
+        ]
+      }
+    },
+    "warnings": []
+  },
+  "summary": "**Analyzed:** localhost commerce export, 8,000 sessions, 1,955 conversions, 1,313 errors, 2026-10-29..2026-11-27 (30 d). Browsing covered mobile (iPhone 15, Safari) up to the shipping step; no payment was attempted.\n\n**Ruler:** conversion_rate = sessions with a paid order ÷ sessions reaching cart (session, 30 d). Verdicts were not blocked by a failed check. Five checks warned and two were skipped (traffic split, second-window replication).\n\n**Gap:** 702 missing orders/month, mobile 20.1% vs desktop 33.5% conversion. Attribution: bug 239 orders/month (34%, estimate), mobile returning-visitor loss 246 orders/month (35%, ceiling), unexplained 164 orders/month (23%). The new-visitor Safari loss (53 orders/month) was rejected.\n\n**Fix first (bug):** the Continue-to-payment TypeError on the mobile Safari shipping step. Observed first-hand: three clicks blocked, E-020 to E-022. Data: 520 mobile Safari sessions reached shipping; 39 converted (7.5%).\n\n**★ Recommended: H-001**, segment device:mobile>browser:safari>bug:continue_btn. Size 60–120–239 orders/month (estimate). Cost unknown. Validate by shipping the fix, then confirming the error count falls and mobile Safari conversion rises from 7.5% over a fresh window on the same ruler.\n\n**Highlight 2: H-002** (needs revision). Mobile returning visitors lose sessions between identification and shipping (non-bug). Size 62–123–246 orders/month (ceiling), cost M. The half-window replication check warned, so it is not yet headline-ready.\n\n**Backlog:** H-003 rejected (single window). H-004 rejected (weekly reconciliation passed). Correction O-004: the pre-shipping Safari loss is withdrawn.\n\nObserved numbers are kept separate from sizes, which are labeled estimate or ceiling.",
+  "recommended": "H-001",
+  "measurement": {
+    "kpis": [
+      {
+        "key": "conversion_rate",
+        "label": "Paid conversion (sessions)",
+        "numerator": "sessions with a confirmed paid order (conversions.status final paid, deduplicated by conversion_id)",
+        "denominator": "sessions that reached the cart step (session_features reached_step includes cart)",
+        "unit": "session",
+        "window": "2026-10-29..2026-11-27 (30d)",
+        "sources": [
+          "sessions",
+          "conversions",
+          "session_features"
+        ],
+        "notes": "Session unit chosen for segment cuts; user-level check pending (identity consistency). Event-based conversion not used because purchase events may miss redirect payments."
+      },
+      {
+        "key": "step_completion:shipping",
+        "label": "Identification to shipping completion",
+        "numerator": "sessions with max_step_index >= 3 (reached the shipping step)",
+        "denominator": "sessions with max_step_index >= 2 (reached identification), same segment",
+        "unit": "session",
+        "window": "2026-10-29..2026-11-27 (30d)",
+        "sources": [
+          "session_features"
+        ],
+        "notes": "Derived from the ruler's step tracking (step events complete, check step_events_complete pass). Not a conversion KPI; a step KPI for the loss hypotheses. Returning reference 35.1% (E-015) is under review by measurement item H-004."
+      },
+      {
+        "key": "aov",
+        "label": "Average order value",
+        "numerator": "sum of paid order value (deduplicated by order group)",
+        "denominator": "paid orders",
+        "unit": "order",
+        "window": "2026-10-29..2026-11-27 (30d)",
+        "sources": [
+          "conversions"
+        ],
+        "notes": "Guardrail only. Mobile AOV 223 and mobile Safari AOV 206 are from the board; currency not confirmed on the board."
+      }
+    ],
+    "checks": [
+      {
+        "id": "purchase_fires_all_payments",
+        "label": "Purchase event captures every payment method (orders joined to a purchase event in the same session)",
+        "status": "pass",
+        "detail": "1,955 of 1,955 orders have a purchase event in the same session (100% capture) across credit_card 1,073, paypal 326, debit_card 202, bnpl 159, google_pay 140, apple_pay 55. Evidence E-005."
+      },
+      {
+        "id": "cart_event_not_from_minicart",
+        "label": "view_cart fires only on real cart views (empty-cart vs full-cart test)",
+        "status": "warn",
+        "detail": "view_cart events 8,000 = sessions 8,000 (1 per session). Zero sessions have empty cart value or zero items, so the empty-cart test cannot separate minicart firing from cart-page firing. Evidence E-006. Conversion denominator (reached cart) is therefore unverified against minicart firing; cart-page path check still needed."
+      },
+      {
+        "id": "users_not_sessions",
+        "label": "Unit consistency: sessions vs visitors",
+        "status": "warn",
+        "detail": "8,000 sessions over 6,118 visitors = 1.308 sessions per visitor (raw counts, 30 d). Headline KPI is session-unit; user-unit conversion not yet computed. Returning-visitor cuts are sensitive to this (sessions are post-treatment if return behaviour differs)."
+      },
+      {
+        "id": "single_traffic_split_in_window",
+        "label": "Allocation / experiment split constant in window",
+        "status": "skipped",
+        "detail": "No allocation or experiment field in the canonical tables (sessions, events, conversions, errors). Cannot verify; treated as open item."
+      },
+      {
+        "id": "window_edges_complete",
+        "label": "Window edges: full days and whole weeks",
+        "status": "warn",
+        "detail": "Window 2026-10-29..2026-11-27 = 30 full days. Weekly series first bucket (week of 2026-10-26) holds 688 mobile sessions vs ~1,200 for full weeks, so it is a partial week. Excluded from baseline; weekly means use the 4 full weeks."
+      },
+      {
+        "id": "continue_click_vs_error",
+        "label": "Continue-button click count vs JS error count (bug failure rate)",
+        "status": "warn",
+        "detail": "continue_to_payment_clicked 709 = js_error 709 = TypeError_continue_btn sessions 709. Yet 2,666 sessions reached payment (add_payment_info). If every click errored, shipping→payment would be 0%. The error is therefore not a universal blocker: likely a retry or fallback path. Needs first-hand reproduction before sizing as a full stop."
+      },
+      {
+        "id": "step_events_complete",
+        "label": "Step tracking complete: converted sessions reach the confirmation step on every device x browser cell",
+        "status": "pass",
+        "detail": "Converted sessions with max_step_index < 5: 0 of 1,955 (0.0%) across desktop/mobile x Safari/Chrome cells (E-011). Step-based funnel readings are not distorted by missing step events on these cells."
+      },
+      {
+        "id": "returning_loss_replicates_halves",
+        "label": "Mobile returning identification-to-shipping loss repeats in both halves of the window",
+        "status": "warn",
+        "detail": "Reach shipping from identification: 36.1% first half (184 of 509) vs 34.1% second half (186 of 546). Consistent, but both halves sit inside one 30-day window, so this is not an independent-window replication. Unit caveat: 1.31 sessions per visitor."
+      },
+      {
+        "id": "weekly_totals_reconcile",
+        "label": "Weekly series reconciles with 30-day totals (mobile returning, identified and shipping reach)",
+        "status": "pass",
+        "detail": "Weekly identified mobile returning sessions sum to 1,172 (151+272+252+277+220; call_100) = E-016 reach_identification 1,172 (bug included). Shipping reach 487 = 370 non-bug (E-018: 244+88+38 for Chrome/Safari/Samsung) + 117 bug Safari sessions (E-015/E-016). The earlier mismatch came from comparing weekly totals (which include bug sessions) with non-bug totals."
+      },
+      {
+        "id": "second_window_replication",
+        "label": "Key numbers replicate in an independent second window",
+        "status": "skipped",
+        "detail": "Only one 30-day window exists in the data (2026-10-29..2026-11-27). Weekly and first/second-half splits are stability checks inside one window, not replication. Returning-mobile loss (35.1% identification-to-shipping, 1,055 sessions) and new-Safari lead (58.1% vs 81.5%, 425 sessions) are unreplicated; the new-Safari lead must not be sized as a bet until a second window exists."
+      }
+    ],
+    "verdicts_blocked": false
+  },
+  "gap": {
+    "kpi": "conversion_rate",
+    "unit": "orders/month",
+    "reference": "Desktop paid conversion within the same checkout funnel: 33.54% of 2,394 sessions (30 d = 1 month). Gap applied to 5,223 mobile sessions.",
+    "total": 702.0,
+    "contributions": [
+      {
+        "label": "bug: TypeError_continue_btn on mobile Safari (520 sessions reached shipping, 39 converted) vs non-bug Safari conditional rate at shipping (179 of 335 = 53.4%)",
+        "kind": "bug",
+        "segment": "device:mobile>browser:safari>bug:continue_btn",
+        "value": 239.0,
+        "share": 0.34,
+        "evidence": [
+          "E-004",
+          "E-008",
+          "E-010"
+        ]
+      },
+      {
+        "label": "segment: mobile returning visitors, non-bug identification→shipping (35.1% vs mobile new 76.1%), converted at 57.0% after shipping",
+        "kind": "segment",
+        "segment": "device:mobile>visitor:returning",
+        "value": 246.0,
+        "share": 0.35,
+        "evidence": [
+          "E-014",
+          "E-015",
+          "E-017"
+        ]
+      },
+      {
+        "label": "segment: mobile new visitors on Safari, non-bug identification→shipping (58.1% vs Chrome 81.5%), converted at 53.4% after shipping",
+        "kind": "segment",
+        "segment": "device:mobile>visitor:new>browser:safari>no_bug",
+        "value": 53.0,
+        "share": 0.076,
+        "evidence": [
+          "E-017"
+        ]
+      },
+      {
+        "label": "no cause found: mobile cart→identification gap (65.3% vs desktop 69.8%, ~235 sessions/month), and the remainder of shipping→payment not explained by the bug",
+        "kind": "unexplained",
+        "value": 164.0,
+        "share": 0.234,
+        "evidence": [
+          "E-010",
+          "E-014"
+        ]
+      }
+    ],
+    "arithmetic": "Bug: 520 × 53.4% − 39 = 239. Returning: 1,055 × (76.1% − 35.1%) × 57.0% = 246. New Safari: 425 × (81.5% − 58.1%) × 53.4% = 53. Residual: 702 − 239 − 246 − 53 = 164.",
+    "notes": "Returning and new-Safari terms use within-mobile references (not desktop) and do not overlap with the bug term (bug sessions removed). The returning and new-Safari terms come from one 30-day window; the returning split repeats across halves (36.1% vs 34.1%) but is not an independent-window replication. The bug is not mobile-only: 118 desktop Safari and 71 tablet Safari sessions also carry the error and are not sized here."
+  },
+  "segments": [
+    {
+      "id": "device:mobile",
+      "taxonomy": "dimension",
+      "label": "Mobile (all browsers)",
+      "description": "Mobile sessions, 30 d.",
+      "definition": "device = 'mobile'",
+      "size": {
+        "count": 5223,
+        "share": 0.653
+      },
+      "metrics": {
+        "aov": 222.82,
+        "conversion_rate": 0.201,
+        "revenue_share": 0.565
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.177
+      },
+      "z_score": -12.37,
+      "source": "rule"
+    },
+    {
+      "id": "device:desktop",
+      "taxonomy": "dimension",
+      "label": "Desktop (reference)",
+      "description": "Desktop sessions, 30 d. Reference cohort for the gap.",
+      "definition": "device = 'desktop'",
+      "size": {
+        "count": 2394,
+        "share": 0.299
+      },
+      "metrics": {
+        "aov": 202.98,
+        "conversion_rate": 0.3354,
+        "revenue_share": 0.393
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": 0.373
+      },
+      "z_score": 12.38,
+      "source": "rule"
+    },
+    {
+      "id": "device:mobile>browser:safari",
+      "taxonomy": "dimension",
+      "label": "Mobile Safari",
+      "description": "Mobile sessions on Safari, including bug sessions.",
+      "definition": "device = 'mobile' AND browser = 'Safari'",
+      "size": {
+        "count": 1979,
+        "share": 0.247
+      },
+      "metrics": {
+        "aov": 205.54,
+        "conversion_rate": 0.1102,
+        "reach_shipping_rate_non_bug": 0.23
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.548
+      },
+      "z_score": -12.78,
+      "source": "rule",
+      "notes": "z vs mobile Chrome cohort (data_compare, E-009)."
+    },
+    {
+      "id": "device:mobile>browser:safari>bug:continue_btn",
+      "taxonomy": "dimension",
+      "label": "Mobile Safari with TypeError_continue_btn",
+      "description": "Mobile Safari sessions with at least one TypeError_continue_btn error (errors table).",
+      "definition": "device = 'mobile' AND browser = 'Safari' AND session_id IN (SELECT session_id FROM errors WHERE code = 'TypeError_continue_btn')",
+      "size": {
+        "count": 520,
+        "share": 0.065
+      },
+      "metrics": {
+        "conversion_rate": 0.075,
+        "converted_sessions": 39.0
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.693
+      },
+      "source": "rule",
+      "notes": "All 520 mobile bug sessions are Safari (E-008). All reached the shipping step by construction."
+    },
+    {
+      "id": "device:mobile>browser:safari>no_bug",
+      "taxonomy": "dimension",
+      "label": "Mobile Safari without the continue-button error",
+      "description": "Mobile Safari sessions without TypeError_continue_btn.",
+      "definition": "device = 'mobile' AND browser = 'Safari' AND session_id NOT IN (SELECT session_id FROM errors WHERE code = 'TypeError_continue_btn')",
+      "size": {
+        "count": 1459,
+        "share": 0.182
+      },
+      "metrics": {
+        "conversion_rate": 0.1227,
+        "reach_shipping_rate": 0.23
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.497
+      },
+      "source": "rule",
+      "notes": "Weekly mobile Safari conv 8.5%-13.0% across 5 weeks (data_timeseries)."
+    },
+    {
+      "id": "device:mobile>browser:chrome",
+      "taxonomy": "dimension",
+      "label": "Mobile Chrome",
+      "description": "Mobile sessions on Chrome.",
+      "definition": "device = 'mobile' AND browser = 'Chrome'",
+      "size": {
+        "count": 2800,
+        "share": 0.35
+      },
+      "metrics": {
+        "aov": 228.18,
+        "conversion_rate": 0.2596,
+        "reach_shipping_rate": 0.443
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": 0.064
+      },
+      "source": "rule"
+    },
+    {
+      "id": "device:mobile>browser:samsung_internet",
+      "taxonomy": "dimension",
+      "label": "Mobile Samsung Internet",
+      "description": "Mobile sessions on Samsung Internet.",
+      "definition": "device = 'mobile' AND browser = 'Samsung Internet'",
+      "size": {
+        "count": 444,
+        "share": 0.056
+      },
+      "metrics": {
+        "conversion_rate": 0.2365,
+        "reach_shipping_rate": 0.432
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.03
+      },
+      "source": "rule",
+      "notes": "No bug sessions on Samsung Internet (E-008)."
+    },
+    {
+      "id": "device:mobile>visitor:returning",
+      "taxonomy": "dimension",
+      "label": "Mobile returning visitors",
+      "description": "Mobile sessions from returning visitors, 30 d.",
+      "definition": "device = 'mobile' AND visitor_type = 'returning'",
+      "size": {
+        "count": 1827,
+        "share": 0.228
+      },
+      "metrics": {
+        "conversion_rate": 0.1199,
+        "identification_to_shipping_nonbug": 0.351,
+        "post_shipping_conv_nonbug": 0.57,
+        "reach_identification": 0.642
+      },
+      "deltas_vs_overall": {
+        "conversion_rate": -0.403
+      },
+      "z_score": -10.73,
+      "source": "rule",
+      "notes": "Non-bug identification-to-shipping 35.1% vs mobile new 76.1%. Login prompt shown to every identified returning session (E-015)."
+    },
+    {
+      "id": "device:mobile>visitor:new>browser:safari>no_bug",
+      "taxonomy": "dimension",
+      "label": "Mobile new visitors on Safari, no continue-button error",
+      "description": "Mobile new-visitor Safari sessions without TypeError_continue_btn, 30 d.",
+      "definition": "device = 'mobile' AND visitor_type = 'new' AND browser = 'Safari' AND session_id NOT IN (SELECT session_id FROM errors WHERE code = 'TypeError_continue_btn')",
+      "size": {
+        "count": 425,
+        "share": 0.053
+      },
+      "metrics": {
+        "identification_to_shipping": 0.581,
+        "post_shipping_conv": 0.534
+      },
+      "deltas_vs_overall": {
+        "identification_to_shipping": -0.287
+      },
+      "source": "rule",
+      "notes": "Chrome mobile new 81.5% identification-to-shipping (E-016). Not replicated across a second window; one 30-day window only. Including bug sessions this cut reads 78.5%, which hides the gap."
+    }
+  ],
+  "observations": [
+    {
+      "id": "O-001",
+      "kind": "technical",
+      "title": "TypeError_continue_btn on shipping step, all mobile cases on Safari",
+      "observed": "709 sessions carry TypeError_continue_btn over 30 d (errors table): 520 mobile (all Safari), 118 desktop, 71 tablet. Mobile bug sessions convert 7.50% (39 of 520) vs 12.27% for mobile Safari without the error (E-008). Weekly bug count on mobile: 77, 123, 121, 127, 72 (mean 104).",
+      "inferred": "Deterministic failure on the continue-to-payment button; sessions still reach payment in part, so it is a partial blocker, not a universal stop. Browser for desktop and tablet bug sessions is not yet checked.",
+      "segments": [
+        "device:mobile>browser:safari>bug:continue_btn"
+      ],
+      "journey_step": "shipping",
+      "severity": "high",
+      "confidence": 0.85,
+      "evidence": [
+        "E-004",
+        "E-008"
+      ],
+      "metrics": {
+        "bug_sessions_mobile": 520.0,
+        "conv_bug": 0.075,
+        "conv_safari_no_bug": 0.1227
+      },
+      "created_by": "data_analyst-1"
+    },
+    {
+      "id": "O-002",
+      "kind": "data",
+      "title": "Mobile returning visitors lose sessions between identification and shipping, not after shipping",
+      "observed": "Mobile returning, no continue-button error (E-015): 1,055 sessions reached identification and 370 reached shipping = 35.1% (36.1% first half, 34.1% second half). Mobile new visitors over the same step: 1,835 identified, 1,397 reached shipping = 76.1% (E-015). Conversion among sessions that reached shipping: returning 211 of 370 = 57.0%, new 800 of 1,397 = 57.3% (E-015). Every identified mobile returning session logged login_prompt_shown (1,172 of 1,172, E-016). Desktop returning reaches shipping at 86.3% (490 of 568) and also logged the prompt on all 568 identified sessions (E-016).",
+      "inferred": "The mobile-returning loss sits before shipping, not after. The login prompt alone does not explain it, since desktop returning sees the same prompt and passes at 86.3%. The mechanism is not located. The login requirement is unverified: recon saw only an email-only guest identification step.",
+      "segments": [
+        "device:mobile>visitor:returning"
+      ],
+      "journey_step": "identification",
+      "severity": "high",
+      "confidence": 0.7,
+      "evidence": [
+        "E-014",
+        "E-015",
+        "E-016"
+      ],
+      "metrics": {
+        "identified_mobile_returning_nonbug": 1055.0,
+        "post_shipping_conv_mobile_new": 0.573,
+        "post_shipping_conv_mobile_returning": 0.57,
+        "reach_shipping_desktop_returning": 0.863,
+        "reach_shipping_mobile_new": 0.761,
+        "reach_shipping_mobile_returning": 0.351
+      },
+      "created_by": "data_analyst-1"
+    },
+    {
+      "id": "O-003",
+      "kind": "data",
+      "title": "Mobile Safari new visitors lose sessions between identification and shipping (one window, lead only)",
+      "observed": "Mobile new visitors, no continue-button error (E-017): Chrome 996 of 1,222 identified sessions reached shipping (81.5%); Safari 247 of 425 (58.1%). Safari sessions reaching shipping converted 53.4% (132 of 247).",
+      "inferred": "A Safari-specific step loss for new mobile visitors, separate from the continue-button error. Not replicated in a second window, so it stays a lead and is not yet sized as a bet.",
+      "segments": [
+        "device:mobile>visitor:new>browser:safari>no_bug"
+      ],
+      "journey_step": "identification",
+      "severity": "medium",
+      "confidence": 0.6,
+      "evidence": [
+        "E-017",
+        "E-012"
+      ],
+      "metrics": {
+        "identified_safari_new_nonbug": 425.0,
+        "post_shipping_conv_safari_new": 0.534,
+        "reach_shipping_chrome_new": 0.815,
+        "reach_shipping_safari_new": 0.581
+      },
+      "created_by": "data_analyst-1"
+    },
+    {
+      "id": "O-004",
+      "kind": "measurement",
+      "title": "Correction: the mobile Safari pre-shipping loss is withdrawn",
+      "observed": "Full mobile cohorts (E-010): Safari cart exit 691 of 1,979 = 34.9% vs Chrome 971 of 2,800 = 34.7%. Identification reach: Safari 65.1% vs Chrome 65.3%. Shipping reach: Safari 43.2% vs Chrome 44.3%.",
+      "inferred": "The earlier reading came from excluding bug sessions, which all reached shipping by construction (post-treatment filter). The Safari gap sits at shipping and after: the continue-button error plus the new-visitor lead.",
+      "segments": [
+        "device:mobile>browser:safari",
+        "device:mobile>browser:chrome"
+      ],
+      "journey_step": "cart",
+      "severity": "low",
+      "confidence": 0.8,
+      "evidence": [
+        "E-010",
+        "E-011"
+      ],
+      "metrics": {
+        "cart_exit_chrome": 0.347,
+        "cart_exit_safari": 0.349,
+        "reach_identification_chrome": 0.653,
+        "reach_identification_safari": 0.651
+      },
+      "created_by": "data_analyst-1"
+    },
+    {
+      "id": "O-005",
+      "kind": "technical",
+      "title": "Continue to payment throws TypeError on mobile Safari; step never advances",
+      "observed": "On iPhone 15 emulation (Safari/WebKit), 'Continue to payment' on the shipping step throws 'TypeError: Cannot read properties of null (reading 'format')' at checkout.js:78 (eta), called from checkout.js:84. Three clicks, under three different inputs (empty address, test address with Standard delivery, test address with Express delivery), each add one console error (3 total). The page stays on #shipping every time. The button is visible, in viewport and not covered (tap_target_ok true, 311x48 px).",
+      "inferred": "Deterministic failure in the shipping→payment handler on Safari mobile, independent of address and delivery option. Matches the bug already flagged by data_analyst (TypeError_continue_btn, mobile Safari). Blocks every shopper who reaches shipping on this device/browser, so it is a bug to fix, not an experiment. Not tested on real iOS Safari, only emulation.",
+      "segments": [
+        "device:mobile>browser:safari"
+      ],
+      "journey_step": "shipping",
+      "severity": "critical",
+      "confidence": 0.9,
+      "evidence": [
+        "E-021",
+        "E-020",
+        "E-022"
+      ],
+      "metrics": {},
+      "created_by": "taster-1"
+    },
+    {
+      "id": "O-006",
+      "kind": "experience",
+      "title": "No visible feedback when Continue to payment fails",
+      "observed": "After three failed 'Continue to payment' clicks on mobile Safari (iPhone 15 emulation), no validation message, error banner, or highlighted field appears. The only signal is the URL staying on #shipping and the console error count rising from 1 to 3. The page's accessibility snapshot shows no alert text.",
+      "inferred": "A shopper who taps the button sees nothing happen and cannot tell whether the problem is their input or the site. For a hurried shopper, this is likely to end in abandonment, not a retry.",
+      "segments": [
+        "device:mobile>browser:safari",
+        "visitor:returning"
+      ],
+      "journey_step": "shipping",
+      "severity": "high",
+      "confidence": 0.8,
+      "evidence": [
+        "E-020",
+        "E-022"
+      ],
+      "metrics": {},
+      "created_by": "taster-1"
+    },
+    {
+      "id": "O-007",
+      "kind": "experience",
+      "title": "Returning shopper sees no saved details or sign-in cue at identification or shipping",
+      "observed": "Identification (email field only, 'We'll send your receipt and tracking updates here') advanced to shipping with a typed test email and no login prompt or saved-account message. On shipping, ZIP code, City and Street fields are empty, with '94107' shown only as a placeholder. No saved address is pre-filled. Standard delivery ($9.90, 5–8 business days) is preselected. Browser state was fresh (no prior login), so this does not confirm the store lacks saved data for returning customers.",
+      "inferred": "For a returning loyal shopper whose mission is 'with saved details', the lack of any visible saved-details path adds re-entry effort at the shipping step. Whether saved data exists could not be verified without signing in, which this shopper did not do (no credentials on the board).",
+      "segments": [
+        "device:mobile>browser:safari",
+        "visitor:returning"
+      ],
+      "journey_step": "identification",
+      "severity": "medium",
+      "confidence": 0.5,
+      "evidence": [
+        "E-019",
+        "E-020"
+      ],
+      "metrics": {},
+      "created_by": "taster-1"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "H-001",
+      "kind": "bug",
+      "title": "Fix Continue-to-payment TypeError on mobile Safari shipping step",
+      "statement": {
+        "if_we": "fix the shipping-step handler that throws TypeError (checkout.js:78, reading 'format') so Continue to payment advances, and show an inline error whenever it fails",
+        "then": "the mobile Safari sessions that reach shipping and hit the error convert at the non-bug rate (53.4% of shipping reachers) instead of 7.5%",
+        "because": "E-004 and E-008 tie the error to mobile Safari only (520 sessions reached shipping, 39 converted); E-021 logs the TypeError and E-020/E-022 show it on all 3 Continue clicks; O-001, O-005 and O-006 show the step never advances and gives no visible feedback",
+        "for_whom": "mobile Safari shoppers who reach the shipping step (iPhone 15 emulation)"
+      },
+      "falsifier": "Falsified if, 14 days after the fix ships, TypeError_continue_btn still fires on mobile Safari, or sessions that reached shipping with the error still convert at 7.5% or less (vs the 53.4% counterfactual).",
+      "category": "bug_fix",
+      "segments": [
+        "device:mobile>browser:safari>bug:continue_btn"
+      ],
+      "segment_path": "mobile > Safari > TypeError_continue_btn",
+      "journey_step": "shipping",
+      "change": {
+        "summary": "Fix the Continue-to-payment handler on the shipping step for mobile Safari and show a visible error when it fails.",
+        "details": "Measured: the step throws on every click with empty or test addresses (E-020, E-021, E-022). The page stays on #shipping with no message (O-006).",
+        "current_state": "Verified: Continue to payment throws TypeError on all 3 clicks (empty address, test address + Standard, test address + Express). No visible error, no advance. Chrome and Samsung Internet do not show the error (coverage: ruled_out).",
+        "surfaces": [
+          "checkout shipping step (#shipping)",
+          "Continue to payment button"
+        ],
+        "level": "component",
+        "owner": "platform",
+        "implementation_hints": [
+          "Inspect checkout.js line 78 for a read of 'format' on an undefined value (likely an address or shipping-cost formatter) and guard the null path.",
+          "Add an inline error state when the continue handler fails.",
+          "Verify the root cause in code before estimating cost; cost is unknown until then."
+        ],
+        "cost": "unknown"
+      },
+      "sizing": {
+        "unit": "orders",
+        "per_month": {
+          "low": 60.0,
+          "central": 120.0,
+          "high": 239.0
+        },
+        "value_per_month": {
+          "low": 12360.0,
+          "central": 24720.0,
+          "high": 49234.0
+        },
+        "label": "estimate",
+        "reference": "Non-bug mobile Safari shipping reachers: 53.4% paid conversion, same 30 d window",
+        "arithmetic": "520 sessions reached shipping × (53.4% − 7.5%) = 239 orders/month full loss (520 × 53.4% = 278 expected − 39 converted). 25/50/100% → 60 / 120 / 239 orders/month. Value at mobile Safari AOV 206: 12,360 / 24,720 / 49,234 per month (currency not confirmed; $ shown on screen).",
+        "eligible_per_month": 520.0
+      },
+      "validation": {
+        "design": "ship_and_monitor",
+        "primary": {
+          "metric": "conversion_rate",
+          "direction": "increase",
+          "baseline": 0.075,
+          "segment": "device:mobile>browser:safari>bug:continue_btn"
+        },
+        "guardrails": [],
+        "prediction": "Conversion of the bug segment rises from 7.5% toward 53.4% of shipping reachers (+120 to +239 orders/month at 25–100%); TypeError_continue_btn count on mobile Safari falls to 0.",
+        "placebo_segment": "device:mobile>browser:chrome",
+        "audience": "device:mobile>browser:safari>bug:continue_btn",
+        "notes": "Ship as a fix and monitor before/after. Guardrail: mobile Safari AOV (206) must not fall. Low-traffic design applies: no A/B test for a deterministic failure."
+      },
+      "evidence": [
+        "E-004",
+        "E-008",
+        "E-020",
+        "E-021",
+        "E-022",
+        "O-001",
+        "O-005",
+        "O-006"
+      ],
+      "judgement": {
+        "verdict": "accept",
+        "critique": "Accepted as a bug. The deterministic TypeError on mobile Safari is confirmed first-hand on three clicks (E-021, E-022, O-005), it is absent on Chrome and Samsung Internet (coverage ruled_out), and the arithmetic recomputes: 520 × 53.4% = 278, minus 39 converted = 239 orders/month full loss, with 60/120/239 at 25/50/100%. The 7.5% rate is not yet repeated in a second window; only the weekly bug count (77 to 127 per week) is stable, so the conversion figure should be re-cut in a second window before the monitor baseline is set. The 53.4% counterfactual is an upper bound because bug-flagged sessions reach payment only in part and may be higher-intent (mobile bug sessions average max step 3.18 vs 2.5 for all mobile). Cost is unknown and currency is unconfirmed, both to be stated in the fix ticket.",
+        "checks": {
+          "evidence_backed": true,
+          "segment_specific": true,
+          "sized": true,
+          "falsifiable": true,
+          "replicated": false,
+          "not_already_present": true,
+          "no_unverified_rules": true,
+          "correctly_typed": true,
+          "measurement_sound": true,
+          "non_duplicate": true,
+          "extra": {}
+        },
+        "alternative_explanations": [
+          "Selection: all 520 bug sessions reach shipping by construction, and the reference (53.4%) is also measured on shipping reachers, so the comparison is like-for-like.",
+          "Higher-intent bug sessions: bug sessions are deeper in the funnel (avg max step 3.18), so the 53.4% counterfactual may overstate recovery; the 25% low bound covers part of this.",
+          "Click-vs-error check is warn: 3 clicks gave 3 errors in the taster session, but the full-data click count was not reconciled with the error count.",
+          "Partial blocker: sessions still reach payment in part (O-001), so the 7.5% is not a total stop; the sizing already uses 25–100% of the gap."
+        ],
+        "judge": "judge-1"
+      },
+      "priority": {
+        "rank": 1,
+        "method": "central-size:v1",
+        "rationale": "accepted · 120 orders/month central (estimate) · cost ?"
+      },
+      "status": "accepted",
+      "references": [],
+      "related": [],
+      "tags": [
+        "bug",
+        "checkout",
+        "safari",
+        "shipping"
+      ],
+      "created_by": "strategist-1"
+    },
+    {
+      "id": "H-002",
+      "kind": "loss",
+      "title": "Mobile returning shoppers drop between identification and shipping (non-bug)",
+      "statement": {
+        "if_we": "show returning mobile shoppers a sign-in or saved-details path at identification, and prefill a saved address at shipping where an account has one",
+        "then": "identification→shipping completion for non-bug mobile returning sessions rises from 35.1% toward the 76.1% mobile-new reference (+10 to +20 pp)",
+        "because": "E-015 and E-014: 1,055 identified non-bug returning sessions, 370 reach shipping (35.1%) vs 76.1% for mobile new; O-002 locates the loss before shipping, not after; O-007 and E-020: no saved address prefilled and no saved-details cue for the returning tester; E-016 logs login_prompt_shown exposure, but its display rule and effect are unverified",
+        "for_whom": "mobile returning visitors (1,827 sessions/30 d, 12.0% conversion), excluding the bug segment"
+      },
+      "falsifier": "Falsified if the non-bug returning identification→shipping rate is ≥ 60% in an independent window (the loss is not real), or if the sign-in/saved-details change moves identification→shipping by less than +3 pp with a 95% CI that includes 0 after the planned sample.",
+      "category": "friction_removal",
+      "segments": [
+        "device:mobile>visitor:returning"
+      ],
+      "segment_path": "mobile > returning",
+      "journey_step": "identification",
+      "change": {
+        "summary": "Add a sign-in or saved-details path at the identification step for returning mobile shoppers, and prefill a saved address on shipping where one exists.",
+        "details": "Conditional: whether saved accounts and addresses exist for returning customers is not verified on the target. Test only once that is confirmed.",
+        "current_state": "Verified: identification is email-only with no visible login prompt for the tester (E-003, E-019); no saved address prefilled at shipping (E-020). login_prompt_shown is logged (E-016), but the display rule is unverified.",
+        "surfaces": [
+          "checkout identification step",
+          "checkout shipping step (ZIP, City, Street)"
+        ],
+        "level": "component",
+        "owner": "platform",
+        "implementation_hints": [
+          "Confirm whether saved addresses and accounts exist for returning customers before building.",
+          "Log whether the login prompt shows for returning mobile sessions.",
+          "Keep guest checkout as the default path."
+        ],
+        "cost": "m"
+      },
+      "sizing": {
+        "unit": "orders",
+        "per_month": {
+          "low": 62.0,
+          "central": 123.0,
+          "high": 246.0
+        },
+        "value_per_month": {
+          "low": 13829.0,
+          "central": 27429.0,
+          "high": 54858.0
+        },
+        "label": "ceiling",
+        "reference": "Mobile new visitors, non-bug identification→shipping 76.1% (E-015)",
+        "arithmetic": "(76.1% − 35.1%) × 1,055 identified returning non-bug sessions × 57% post-shipping conversion = 246 orders/month; 25/50/100% → 62 / 123 / 246. Value at mobile AOV 223: 13,829 / 27,429 / 54,858 per month (currency not confirmed).",
+        "eligible_per_month": 1055.0
+      },
+      "validation": {
+        "design": "ab_test",
+        "primary": {
+          "metric": "step_completion:shipping",
+          "direction": "increase",
+          "baseline": 0.351,
+          "segment": "device:mobile>visitor:returning"
+        },
+        "guardrails": [
+          {
+            "metric": "aov",
+            "direction": "increase"
+          }
+        ],
+        "prediction": "+10 to +20 pp identification→shipping for mobile returning (35.1% → 45–55%); desktop placebo unchanged within ±1 pp.",
+        "placebo_segment": "device:desktop",
+        "audience": "device:mobile>visitor:returning (non-bug)",
+        "notes": "Blocked until the returning-loss replication check and the weekly-vs-30-day reconciliation pass (see measurement item). Run data_sample_size on the cohort before launch: about 35 identified sessions/day, so duration is long. Guardrail: AOV must not fall."
+      },
+      "evidence": [
+        "E-014",
+        "E-015",
+        "E-016",
+        "E-019",
+        "E-020",
+        "O-002",
+        "O-007"
+      ],
+      "judgement": {
+        "verdict": "revise",
+        "critique": "Revise. The sizing arithmetic recomputes ((76.1% − 35.1%) × 1,055 × 57% ≈ 246 orders/month), but three things block acceptance. First, a sign-in prompt already appears on every mobile returning identified session (1,172 of 1,172, E-016), and 144 of 509 non-bug first-half sessions dismissed it, so 'add a sign-in path' partly exists and the change must say what the current prompt does wrong. Second, saved accounts and saved addresses are not verified, so the prefill part rests on an unverified rule. Third, the reference is a different visitor type (mobile new), which is confounded by prompt exposure (0 mobile new sessions saw it); desktop returning, the same visitor type and the same prompt, reaches shipping at 86.3% (490 of 568), which is the better reference. Replication is only across two halves of one window (36.1% and 34.1%); an independent window is still needed. Revise: name the existing prompt as current_state, verify saved data exists, use the within-visitor-type reference, replicate in a second window, and taste the mobile returning identification path to locate the stop before choosing the change.",
+        "checks": {
+          "evidence_backed": true,
+          "segment_specific": true,
+          "sized": true,
+          "falsifiable": true,
+          "replicated": false,
+          "not_already_present": false,
+          "no_unverified_rules": false,
+          "correctly_typed": true,
+          "measurement_sound": true,
+          "non_duplicate": true,
+          "extra": {}
+        },
+        "alternative_explanations": [
+          "Prompt-exposure confound: all mobile returning identified sessions see login_prompt_shown and no mobile new session does, so the visitor-type gap is confounded with the prompt; desktop returning has the same prompt and reaches shipping at 86.3%, which argues against the prompt alone but leaves the mobile-specific cause unlocated.",
+          "Reference choice: mobile new (76.1%) is a different visitor type; desktop returning (86.3%) within the same visitor type gives a larger gap and is the cleaner reference.",
+          "Post-treatment filter: excluding bug sessions removes 117 returning sessions that all reach shipping, which biases the non-bug rate down (including them, mobile returning reaches shipping at 487 of 1,172 = 41.5%, not 35.1%).",
+          "Halves replication: 36.1% and 34.1% in the same window is internal consistency, not independent replication (returning_loss_replicates_halves is warn, second_window_replication skipped).",
+          "Login modal behaviour: 365 of 509 first-half non-bug returning sessions did not dismiss the prompt; not explored, and it may be the real stop point."
+        ],
+        "judge": "judge-1"
+      },
+      "priority": {
+        "rank": 2,
+        "method": "central-size:v1",
+        "rationale": "needs_revision · 123 orders/month central (ceiling) · cost M"
+      },
+      "status": "needs_revision",
+      "references": [],
+      "related": [],
+      "tags": [
+        "loss",
+        "returning",
+        "mobile",
+        "identification"
+      ],
+      "created_by": "strategist-1"
+    },
+    {
+      "id": "H-003",
+      "kind": "loss",
+      "title": "Mobile Safari new visitors lose sessions before shipping (needs replication)",
+      "statement": {
+        "if_we": "replicate the Safari new-visitor identification→shipping rate in a second window, then taste the non-bug Safari new path to locate the step or field that stops sessions, before changing any page",
+        "then": "the gap vs Chrome (58.1% vs 81.5%) either reproduces at ≥ 15 pp, in which case a targeted fix recovers 25–50% of it, or disappears",
+        "because": "E-017 and E-012: Safari new non-bug identified sessions reach shipping at 58.1% vs Chrome 996 of 1,222 (81.5%) in one window; O-003 records it at confidence 0.6; mechanism not yet observed",
+        "for_whom": "mobile new visitors on Safari without the continue-button error (n=425 sessions/30 d)"
+      },
+      "falsifier": "Falsified if, in a second 30-day window, Safari new non-bug identification→shipping is within 5 pp of Chrome (≥ 76.5%), or the difference is not significant at alpha 0.05.",
+      "category": "friction_removal",
+      "segments": [
+        "device:mobile>visitor:new>browser:safari>no_bug"
+      ],
+      "segment_path": "mobile > new > Safari > no continue error",
+      "journey_step": "identification",
+      "change": {
+        "summary": "Replicate the gap, taste the non-bug Safari new path to locate the stopping step, then choose the change.",
+        "details": "No product change until the stopping step is observed. Not run yet: the non-bug Safari new-visitor shopper.",
+        "current_state": "Unknown: not walked on the non-bug path. The taster walked only the returning-loyal and bug paths.",
+        "surfaces": [
+          "checkout identification step (Safari)",
+          "checkout shipping step (Safari)"
+        ],
+        "owner": "platform",
+        "implementation_hints": [
+          "Taste the non-bug Safari new path (mobile-safari-new-continue-bug shopper was defined for the bug path; define a no-bug variant).",
+          "Re-run identification→shipping by browser in a second window."
+        ],
+        "cost": "unknown"
+      },
+      "sizing": {
+        "unit": "orders",
+        "per_month": {
+          "low": 13.0,
+          "central": 27.0,
+          "high": 53.0
+        },
+        "value_per_month": {
+          "low": 2678.0,
+          "central": 5562.0,
+          "high": 10918.0
+        },
+        "label": "ceiling",
+        "reference": "Chrome mobile new visitors, identification→shipping 81.5% (E-017)",
+        "arithmetic": "(81.5% − 58.1%) × 425 sessions × 53.4% post-shipping conversion ≈ 53 orders/month; 25/50/100% → 13 / 27 / 53. Approximate: 425 is the cohort count, not the identified count. Value at Safari AOV 206: 2,678 / 5,562 / 10,918 (currency not confirmed).",
+        "eligible_per_month": 425.0
+      },
+      "validation": {
+        "design": "ab_test",
+        "primary": {
+          "metric": "step_completion:shipping",
+          "direction": "increase",
+          "baseline": 0.581,
+          "segment": "device:mobile>visitor:new>browser:safari>no_bug"
+        },
+        "guardrails": [],
+        "prediction": "Not testable until replicated. If the 23 pp gap reproduces, a targeted fix gives +6 to +12 pp (25–50% of the gap).",
+        "placebo_segment": "device:mobile>browser:chrome",
+        "audience": "device:mobile>visitor:new>browser:safari>no_bug",
+        "notes": "Do not launch until the gap replicates in a second window and the stopping step is observed. Sample size to be computed with data_sample_size."
+      },
+      "evidence": [
+        "E-012",
+        "E-017",
+        "O-003"
+      ],
+      "judgement": {
+        "verdict": "reject",
+        "critique": "Reject. The 23 pp gap (58.1% vs 81.5%) comes from excluding the 403 Safari new bug sessions, which reach shipping by construction. My first-hand query (visitor_type × browser × bug, mobile, 30 d) gives Safari new with bug included at 650 of 828 identified reaching shipping = 78.5%, against Chrome new at 81.5%: a gap of about 3 pp. The hypothesis's own falsifier is ≥76.5% (within 5 pp of Chrome), which this already meets, so the loss does not survive the correction. The remaining Safari-new signal belongs to the bug cell that H-001 already covers, and the 53 orders/month sizing rests on the biased rate.",
+        "checks": {
+          "evidence_backed": true,
+          "segment_specific": true,
+          "sized": false,
+          "falsifiable": true,
+          "replicated": false,
+          "not_already_present": true,
+          "no_unverified_rules": true,
+          "correctly_typed": true,
+          "measurement_sound": false,
+          "non_duplicate": false,
+          "extra": {}
+        },
+        "alternative_explanations": [
+          "Post-treatment filter: excluding bug-flagged sessions (all reach shipping by construction) inflates the apparent gap; with them included it is about 3 pp.",
+          "Bug concentration: 403 of 828 Safari new identified sessions (49%) carry the continue-button error, so the cell is mostly H-001's bug cell.",
+          "Chrome comparator confound (device model, intent) not checked; single window only, second_window_replication skipped."
+        ],
+        "judge": "judge-1"
+      },
+      "priority": {
+        "rank": 3,
+        "method": "central-size:v1",
+        "rationale": "rejected · 27 orders/month central (ceiling) · cost ?"
+      },
+      "status": "rejected",
+      "references": [],
+      "related": [],
+      "tags": [
+        "loss",
+        "safari",
+        "new-visitor",
+        "needs-replication"
+      ],
+      "created_by": "strategist-1"
+    },
+    {
+      "id": "H-004",
+      "kind": "measurement",
+      "title": "Reconcile returning-mobile weekly totals with the 30-day count before the returning verdict",
+      "statement": {
+        "if_we": "rerun the returning mobile non-bug identified and shipping counts on one definition, both weekly and for the 30-day window",
+        "then": "the weekly rows match the 30-day count (1,055 identified, 370 reaching shipping, 35.1%), or the returning loss figure is revised",
+        "because": "E-015 gives 1,055 identified / 370 shipping (35.1%); E-018 and the weekly rows sum to 989–1,002 sessions with about 451–466 reaching shipping (45–47%); the weekly_totals_reconcile check is recorded as pass, but data_analyst notes say it does not reconcile; returning_loss_replicates_halves is warn",
+        "for_whom": "analysts and the returning-visitor loss verdict"
+      },
+      "falsifier": "If weekly and 30-day counts reconcile within 1% and the shipping reach rate stays at 35% ± 2 pp, this item closes with no change to the returning hypothesis.",
+      "category": "instrumentation",
+      "segments": [
+        "device:mobile>visitor:returning"
+      ],
+      "segment_path": "mobile > returning",
+      "journey_step": "identification",
+      "change": {
+        "summary": "Reconcile weekly and 30-day returning counts on one definition, and resolve the conflicting weekly_totals_reconcile pass.",
+        "details": "Blocks verdicts on the returning-visitor loss. Also note the empty-cart test (warn), the session/visitor unit (warn), the missing allocation field (skipped) and the missing second window (skipped).",
+        "current_state": "Weekly and 30-day counts do not reconcile per data_analyst notes; the board check says pass. Unresolved.",
+        "surfaces": [
+          "analytics query layer (session_features, weekly buckets)"
+        ],
+        "owner": "platform",
+        "implementation_hints": [
+          "Use one step definition (max_step_index >= 2 for identification, >= 3 for shipping) across both queries.",
+          "Check the partial first weekly bucket (window starts 2026-10-29)."
+        ],
+        "cost": "s"
+      },
+      "evidence": [
+        "E-015",
+        "E-018",
+        "O-002"
+      ],
+      "judgement": {
+        "verdict": "reject",
+        "critique": "Reject, on corrected grounds. My earlier reject cited the weekly_totals_reconcile 'pass' label without checking the numbers, which was not sufficient. The first-hand weekly query (E-023) shows mobile returning non-bug weeks summing to 1,055 identified and 370 reaching shipping (35.1%), exactly matching E-015. The weekly shipping rates run 32–38%, not the 45–47% this item cites, so the claimed mismatch does not exist. The item's own falsifier (weekly and 30-day counts within 1%, shipping reach 35% ± 2 pp) is met, so it closes with no change to the returning hypothesis. The residual point (half-window replication) belongs to H-002's validation plan.",
+        "checks": {
+          "evidence_backed": true,
+          "segment_specific": true,
+          "sized": false,
+          "falsifiable": true,
+          "replicated": false,
+          "not_already_present": false,
+          "no_unverified_rules": true,
+          "correctly_typed": true,
+          "measurement_sound": true,
+          "non_duplicate": false,
+          "extra": {}
+        },
+        "alternative_explanations": [
+          "Definition mismatch between weekly and 30-day queries: tested with one definition (max_step_index >= 2 and >= 3, bug sessions excluded in both); the sums match exactly.",
+          "Partial first week (week of 2026-10-26 includes days before the window): the weekly buckets sum to the full-window totals (1,055 and 370), so the partial bucket does not distort the count.",
+          "Earlier 45–47% figure traced to the cited weekly rows, which the first-hand query does not reproduce; it is not used anywhere."
+        ],
+        "judge": "judge-1"
+      },
+      "priority": {
+        "rank": 4,
+        "method": "central-size:v1",
+        "rationale": "rejected · unsized (ranks last in its group) · cost S"
+      },
+      "status": "rejected",
+      "references": [],
+      "related": [],
+      "tags": [
+        "measurement",
+        "reconciliation",
+        "blocking"
+      ],
+      "created_by": "strategist-1"
+    }
+  ],
+  "coverage": [
+    {
+      "area": "Home → product → cart → checkout identification (mobile, iPhone 15)",
+      "status": "checked",
+      "conclusion": "Main path reached identification step; stopped before any payment. 5 browser actions used (set_device, 3 navigations, add-to-cart, checkout link) plus 1 screenshot and 1 click on checkout link.",
+      "number": "1 cart item, $129.00 subtotal",
+      "created_by": "recon-1"
+    },
+    {
+      "area": "Shipping, payment, coupon, confirmation steps (mobile)",
+      "status": "skipped",
+      "conclusion": "Not reached in recon: identification needs an email and the browser walk was capped at 10 actions. Needs follow-up in the taster phase with synthetic test email (no real data).",
+      "created_by": "recon-1"
+    },
+    {
+      "area": "Data catalog (commerce, 2026-10-29..2026-11-27)",
+      "status": "checked",
+      "conclusion": "5 tables present: sessions 8,000 rows, events 52,043, conversions 1,955, conversion_items 3,341, errors 1,313. Session features include device, browser, visitor_type, payment_method, shipping_type, has_coupon, ticket_band (49|99|220|550), reached_step, errors and error_codes. Enough to size a mobile checkout gap by step.",
+      "created_by": "recon-1"
+    },
+    {
+      "area": "device × funnel step (checkout)",
+      "status": "checked",
+      "conclusion": "Mobile trails desktop most at the shipping and payment steps (step conv 67.1% vs 86.8% and 63.1% vs 75.0%).",
+      "number": "5,223 mobile vs 2,394 desktop sessions (30 d)",
+      "created_by": "data_analyst-1"
+    },
+    {
+      "area": "visitor:new x browser:Safari (non-bug) x identification-to-shipping",
+      "status": "needs_follow_up",
+      "conclusion": "Safari new visitors reach shipping at 58.1% vs 81.5% Chrome; one window, not replicated; mechanism unknown.",
+      "number": "99 shippers/month (estimate)",
+      "created_by": "data_analyst-1"
+    },
+    {
+      "area": "device:mobile x cart to identification",
+      "status": "needs_follow_up",
+      "conclusion": "65.3% vs desktop 69.8% reach identification; not decomposed by browser or visitor type.",
+      "number": "235 sessions/month, ~72 orders/month (estimate)",
+      "created_by": "data_analyst-1"
+    },
+    {
+      "area": "TypeError_continue_btn on Chrome and Samsung Internet (mobile)",
+      "status": "ruled_out",
+      "conclusion": "Error absent on all mobile Chrome and Samsung Internet sessions.",
+      "number": "0 sessions/30 d (E-008)",
+      "created_by": "data_analyst-1"
+    },
+    {
+      "area": "cart (mobile Safari, Aurora Trail Runner x1)",
+      "status": "no_issue",
+      "conclusion": "Add to cart worked; cart shows $129.00 subtotal and shipping 'Calculated at checkout'. Checkout link goes to identification.",
+      "number": "1 item, $129.00",
+      "created_by": "taster-1"
+    },
+    {
+      "area": "checkout identification (mobile Safari)",
+      "status": "checked",
+      "conclusion": "Email-only step advances to shipping with a fake test email. No login prompt or saved-account cue seen.",
+      "number": "1 Continue click, advanced",
+      "created_by": "taster-1"
+    },
+    {
+      "area": "checkout shipping → Continue to payment (mobile Safari)",
+      "status": "checked",
+      "conclusion": "Blocked. Three clicks under empty address, test address + Standard, and test address + Express all throw the same TypeError and stay on #shipping. Payment step not reached.",
+      "number": "3 of 3 clicks failed, 3 console errors",
+      "created_by": "taster-1"
+    },
+    {
+      "area": "checkout payment and confirmation (mobile Safari)",
+      "status": "skipped",
+      "conclusion": "Not reached: the shipping→payment handler throws. Payment and confirmation remain untested for this shopper; no payment was attempted and no order was placed.",
+      "created_by": "taster-1"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E-001",
+      "kind": "screenshot",
+      "summary": "Mobile (iPhone 15) cart with one Aurora Trail Runner at $129.00; shipping shown as 'Calculated at checkout'.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "path": "evidence/shot-recon-1-20261128-232156467-001.png",
+      "data": {
+        "device": "iPhone 15",
+        "session": "recon"
+      },
+      "url": "http://localhost:8765/cart.html",
+      "created_by": "recon-1",
+      "created_at": "2026-11-28T23:21:56.468286Z"
+    },
+    {
+      "id": "E-002",
+      "kind": "page_snapshot",
+      "summary": "Product page (mobile): Aurora Trail Runner $129.00, quantity selector, 'Add to cart' button, and text 'Ships in 1–2 business days · Free pickup in store'. Pickup is advertised on the product page.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "url": "http://localhost:8765/product.html?id=aurora-runner",
+      "created_by": "recon-1",
+      "created_at": "2026-11-28T23:22:09.279473Z"
+    },
+    {
+      "id": "E-003",
+      "kind": "page_snapshot",
+      "summary": "Checkout identification step (mobile): single Email field with placeholder '<email>' and a Continue button, no visible login prompt or account wall; order summary 1 × Aurora Trail Runner $129.00, subtotal $129.00, shipping '—', total $129.00. Cart shows shipping 'Calculated at checkout'.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "url": "http://localhost:8765/checkout.html#identification",
+      "created_by": "recon-1",
+      "created_at": "2026-11-28T23:22:09.279518Z"
+    },
+    {
+      "id": "E-004",
+      "kind": "sql_query",
+      "summary": "Sessions with the TypeError_continue_btn JS error vs without, by device: count, converted sessions, conversion rate and average max step index, 30 d.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-7a168dd5.json",
+      "query": "SELECT device, list_contains(error_codes, 'TypeError_continue_btn') AS js_continue_error, COUNT(*) AS sessions, SUM(CASE WHEN converted THEN 1 ELSE 0 END) AS converted_sessions, ROUND(AVG(CASE WHEN converted THEN 1.0 ELSE 0.0 END), 4) AS conv_rate, ROUND(AVG(max_step_index), 2) AS avg_max_step FROM session_features GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "device": "desktop",
+          "js_continue_error": false,
+          "sessions": 2276,
+          "converted_sessions": 794,
+          "conv_rate": 0.3489,
+          "avg_max_step": 3.09
+        },
+        {
+          "device": "desktop",
+          "js_continue_error": true,
+          "sessions": 118,
+          "converted_sessions": 9,
+          "conv_rate": 0.0763,
+          "avg_max_step": 3.19
+        },
+        {
+          "device": "mobile",
+          "js_continue_error": false,
+          "sessions": 4703,
+          "converted_sessions": 1011,
+          "conv_rate": 0.215,
+          "avg_max_step": 2.5
+        },
+        {
+          "device": "mobile",
+          "js_continue_error": true,
+          "sessions": 520,
+          "converted_sessions": 39,
+          "conv_rate": 0.075,
+          "avg_max_step": 3.18
+        },
+        {
+          "device": "tablet",
+          "js_continue_error": false,
+          "sessions": 312,
+          "converted_sessions": 94,
+          "conv_rate": 0.3013,
+          "avg_max_step": 2.76
+        },
+        {
+          "device": "tablet",
+          "js_continue_error": true,
+          "sessions": 71,
+          "converted_sessions": 8,
+          "conv_rate": 0.1127,
+          "avg_max_step": 3.25
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:22:36.214772Z"
+    },
+    {
+      "id": "E-005",
+      "kind": "sql_query",
+      "summary": "Purchase event capture by payment method over 2026-10-29..2026-11-27: orders joined to a purchase event in the same session.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-1bfeb679.json",
+      "query": "SELECT c.payment_method, COUNT(*) AS orders, SUM(CASE WHEN EXISTS (SELECT 1 FROM events e WHERE e.session_id = c.session_id AND e.name = 'purchase') THEN 1 ELSE 0 END) AS orders_with_purchase_event FROM conversions c GROUP BY 1 ORDER BY 2 DESC",
+      "data": [
+        {
+          "payment_method": "credit_card",
+          "orders": 1073,
+          "orders_with_purchase_event": 1073
+        },
+        {
+          "payment_method": "paypal",
+          "orders": 326,
+          "orders_with_purchase_event": 326
+        },
+        {
+          "payment_method": "debit_card",
+          "orders": 202,
+          "orders_with_purchase_event": 202
+        },
+        {
+          "payment_method": "bnpl",
+          "orders": 159,
+          "orders_with_purchase_event": 159
+        },
+        {
+          "payment_method": "google_pay",
+          "orders": 140,
+          "orders_with_purchase_event": 140
+        },
+        {
+          "payment_method": "apple_pay",
+          "orders": 55,
+          "orders_with_purchase_event": 55
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:22:36.216239Z"
+    },
+    {
+      "id": "E-006",
+      "kind": "sql_query",
+      "summary": "Empty-cart test: sessions with zero items or zero cart value vs sessions carrying a view_cart event, by device, 30 d.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-642f8110.json",
+      "query": "SELECT device, COUNT(*) AS sessions, SUM(CASE WHEN COALESCE(items_count,0)=0 OR COALESCE(cart_value,0)=0 THEN 1 ELSE 0 END) AS empty_cart_sessions, SUM(CASE WHEN EXISTS (SELECT 1 FROM events e WHERE e.session_id = sf.session_id AND e.name = 'view_cart') THEN 1 ELSE 0 END) AS with_view_cart_event FROM session_features sf GROUP BY 1 ORDER BY 2 DESC",
+      "data": [
+        {
+          "device": "mobile",
+          "sessions": 5223,
+          "empty_cart_sessions": 0,
+          "with_view_cart_event": 5223
+        },
+        {
+          "device": "desktop",
+          "sessions": 2394,
+          "empty_cart_sessions": 0,
+          "with_view_cart_event": 2394
+        },
+        {
+          "device": "tablet",
+          "sessions": 383,
+          "empty_cart_sessions": 0,
+          "with_view_cart_event": 383
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:22:36.217511Z"
+    },
+    {
+      "id": "E-007",
+      "kind": "sql_query",
+      "summary": "Mobile sessions by visitor type × TypeError_continue_btn flag (errors-table derived), 30 d: sessions, converted sessions, conversion rate.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-4e3f3dbf.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT sf.visitor_type, (b.session_id IS NOT NULL) AS bug_flag, COUNT(*) AS sessions, SUM(CASE WHEN sf.converted THEN 1 ELSE 0 END) AS converted_sessions, ROUND(AVG(CASE WHEN sf.converted THEN 1.0 ELSE 0.0 END),4) AS conv_rate FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "visitor_type": "new",
+          "bug_flag": false,
+          "sessions": 2993,
+          "converted_sessions": 800,
+          "conv_rate": 0.2673
+        },
+        {
+          "visitor_type": "new",
+          "bug_flag": true,
+          "sessions": 403,
+          "converted_sessions": 31,
+          "conv_rate": 0.0769
+        },
+        {
+          "visitor_type": "returning",
+          "bug_flag": false,
+          "sessions": 1710,
+          "converted_sessions": 211,
+          "conv_rate": 0.1234
+        },
+        {
+          "visitor_type": "returning",
+          "bug_flag": true,
+          "sessions": 117,
+          "converted_sessions": 8,
+          "conv_rate": 0.0684
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:29:40.054689Z"
+    },
+    {
+      "id": "E-008",
+      "kind": "sql_query",
+      "summary": "Mobile sessions by browser x TypeError_continue_btn flag (errors-table derived), 30 d: sessions, converted sessions, conversion rate, sessions reaching step index 3.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-377360cc.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT sf.browser, (b.session_id IS NOT NULL) AS bug_flag, COUNT(*) AS sessions, SUM(CASE WHEN sf.converted THEN 1 ELSE 0 END) AS converted_sessions, ROUND(AVG(CASE WHEN sf.converted THEN 1.0 ELSE 0.0 END),4) AS conv_rate, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) AS reached_step3 FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "browser": "Chrome",
+          "bug_flag": false,
+          "sessions": 2800,
+          "converted_sessions": 727,
+          "conv_rate": 0.2596,
+          "reached_step3": 1240
+        },
+        {
+          "browser": "Safari",
+          "bug_flag": false,
+          "sessions": 1459,
+          "converted_sessions": 179,
+          "conv_rate": 0.1227,
+          "reached_step3": 335
+        },
+        {
+          "browser": "Safari",
+          "bug_flag": true,
+          "sessions": 520,
+          "converted_sessions": 39,
+          "conv_rate": 0.075,
+          "reached_step3": 520
+        },
+        {
+          "browser": "Samsung Internet",
+          "bug_flag": false,
+          "sessions": 444,
+          "converted_sessions": 105,
+          "conv_rate": 0.2365,
+          "reached_step3": 192
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:30:30.028222Z"
+    },
+    {
+      "id": "E-009",
+      "kind": "metric",
+      "summary": "Mobile Safari vs mobile Chrome, paid conversion per session, 30 d: rates with Wilson CI, difference in points, z, and orders per window the Safari cohort misses at Chrome's rate.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-db9862d8.json",
+      "query": "compare A: device = 'mobile' AND browser = 'Safari' | B: device = 'mobile' AND browser = 'Chrome' | success: converted",
+      "data": {
+        "a": {
+          "units": 1979,
+          "successes": 218,
+          "rate": 0.1101566447700859
+        },
+        "b": {
+          "units": 2800,
+          "successes": 727,
+          "rate": 0.2596428571428571
+        },
+        "z": -12.779963325763084,
+        "p": 0.0,
+        "lift": -0.5757378193174133,
+        "lift_low": -0.6311540317816822,
+        "lift_high": -0.5119957557703226
+      },
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:30:30.031093Z"
+    },
+    {
+      "id": "E-010",
+      "kind": "sql_query",
+      "summary": "Mobile Safari vs Chrome by TypeError_continue_btn flag: share of sessions reaching identification, shipping and payment (max_step_index >= 2/3/4), and conversion, 30 d. Replaces the unverified E-010 figures.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-a0755aca.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT sf.browser, (b.session_id IS NOT NULL) AS bug_flag, COUNT(*) AS sessions, ROUND(AVG(CASE WHEN sf.max_step_index >= 2 THEN 1.0 ELSE 0.0 END),3) AS reach_identification, ROUND(AVG(CASE WHEN sf.max_step_index >= 3 THEN 1.0 ELSE 0.0 END),3) AS reach_shipping, ROUND(AVG(CASE WHEN sf.max_step_index >= 4 THEN 1.0 ELSE 0.0 END),3) AS reach_payment, ROUND(AVG(CASE WHEN sf.converted THEN 1.0 ELSE 0.0 END),4) AS conv_rate FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' AND sf.browser IN ('Safari','Chrome') GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "browser": "Chrome",
+          "bug_flag": false,
+          "sessions": 2800,
+          "reach_identification": 0.653,
+          "reach_shipping": 0.443,
+          "reach_payment": 0.349,
+          "conv_rate": 0.2596
+        },
+        {
+          "browser": "Safari",
+          "bug_flag": false,
+          "sessions": 1459,
+          "reach_identification": 0.526,
+          "reach_shipping": 0.23,
+          "reach_payment": 0.175,
+          "conv_rate": 0.1227
+        },
+        {
+          "browser": "Safari",
+          "bug_flag": true,
+          "sessions": 520,
+          "reach_identification": 1.0,
+          "reach_shipping": 1.0,
+          "reach_payment": 0.102,
+          "conv_rate": 0.075
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:33:16.794526Z"
+    },
+    {
+      "id": "E-011",
+      "kind": "sql_query",
+      "summary": "Step-tracking completeness: converted sessions whose max_step_index is below confirmation, by device x browser (Safari, Chrome), 30 d. A non-zero share on Safari would mean step events undercount there, so step reach would be a measurement artifact.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-cd386a77.json",
+      "query": "SELECT device, browser, COUNT(*) AS sessions, SUM(CASE WHEN converted THEN 1 ELSE 0 END) AS converted_sessions, SUM(CASE WHEN converted AND max_step_index < 5 THEN 1 ELSE 0 END) AS converted_but_step_below_confirmation, ROUND(SUM(CASE WHEN converted AND max_step_index < 5 THEN 1.0 ELSE 0 END) / NULLIF(SUM(CASE WHEN converted THEN 1 ELSE 0 END), 0), 4) AS share_converted_missing_step FROM session_features WHERE device IN ('mobile','desktop') AND browser IN ('Safari','Chrome') GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "device": "desktop",
+          "browser": "Chrome",
+          "sessions": 1578,
+          "converted_sessions": 550,
+          "converted_but_step_below_confirmation": 0,
+          "share_converted_missing_step": 0.0
+        },
+        {
+          "device": "desktop",
+          "browser": "Safari",
+          "sessions": 324,
+          "converted_sessions": 53,
+          "converted_but_step_below_confirmation": 0,
+          "share_converted_missing_step": 0.0
+        },
+        {
+          "device": "mobile",
+          "browser": "Chrome",
+          "sessions": 2800,
+          "converted_sessions": 727,
+          "converted_but_step_below_confirmation": 0,
+          "share_converted_missing_step": 0.0
+        },
+        {
+          "device": "mobile",
+          "browser": "Safari",
+          "sessions": 1979,
+          "converted_sessions": 218,
+          "converted_but_step_below_confirmation": 0,
+          "share_converted_missing_step": 0.0
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:33:56.323059Z"
+    },
+    {
+      "id": "E-012",
+      "kind": "sql_query",
+      "summary": "Sessions reaching identification by device x browser (Safari, Chrome), 30 d: share reaching shipping (identification to shipping), sessions with login_prompt_shown, and sessions with a ZIP_INVALID error (errors table).",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-0ad6b661.json",
+      "query": "WITH zipe AS (SELECT DISTINCT session_id FROM errors WHERE code = 'ZIP_INVALID') SELECT sf.device, sf.browser, COUNT(*) AS reached_identification, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) AS reached_shipping, ROUND(AVG(CASE WHEN sf.max_step_index >= 3 THEN 1.0 ELSE 0.0 END), 4) AS identification_to_shipping, SUM(CASE WHEN list_contains(sf.event_names, 'login_prompt_shown') THEN 1 ELSE 0 END) AS login_prompt_sessions, SUM(CASE WHEN z.session_id IS NOT NULL THEN 1 ELSE 0 END) AS zip_invalid_sessions FROM session_features sf LEFT JOIN zipe z ON z.session_id = sf.session_id WHERE sf.max_step_index >= 2 AND sf.device IN ('mobile','desktop') AND sf.browser IN ('Safari','Chrome') GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "device": "desktop",
+          "browser": "Chrome",
+          "reached_identification": 1089,
+          "reached_shipping": 934,
+          "identification_to_shipping": 0.8577,
+          "login_prompt_sessions": 383,
+          "zip_invalid_sessions": 50
+        },
+        {
+          "device": "desktop",
+          "browser": "Safari",
+          "reached_identification": 220,
+          "reached_shipping": 194,
+          "identification_to_shipping": 0.8818,
+          "login_prompt_sessions": 62,
+          "zip_invalid_sessions": 16
+        },
+        {
+          "device": "mobile",
+          "browser": "Chrome",
+          "reached_identification": 1829,
+          "reached_shipping": 1240,
+          "identification_to_shipping": 0.678,
+          "login_prompt_sessions": 607,
+          "zip_invalid_sessions": 70
+        },
+        {
+          "device": "mobile",
+          "browser": "Safari",
+          "reached_identification": 1288,
+          "reached_shipping": 855,
+          "identification_to_shipping": 0.6638,
+          "login_prompt_sessions": 460,
+          "zip_invalid_sessions": 45
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:33:56.324350Z"
+    },
+    {
+      "id": "E-013",
+      "kind": "metric",
+      "summary": "Checkout funnel by device, 30 d, 8,000 sessions: cart to identification mobile 65.3% vs desktop 69.8%; identification to shipping 67.1% vs 86.8%; shipping to payment 63.1% vs 75.0%; payment to confirmation 72.7% vs 73.8%; overall paid conversion 20.1% (5,223 mobile sessions) vs 33.5% (2,394 desktop sessions).",
+      "source": "data_funnel checkout by device",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:36:14.326277Z"
+    },
+    {
+      "id": "E-014",
+      "kind": "sql_query",
+      "summary": "Device x visitor type checkout step reach and paid conversion, 30 d: mobile returning 1,827 sessions at 12.0% conversion vs mobile new 3,396 at 24.5%; desktop returning 807 at 34.3% vs desktop new 1,587 at 33.1%. The mobile returning gap is not the bug (bug-flag split for mobile returning was 117 sessions, 6.8%).",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-11af0538.json",
+      "query": "SELECT device, visitor_type, COUNT(*) AS sessions, SUM(CASE WHEN max_step_index >= 2 THEN 1 ELSE 0 END) AS reach_identification, SUM(CASE WHEN max_step_index >= 3 THEN 1 ELSE 0 END) AS reach_shipping, SUM(CASE WHEN max_step_index >= 4 THEN 1 ELSE 0 END) AS reach_payment, SUM(CASE WHEN converted THEN 1 ELSE 0 END) AS converted_sessions, ROUND(AVG(CASE WHEN converted THEN 1.0 ELSE 0.0 END),4) AS conv_rate FROM session_features WHERE device IN ('mobile','desktop') GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "device": "desktop",
+          "visitor_type": "new",
+          "sessions": 1587,
+          "reach_identification": 1103,
+          "reach_shipping": 961,
+          "reach_payment": 721,
+          "converted_sessions": 526,
+          "conv_rate": 0.3314
+        },
+        {
+          "device": "desktop",
+          "visitor_type": "returning",
+          "sessions": 807,
+          "reach_identification": 568,
+          "reach_shipping": 490,
+          "reach_payment": 367,
+          "converted_sessions": 277,
+          "conv_rate": 0.3432
+        },
+        {
+          "device": "mobile",
+          "visitor_type": "new",
+          "sessions": 3396,
+          "reach_identification": 2238,
+          "reach_shipping": 1800,
+          "reach_payment": 1135,
+          "converted_sessions": 831,
+          "conv_rate": 0.2447
+        },
+        {
+          "device": "mobile",
+          "visitor_type": "returning",
+          "sessions": 1827,
+          "reach_identification": 1172,
+          "reach_shipping": 487,
+          "reach_payment": 309,
+          "converted_sessions": 219,
+          "conv_rate": 0.1199
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:36:14.493408Z"
+    },
+    {
+      "id": "E-015",
+      "kind": "sql_query",
+      "summary": "Mobile sessions by visitor type x half of window x TypeError_continue_btn flag, 30 d: sessions, reach identification (max_step_index>=2), reach shipping (>=3), converted, and sessions with login_prompt_shown, login_modal_dismissed, email_submitted. Tests whether the mobile returning loss sits between identification and shipping and replicates across halves.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-4d2ce178.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT sf.visitor_type, CASE WHEN CAST(sf.started_at AS DATE) < DATE '2026-11-13' THEN 'first_half' ELSE 'second_half' END AS half, (b.session_id IS NOT NULL) AS bug_flag, COUNT(*) AS sessions, SUM(CASE WHEN sf.max_step_index >= 2 THEN 1 ELSE 0 END) AS reach_identification, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) AS reach_shipping, SUM(CASE WHEN sf.converted THEN 1 ELSE 0 END) AS converted, SUM(CASE WHEN list_contains(sf.event_names, 'login_prompt_shown') THEN 1 ELSE 0 END) AS login_prompt_sessions, SUM(CASE WHEN list_contains(sf.event_names, 'login_modal_dismissed') THEN 1 ELSE 0 END) AS login_dismissed_sessions, SUM(CASE WHEN list_contains(sf.event_names, 'email_submitted') THEN 1 ELSE 0 END) AS email_submitted_sessions FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' GROUP BY 1,2,3 ORDER BY 1,2,3",
+      "data": [
+        {
+          "visitor_type": "new",
+          "half": "first_half",
+          "bug_flag": false,
+          "sessions": 1527,
+          "reach_identification": 949,
+          "reach_shipping": 725,
+          "converted": 399,
+          "login_prompt_sessions": 0,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 725
+        },
+        {
+          "visitor_type": "new",
+          "half": "first_half",
+          "bug_flag": true,
+          "sessions": 217,
+          "reach_identification": 217,
+          "reach_shipping": 217,
+          "converted": 18,
+          "login_prompt_sessions": 0,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 217
+        },
+        {
+          "visitor_type": "new",
+          "half": "second_half",
+          "bug_flag": false,
+          "sessions": 1466,
+          "reach_identification": 886,
+          "reach_shipping": 672,
+          "converted": 401,
+          "login_prompt_sessions": 0,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 672
+        },
+        {
+          "visitor_type": "new",
+          "half": "second_half",
+          "bug_flag": true,
+          "sessions": 186,
+          "reach_identification": 186,
+          "reach_shipping": 186,
+          "converted": 13,
+          "login_prompt_sessions": 0,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 186
+        },
+        {
+          "visitor_type": "returning",
+          "half": "first_half",
+          "bug_flag": false,
+          "sessions": 830,
+          "reach_identification": 509,
+          "reach_shipping": 184,
+          "converted": 109,
+          "login_prompt_sessions": 509,
+          "login_dismissed_sessions": 144,
+          "email_submitted_sessions": 184
+        },
+        {
+          "visitor_type": "returning",
+          "half": "first_half",
+          "bug_flag": true,
+          "sessions": 56,
+          "reach_identification": 56,
+          "reach_shipping": 56,
+          "converted": 4,
+          "login_prompt_sessions": 56,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 56
+        },
+        {
+          "visitor_type": "returning",
+          "half": "second_half",
+          "bug_flag": false,
+          "sessions": 880,
+          "reach_identification": 546,
+          "reach_shipping": 186,
+          "converted": 102,
+          "login_prompt_sessions": 546,
+          "login_dismissed_sessions": 171,
+          "email_submitted_sessions": 186
+        },
+        {
+          "visitor_type": "returning",
+          "half": "second_half",
+          "bug_flag": true,
+          "sessions": 61,
+          "reach_identification": 61,
+          "reach_shipping": 61,
+          "converted": 4,
+          "login_prompt_sessions": 61,
+          "login_dismissed_sessions": 0,
+          "email_submitted_sessions": 61
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:36:41.607412Z"
+    },
+    {
+      "id": "E-016",
+      "kind": "sql_query",
+      "summary": "Login prompt exposure and identification-to-shipping reach by device x visitor type, 30 d: sessions, sessions with login_prompt_shown, sessions reaching identification and shipping. Tests whether the prompt is returning-only and whether the mobile returning step loss is desktop-specific.",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-2b7f117e.json",
+      "query": "SELECT device, visitor_type, COUNT(*) AS sessions, SUM(CASE WHEN list_contains(event_names,'login_prompt_shown') THEN 1 ELSE 0 END) AS login_prompt_sessions, SUM(CASE WHEN max_step_index >= 2 THEN 1 ELSE 0 END) AS reach_identification, SUM(CASE WHEN max_step_index >= 3 THEN 1 ELSE 0 END) AS reach_shipping FROM session_features WHERE device IN ('mobile','desktop') GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "device": "desktop",
+          "visitor_type": "new",
+          "sessions": 1587,
+          "login_prompt_sessions": 0,
+          "reach_identification": 1103,
+          "reach_shipping": 961
+        },
+        {
+          "device": "desktop",
+          "visitor_type": "returning",
+          "sessions": 807,
+          "login_prompt_sessions": 568,
+          "reach_identification": 568,
+          "reach_shipping": 490
+        },
+        {
+          "device": "mobile",
+          "visitor_type": "new",
+          "sessions": 3396,
+          "login_prompt_sessions": 0,
+          "reach_identification": 2238,
+          "reach_shipping": 1800
+        },
+        {
+          "device": "mobile",
+          "visitor_type": "returning",
+          "sessions": 1827,
+          "login_prompt_sessions": 1172,
+          "reach_identification": 1172,
+          "reach_shipping": 487
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:37:47.524848Z"
+    },
+    {
+      "id": "E-017",
+      "kind": "sql_query",
+      "summary": "Mobile new visitors, no continue-button error, identification to shipping by browser, 30 d: Chrome 996 of 1,222 identified sessions reached shipping (81.5%); Safari 247 of 425 (58.1%). Safari new sessions reaching shipping converted 132 of 247 (53.4%). Same cut for returning: Chrome 244 of 607 (40.2%), Safari 88 of 343 (25.7%).",
+      "source": "duckdb session_features + errors (TypeError_continue_btn excluded)",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "query": "mobile sessions with max_step_index>=2, bug flag from errors table, grouped by visitor_type x browser x bug_flag (call_73)",
+      "data": {
+        "new_chrome_identified": 1222,
+        "new_chrome_shipping": 996,
+        "new_safari_identified": 425,
+        "new_safari_shipping": 247,
+        "new_safari_converted_at_shipping": 132,
+        "ret_chrome_identified": 607,
+        "ret_chrome_shipping": 244,
+        "ret_safari_identified": 343,
+        "ret_safari_shipping": 88
+      },
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:37:47.524955Z"
+    },
+    {
+      "id": "E-018",
+      "kind": "sql_query",
+      "summary": "Reconciliation: mobile non-bug sessions reaching identification, by visitor type x browser, 30 d, unsplit by week. Used to test whether weekly replication totals match the 30-day totals (E-015, E-017).",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-0fbcf021.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT sf.visitor_type, sf.browser, COUNT(*) AS identified_nonbug, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) AS reach_shipping, ROUND(AVG(CASE WHEN sf.max_step_index >= 3 THEN 1.0 ELSE 0.0 END), 3) AS identification_to_shipping FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' AND b.session_id IS NULL AND sf.max_step_index >= 2 GROUP BY 1,2 ORDER BY 1,2",
+      "data": [
+        {
+          "visitor_type": "new",
+          "browser": "Chrome",
+          "identified_nonbug": 1222,
+          "reach_shipping": 996,
+          "identification_to_shipping": 0.815
+        },
+        {
+          "visitor_type": "new",
+          "browser": "Safari",
+          "identified_nonbug": 425,
+          "reach_shipping": 247,
+          "identification_to_shipping": 0.581
+        },
+        {
+          "visitor_type": "new",
+          "browser": "Samsung Internet",
+          "identified_nonbug": 188,
+          "reach_shipping": 154,
+          "identification_to_shipping": 0.819
+        },
+        {
+          "visitor_type": "returning",
+          "browser": "Chrome",
+          "identified_nonbug": 607,
+          "reach_shipping": 244,
+          "identification_to_shipping": 0.402
+        },
+        {
+          "visitor_type": "returning",
+          "browser": "Safari",
+          "identified_nonbug": 343,
+          "reach_shipping": 88,
+          "identification_to_shipping": 0.257
+        },
+        {
+          "visitor_type": "returning",
+          "browser": "Samsung Internet",
+          "identified_nonbug": 105,
+          "reach_shipping": 38,
+          "identification_to_shipping": 0.362
+        }
+      ],
+      "created_by": "data_analyst-1",
+      "created_at": "2026-11-28T23:39:58.877015Z"
+    },
+    {
+      "id": "E-019",
+      "kind": "screenshot",
+      "summary": "Mobile Safari (iPhone 15 emulation) checkout identification step: email-only field, Continue button, order summary showing $129.00 subtotal and shipping not yet calculated.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "path": "evidence/shot-taster-1-20261128-234051990-001.png",
+      "data": {
+        "device": "iPhone 15",
+        "session": "taster-1"
+      },
+      "url": "http://localhost:8765/checkout.html#identification",
+      "created_by": "taster-1",
+      "created_at": "2026-11-28T23:40:51.991105Z"
+    },
+    {
+      "id": "E-020",
+      "kind": "screenshot",
+      "summary": "Mobile Safari checkout shipping step after Continue from identification: ZIP, City and Street fields empty (no saved address prefilled), Standard delivery $9.90 preselected, Total $129.00 with shipping shown as dash.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "path": "evidence/shot-taster-1-20261128-234105403-002.png",
+      "data": {
+        "device": "iPhone 15",
+        "session": "taster-1"
+      },
+      "url": "http://localhost:8765/checkout.html#shipping",
+      "created_by": "taster-1",
+      "created_at": "2026-11-28T23:41:05.403368Z"
+    },
+    {
+      "id": "E-021",
+      "kind": "console_log",
+      "summary": "On mobile Safari (iPhone 15 emulation), clicking 'Continue to payment' on checkout shipping with empty address fields throws TypeError: Cannot read properties of null (reading 'format') at checkout.js:78 (eta), called from the button handler at checkout.js:84. The page stays on #shipping.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "window": "2026-11-28 session",
+      "created_by": "taster-1",
+      "created_at": "2026-11-28T23:41:22.263986Z"
+    },
+    {
+      "id": "E-022",
+      "kind": "screenshot",
+      "summary": "Mobile Safari (iPhone 15 emulation) checkout shipping step after fake ZIP 00000, City 'Test City', Street '1 Test Street' and a second Continue to payment click: page remains on #shipping, no validation message, console error count 2.",
+      "source": "browser",
+      "confidence": "verified_firsthand",
+      "path": "evidence/shot-taster-1-20261128-234130612-003.png",
+      "data": {
+        "device": "iPhone 15",
+        "session": "taster-1"
+      },
+      "url": "http://localhost:8765/checkout.html#shipping",
+      "created_by": "taster-1",
+      "created_at": "2026-11-28T23:41:30.613055Z"
+    },
+    {
+      "id": "E-023",
+      "kind": "sql_query",
+      "summary": "Mobile returning non-bug sessions by ISO week: identification and shipping reach counts and shipping reach rate, 30 d; tests whether weekly totals reconcile with the 30-day count (35.1%).",
+      "source": "duckdb",
+      "confidence": "verified_firsthand",
+      "window": "2026-10-29..2026-11-27",
+      "path": "evidence/data-4e32bc68.json",
+      "query": "WITH bug AS (SELECT DISTINCT session_id FROM errors WHERE code = 'TypeError_continue_btn') SELECT CAST(date_trunc('week', sf.started_at) AS DATE) AS week_start, COUNT(*) AS sessions, SUM(CASE WHEN sf.max_step_index >= 2 THEN 1 ELSE 0 END) AS reach_identification, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) AS reach_shipping, SUM(CASE WHEN sf.max_step_index >= 3 THEN 1 ELSE 0 END) * 1.0 / NULLIF(SUM(CASE WHEN sf.max_step_index >= 2 THEN 1 ELSE 0 END),0) AS shipping_reach_rate FROM session_features sf LEFT JOIN bug b ON b.session_id = sf.session_id WHERE sf.device = 'mobile' AND sf.visitor_type = 'returning' AND b.session_id IS NULL GROUP BY 1 ORDER BY 1",
+      "data": [
+        {
+          "week_start": "2026-10-26",
+          "sessions": 213,
+          "reach_identification": 141,
+          "reach_shipping": 54,
+          "shipping_reach_rate": 0.3829787234042553
+        },
+        {
+          "week_start": "2026-11-02",
+          "sessions": 401,
+          "reach_identification": 242,
+          "reach_shipping": 78,
+          "shipping_reach_rate": 0.32231404958677684
+        },
+        {
+          "week_start": "2026-11-09",
+          "sessions": 377,
+          "reach_identification": 224,
+          "reach_shipping": 86,
+          "shipping_reach_rate": 0.38392857142857145
+        },
+        {
+          "week_start": "2026-11-16",
+          "sessions": 413,
+          "reach_identification": 245,
+          "reach_shipping": 85,
+          "shipping_reach_rate": 0.3469387755102041
+        },
+        {
+          "week_start": "2026-11-23",
+          "sessions": 306,
+          "reach_identification": 203,
+          "reach_shipping": 67,
+          "shipping_reach_rate": 0.33004926108374383
+        }
+      ],
+      "created_by": "judge-1",
+      "created_at": "2026-11-28T23:45:25.180350Z"
+    }
+  ],
+  "next_steps": [
+    "Engineering: fix the TypeError_continue_btn in the Safari shipping-to-payment handler (H-001), then ship and monitor the error count.",
+    "Engineering: add visible error feedback when Continue to payment fails (O-006).",
+    "Analytics: re-run the continue_click_vs_error check after the fix to confirm the bug failure rate.",
+    "Analytics: replicate the mobile returning identification-to-shipping loss in a second window and in both halves (H-002); resolve the returning_loss_replicates_halves warning.",
+    "Analytics: resolve the users_not_sessions, window_edges_complete and cart_event_not_from_minicart warnings before relying on absolute numbers.",
+    "Analytics: confirm traffic allocation is constant in the window (single_traffic_split_in_window was skipped).",
+    "QA: test payment and confirmation on mobile Safari after the fix; these steps were not reached in recon.",
+    "Analytics: decompose the 164 orders/month unexplained mobile cart-to-identification gap by browser and visitor type.",
+    "Product/config: verify whether returning shoppers see saved details or a sign-in cue (O-007) before proposing any change."
+  ]
+}
