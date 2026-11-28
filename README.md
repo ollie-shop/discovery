@@ -50,6 +50,9 @@ readable `report.md`:
   - an **independent judge** verdict, and optionally a prototype and a before/after draft preview
 - **Coverage ledger** — what was checked and how it ended, so "not found" ≠ "not looked".
 
+See a real one: [`examples/reports/demo-shop-haiku/report.md`](examples/reports/demo-shop-haiku/report.md)
+(the cheapest Claude model, through Claude Code, on the bundled demo shop).
+
 ## Quick start
 
 ```bash
