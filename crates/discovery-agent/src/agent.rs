@@ -558,6 +558,18 @@ async fn execute_one(tools: &ToolRegistry, ctx: &ToolCtx, call: &Call) -> Execut
             call.name,
             tools.names().join(", ")
         ))),
+        Some(_) if call.input.get("INVALID_JSON").is_some() => {
+            Err(ToolError::InvalidInput(format!(
+                "your arguments for `{}` were not valid JSON, so the tool did not run. Resend the call \
+             with one complete JSON object (check closing braces/brackets and escape quotes and \
+             newlines inside strings). Received: {}",
+                call.name,
+                discovery_core::tool::first_line(
+                    call.input["INVALID_JSON"].as_str().unwrap_or_default(),
+                    160
+                )
+            )))
+        }
         Some(tool) => run_tool(tool, ctx, call.input.clone()).await,
     };
     Executed {

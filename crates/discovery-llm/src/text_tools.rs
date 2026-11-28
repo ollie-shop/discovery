@@ -212,14 +212,39 @@ fn parse_one(inner: &str, n: usize) -> ContentBlock {
     let id = format!("call_{n}");
     let raw = strip_fences(inner);
     // First JSON value wins; trailing junk inside the tag is ignored.
-    let first = serde_json::Deserializer::from_str(raw)
+    let mut first = serde_json::Deserializer::from_str(raw)
         .into_iter::<Value>()
         .next();
+    if !matches!(first, Some(Ok(Value::Object(_)))) {
+        // Models sometimes drop a closing brace/bracket or quote at the end: repair and retry.
+        let repaired = repair_json(raw);
+        if let Ok(v @ Value::Object(_)) = serde_json::from_str::<Value>(&repaired) {
+            first = Some(Ok(v));
+        }
+    }
     if let Some(Ok(Value::Object(map))) = first
         && let Some(name) = pick_str(&map, &["name", "tool", "tool_name"])
     {
         let input = match pick(&map, &["input", "arguments", "parameters", "args"]) {
-            None | Some(Value::Null) => Value::Object(Map::new()),
+            // Arguments written at the top level next to `name`: use them as the input.
+            None | Some(Value::Null) => Value::Object(
+                map.iter()
+                    .filter(|(k, _)| {
+                        !matches!(
+                            k.as_str(),
+                            "name"
+                                | "tool"
+                                | "tool_name"
+                                | "id"
+                                | "input"
+                                | "arguments"
+                                | "parameters"
+                                | "args"
+                        )
+                    })
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect(),
+            ),
             Some(Value::String(s)) => match serde_json::from_str::<Value>(s) {
                 Ok(v @ Value::Object(_)) => v,
                 _ => invalid_json_input(s),
@@ -238,6 +263,42 @@ fn parse_one(inner: &str, n: usize) -> ContentBlock {
         name,
         input: invalid_json_input(raw),
     }
+}
+
+/// Close an unterminated string and unbalanced `{`/`[` at the end of a JSON text.
+fn repair_json(raw: &str) -> String {
+    let mut stack: Vec<char> = Vec::new();
+    let (mut in_str, mut esc) = (false, false);
+    for c in raw.chars() {
+        if in_str {
+            match (esc, c) {
+                (true, _) => esc = false,
+                (false, '\\') => esc = true,
+                (false, '"') => in_str = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => in_str = true,
+            '{' => stack.push('}'),
+            '[' => stack.push(']'),
+            '}' | ']' => {
+                if stack.last() == Some(&c) {
+                    stack.pop();
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = raw.trim_end().trim_end_matches(',').to_string();
+    if in_str {
+        out.push('"');
+    }
+    while let Some(c) = stack.pop() {
+        out.push(c);
+    }
+    out
 }
 
 fn pick<'a>(map: &'a Map<String, Value>, keys: &[&str]) -> Option<&'a Value> {
@@ -493,5 +554,32 @@ mod tests {
             r,
             "<tool_result id=\"call_2\" name=\"x\" status=\"error\">\nboom\n</tool_result>"
         );
+    }
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::*;
+
+    #[test]
+    fn repairs_missing_closing_brace() {
+        let text = r#"<tool_call>{"name":"record_observation","input":{"kind":"data","metrics":{"a":1}}</tool_call>"#;
+        let blocks = parse_tool_calls(text, 0);
+        match &blocks[0] {
+            ContentBlock::ToolUse { name, input, .. } => {
+                assert_eq!(name, "record_observation");
+                assert_eq!(input["kind"], "data");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn top_level_arguments_become_input() {
+        let text = r#"<tool_call>{"name":"record_shopper","label":"Hurried mobile","device":"mobile"}</tool_call>"#;
+        match &parse_tool_calls(text, 0)[0] {
+            ContentBlock::ToolUse { input, .. } => assert_eq!(input["label"], "Hurried mobile"),
+            other => panic!("unexpected {other:?}"),
+        }
     }
 }
