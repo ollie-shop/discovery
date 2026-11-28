@@ -409,7 +409,7 @@ fn plan(role: &str, c: &Ctx<'_>) -> (Vec<Turn>, Vec<&'static str>, String) {
                     vec![
                         (
                             "draft_apply",
-                            json!({"css": ".shipping-estimate{display:block}"}),
+                            json!({"hypothesis_id": hid, "description": "Show the shipping estimate above the address form (demo)", "css": ".shipping-estimate{display:block}"}),
                         ),
                         ("browser_screenshot", json!({"label": "after"})),
                     ],

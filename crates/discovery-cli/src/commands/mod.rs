@@ -1,0 +1,179 @@
+//! Subcommands that don't start a run.
+
+pub mod data;
+pub mod doctor;
+pub mod review;
+
+use std::path::{Path, PathBuf};
+
+use discovery_core::Report;
+use discovery_profile::{KnowledgeBase, Profile, ProfileSearch};
+
+use crate::cli::{KnowledgeCmd, ProfilesCmd, ReportFormat, SchemaKind};
+use crate::config::{self, Config};
+
+pub fn profile_search(cfg: &Config) -> ProfileSearch {
+    let mut s = ProfileSearch::from_env();
+    for p in &cfg.profile_paths {
+        if !s.env_paths.contains(p) {
+            s.env_paths.push(p.clone());
+        }
+    }
+    s
+}
+
+pub fn out_dir(flag: Option<PathBuf>, cfg: &Config) -> PathBuf {
+    flag.or_else(|| cfg.out.clone())
+        .unwrap_or_else(config::default_out)
+}
+
+pub fn cmd_schema(kind: SchemaKind) -> anyhow::Result<()> {
+    let schema = match kind {
+        SchemaKind::Report => Report::json_schema(),
+        SchemaKind::Profile => discovery_profile::profile_json_schema(),
+    };
+    println!("{}", serde_json::to_string_pretty(&schema)?);
+    Ok(())
+}
+
+pub fn cmd_runs(out: &Path) -> anyhow::Result<()> {
+    let runs = config::list_runs(out)?;
+    if runs.is_empty() {
+        println!("no runs in {}", out.display());
+        return Ok(());
+    }
+    for r in runs.iter().rev().take(30) {
+        let report = std::fs::read(r.join("report.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Report>(&b).ok());
+        match report {
+            Some(rep) => println!(
+                "{}  {:<10} {:>3} hyp  {}  {}",
+                r.file_name().unwrap_or_default().to_string_lossy(),
+                format!("{:?}", rep.run.status).to_lowercase(),
+                rep.hypotheses.len(),
+                rep.run.profile,
+                rep.target.display_name
+            ),
+            None => println!(
+                "{}  (no report)",
+                r.file_name().unwrap_or_default().to_string_lossy()
+            ),
+        }
+    }
+    Ok(())
+}
+
+pub fn cmd_report(run: &str, format: ReportFormat, out: &Path) -> anyhow::Result<()> {
+    let dir = config::resolve_run(run, out)?;
+    match format {
+        ReportFormat::Json => print!("{}", std::fs::read_to_string(dir.join("report.json"))?),
+        ReportFormat::Md => print!("{}", std::fs::read_to_string(dir.join("report.md"))?),
+    }
+    Ok(())
+}
+
+pub fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
+    let search = profile_search(cfg);
+    match cmd {
+        ProfilesCmd::List => {
+            let mut seen = std::collections::BTreeSet::new();
+            for p in discovery_profile::list_profiles(&search) {
+                if !seen.insert(p.name.clone()) {
+                    continue;
+                }
+                println!(
+                    "{:<14} {:<10} {}",
+                    p.name,
+                    format!("{:?}", p.origin).to_lowercase(),
+                    p.description
+                );
+            }
+        }
+        ProfilesCmd::Show { name } => {
+            let p = Profile::load(&name, &search)?;
+            println!(
+                "profile  {}  (chain: {})",
+                p.manifest.profile.name,
+                p.chain.join(" → ")
+            );
+            println!("root     {}", p.root.display());
+            println!("industry {}", p.brief().industry);
+            println!(
+                "dimensions {}  taxonomies {}  funnels {}  shoppers {}",
+                p.dimensions.len(),
+                p.taxonomies.len(),
+                p.funnels.len(),
+                p.shoppers.len()
+            );
+            println!(
+                "data sources {}  mcp servers {}  knowledge packs {}",
+                p.data_sources.len(),
+                p.mcp_servers.len(),
+                p.knowledge.packs().count()
+            );
+            for w in &p.warnings {
+                println!("warning: {w}");
+            }
+            println!("\n{}", toml::to_string_pretty(&p.manifest)?);
+        }
+        ProfilesCmd::Validate { path } => {
+            let diags = discovery_profile::validate_with(&path, &search);
+            if diags.is_empty() {
+                println!("✓ {} is valid", path.display());
+            }
+            let mut errors = 0;
+            for d in &diags {
+                if d.severity == discovery_profile::Severity::Error {
+                    errors += 1;
+                }
+                println!("{d}");
+            }
+            if errors > 0 {
+                anyhow::bail!("{errors} error(s)");
+            }
+        }
+        ProfilesCmd::New { name, extends, dir } => {
+            let target = dir.join(&name);
+            discovery_profile::scaffold_profile(&target, &name, std::slice::from_ref(&extends))?;
+            println!("✓ created {} (extends {extends})", target.display());
+            println!(
+                "  next: edit profile.toml, then `discovery profiles validate {}`",
+                target.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+pub fn knowledge_for(profile: Option<&str>, cfg: &Config) -> anyhow::Result<KnowledgeBase> {
+    match profile {
+        Some(p) => Ok(Profile::load(p, &profile_search(cfg))?.knowledge),
+        None => Ok(KnowledgeBase::builtin()),
+    }
+}
+
+pub fn cmd_knowledge(cmd: KnowledgeCmd, cfg: &Config) -> anyhow::Result<()> {
+    match cmd {
+        KnowledgeCmd::List { profile } => {
+            let kb = knowledge_for(profile.as_deref(), cfg)?;
+            for p in kb.packs() {
+                println!("{:<34} {}", p.id, p.description);
+            }
+        }
+        KnowledgeCmd::Show { id, profile } => {
+            let kb = knowledge_for(profile.as_deref(), cfg)?;
+            let pack = kb
+                .get(&id)
+                .ok_or_else(|| anyhow::anyhow!("knowledge pack '{id}' not found"))?;
+            println!("{}", pack.body);
+        }
+        KnowledgeCmd::Search { query, profile } => {
+            let kb = knowledge_for(profile.as_deref(), cfg)?;
+            for s in kb.search(&query, 10) {
+                println!("{:<34} {}", s.id, s.description);
+            }
+        }
+    }
+    Ok(())
+}

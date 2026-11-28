@@ -32,12 +32,15 @@ impl Config {
         directories::ProjectDirs::from("shop", "ollie", "discovery")
             .map(|d| d.config_dir().join("config.toml"))
             .or_else(|| {
-                directories::BaseDirs::new().map(|b| b.home_dir().join(".config/discovery/config.toml"))
+                directories::BaseDirs::new()
+                    .map(|b| b.home_dir().join(".config/discovery/config.toml"))
             })
     }
 
     pub fn load() -> Config {
-        Self::path().map(|p| Self::load_from(&p)).unwrap_or_default()
+        Self::path()
+            .map(|p| Self::load_from(&p))
+            .unwrap_or_default()
     }
 
     pub fn load_from(path: &Path) -> Config {
@@ -68,18 +71,28 @@ pub fn resolve_run(reference: &str, out: &Path) -> anyhow::Result<PathBuf> {
     }
     let mut runs = list_runs(out)?;
     if reference == "latest" {
-        return runs.pop().ok_or_else(|| anyhow::anyhow!("no runs found in {}", out.display()));
+        return runs
+            .pop()
+            .ok_or_else(|| anyhow::anyhow!("no runs found in {}", out.display()));
     }
     runs.into_iter()
         .rev()
-        .find(|r| r.file_name().map(|n| n.to_string_lossy().contains(reference)).unwrap_or(false))
+        .find(|r| {
+            r.file_name()
+                .map(|n| n.to_string_lossy().contains(reference))
+                .unwrap_or(false)
+        })
         .ok_or_else(|| anyhow::anyhow!("run '{reference}' not found in {}", out.display()))
 }
 
 /// Run directories sorted oldest → newest (ids are timestamp-prefixed).
 pub fn list_runs(out: &Path) -> anyhow::Result<Vec<PathBuf>> {
     let mut runs: Vec<PathBuf> = match std::fs::read_dir(out) {
-        Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect(),
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect(),
         Err(_) => vec![],
     };
     runs.sort();
@@ -90,7 +103,9 @@ pub fn list_runs(out: &Path) -> anyhow::Result<Vec<PathBuf>> {
 pub fn parse_range_days(s: &str) -> anyhow::Result<u32> {
     let s = s.trim().to_ascii_lowercase();
     let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
-    let n: u32 = num.parse().map_err(|_| anyhow::anyhow!("invalid range '{s}' (use e.g. 30d)"))?;
+    let n: u32 = num
+        .parse()
+        .map_err(|_| anyhow::anyhow!("invalid range '{s}' (use e.g. 30d)"))?;
     Ok(match unit {
         "" | "d" => n,
         "w" => n * 7,
