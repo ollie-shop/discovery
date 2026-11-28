@@ -1,0 +1,51 @@
+# Personas are CANDIDATE GENERATORS, not truths: a persona only becomes interesting once it is
+# sized. Every rule is a hypothesis about who a session belongs to and carries a falsifier.
+# Rules are SQL predicates over the `session_features` view.
+
+[[personas]]
+id = "new_visitor"
+label = "New visitor"
+description = "First visit to the property: no history, no saved data, trust must be earned in the page."
+rule = "lower(visitor_type) = 'new'"
+signals = ["needs trust signals", "does not know the brand's policies", "unlikely to have an account"]
+falsifier = "New and returning visitors convert alike once device and cart value are controlled for."
+
+[[personas]]
+id = "returning_customer"
+label = "Returning customer"
+description = "A returning visitor who is identified or logged in: expects saved addresses and a faster checkout."
+rule = "lower(visitor_type) = 'returning' AND lower(coalesce(user_type, '')) IN ('identified', 'logged_in')"
+signals = ["expects saved data", "compares with the last purchase", "low tolerance for repeated forms"]
+falsifier = "Identified returning visitors abandon at the same steps and rates as guests."
+
+[[personas]]
+id = "promo_hunter"
+label = "Promo hunter"
+description = "Looks for a discount before paying: a coupon was applied or attempted."
+rule = "has_coupon"
+signals = ["searches the page for a coupon field", "leaves to look for a code", "reacts to price changes at payment"]
+falsifier = "Sessions with coupon activity convert like those without once cart value is controlled for."
+
+[[personas]]
+id = "high_value_buyer"
+label = "High-value buyer"
+description = "Cart value in the top decile of the window: more to lose, more checking, more payment friction."
+rule = "cart_value >= (SELECT quantile_cont(cart_value, 0.9) FROM session_features WHERE cart_value > 0)"
+signals = ["verifies totals and delivery promises", "wants installments or secure payment options", "sensitive to errors at payment"]
+falsifier = "Top-decile carts convert and fail at the same steps as the rest."
+
+[[personas]]
+id = "mobile_quick_buyer"
+label = "Mobile quick buyer"
+description = "A short mobile session with a small basket: wants to buy one or two things in a minute."
+rule = "lower(device) = 'mobile' AND coalesce(items_count, 0) BETWEEN 1 AND 2 AND coalesce(duration_s, 1000000) <= 300"
+signals = ["thumb-driven", "autofill dependent", "abandons on any extra field"]
+falsifier = "Short small-basket mobile sessions are mostly bounces unrelated to checkout design (check reached_step)."
+
+[[personas]]
+id = "researcher"
+label = "Researcher"
+description = "Browses many pages and never starts the checkout: comparing, not buying (yet)."
+rule = "coalesce(pageviews, 0) >= 8 AND coalesce(max_step_index, 0) = 0"
+signals = ["opens many product pages", "uses search and filters", "returns later"]
+falsifier = "Researchers come back and convert within the window at the same rate as direct-to-cart sessions."

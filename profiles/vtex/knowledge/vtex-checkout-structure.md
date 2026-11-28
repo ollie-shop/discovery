@@ -1,0 +1,61 @@
+---
+name: vtex-checkout-structure
+description: >-
+  How a VTEX store's checkout is structured (steps, orderForm), which surfaces can be customized at each rung of the
+  implementation ladder, and common measurement traps. Read when scouting or tasting a VTEX store and before
+  proposing a checkout change, to pick the cheapest rung that can ship it.
+phases: [recon, taste, hypothesize, prototype]
+industries: [commerce]
+audience: public
+priority: 5
+tags: [vtex, checkout, platform, extensions]
+---
+# VTEX checkout: structure and extension points
+
+Public-level orientation, not a substitute for VTEX's documentation. Verify against the current docs before
+promising a change.
+
+## Recognizing a VTEX store
+- Globals such as `window.vtex`, `window.vtexjs` or `__RUNTIME__` (Store Framework), assets on `*.vtexassets.com`.
+- Requests to `/api/checkout/pub/orderForm`; hosts like `<account>.myvtex.com` or `*.vtexcommercestable.com.br`
+  (a custom domain usually fronts them).
+- Storefronts come in flavours: Store Framework (React, VTEX IO), FastStore (headless) and legacy CMS portal. The
+  checkout is VTEX's own in all of them.
+
+## Journey and pages
+1. Product and category pages: storefront-specific (theme blocks, FastStore components).
+2. **Minicart / cart** and **checkout** at `/checkout`, a single-page app with hash routes:
+   `#/cart` → `#/email` (identification) → `#/profile` → `#/shipping` → `#/payment`.
+3. **Order placed** at `/checkout/orderPlaced/?og=<order group>`.
+The checkout may be served from a separate subdomain (for example `secure.` or `checkout.` + the store domain).
+An item can be added through the classic add-to-cart URL `/checkout/cart/add?sku=<id>&qty=1&seller=1&sc=1`
+(when enabled), which is handy for tasting.
+
+## Data model
+Everything the checkout shows comes from the **`orderForm`** (`GET /api/checkout/pub/orderForm`): `items`,
+`totalizers`, `value`, `clientProfileData`, `shippingData` (address, `logisticsInfo` with `slas`: delivery and
+pickup options), `paymentData` (payment systems, installment options), `marketingData` (coupon, UTMs) and
+`messages` (errors and warnings, often the best clue for a failing step). The checkout cookie holds the orderForm
+id, so sessions that change domain can lose the cart.
+
+## What can be changed, by rung of the ladder
+| Rung | Surface | Notes |
+|---|---|---|
+| config | Admin settings: promotions and coupons, shipping policies (carriers, pickup points, scheduled delivery), payment conditions and installment rules, required profile fields, gift options | Fastest, merchant-owned, reversible. Many "checkout problems" are rules, not layout. |
+| theme | Checkout customization files (`checkout6-custom.css`, `checkout6-custom.js`) and storefront theme CSS | CSS is cheap; JS in the checkout is fragile against platform updates. |
+| component | Checkout UI Custom (Store Framework app) components in checkout slots; storefront blocks / FastStore components | Needs a VTEX IO / frontend developer; versioned and reviewable. |
+| backend | VTEX IO apps and services, custom payment connectors (Payment Provider Protocol), Master Data, orchestration around the Checkout API | Changes business logic and integrations. |
+| platform | The checkout core: step order, validations, markup outside customization slots | Not editable; a request to VTEX or a different strategy. |
+
+## Measurement traps
+- A checkout on another subdomain splits sessions: without cross-domain tracking the funnel "loses" everyone at
+  the cart hand-off.
+- `#/...` hash routes do not fire page views by themselves: step views depend on dataLayer / pixel events.
+- Orders can be placed outside the storefront (marketplaces, assisted sales, B2B): align the numerator with the
+  denominator before reading conversion.
+- `orderForm` messages and payment errors are rarely tracked unless the tracking plan includes them.
+
+## Tasting tips
+Add an item, open `/checkout/#/cart`, then walk identification, shipping and payment up to (never including) the
+payment confirmation. Test a guest and a logged-in customer, a coupon, pickup vs delivery, an unavailable item and
+a mobile viewport.

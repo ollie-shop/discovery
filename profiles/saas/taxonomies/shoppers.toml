@@ -1,0 +1,35 @@
+[[shoppers]]
+id = "trial_desktop_evaluator"
+label = "trial · desktop · evaluator"
+device = "desktop"
+traits = ["detail_checker", "hurried"]
+segments = ["persona:trial_user", "persona:self_serve"]
+mission = "Evaluate the product for a team: get to a first meaningful result in ten minutes without a credit card."
+[shoppers.context]
+plan = "trial"
+
+[[shoppers]]
+id = "self_serve_mobile_visitor"
+label = "self-serve · mobile · skimmer"
+device = "mobile"
+traits = ["first_timer", "hurried"]
+segments = ["persona:self_serve"]
+mission = "Arrive from a mobile ad, work out what the product does in under a minute and judge whether signing up on a phone is realistic."
+
+[[shoppers]]
+id = "sales_led_desktop_buyer"
+label = "sales-led · desktop · procurement"
+device = "desktop"
+traits = ["distrustful", "detail_checker"]
+segments = ["persona:sales_led"]
+mission = "Find security, pricing and contact information and book a demo, as a buyer who must justify the choice to others."
+
+[[shoppers]]
+id = "returning_admin_desktop"
+label = "returning admin · desktop · manager"
+device = "desktop"
+traits = ["loyal", "detail_checker"]
+segments = ["persona:returning_admin"]
+mission = "Log back in to change plan or seats, and find the billing page and invoices without help."
+[shoppers.context]
+account = "existing admin"

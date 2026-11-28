@@ -1,0 +1,34 @@
+# SaaS personas: candidate generators, each with a falsifier. Rules are SQL over `session_features`.
+# They read `props` (the session properties JSON) and landing paths; adapt them to your data.
+
+[[personas]]
+id = "trial_user"
+label = "Trial user"
+description = "Signed up for a trial or free plan and is evaluating the product."
+rule = "lower(coalesce(json_extract_string(props, '$.plan'), '')) IN ('trial', 'free_trial', 'free')"
+signals = ["wants value in the first session", "skims onboarding", "looks for pricing before committing"]
+falsifier = "Trial users activate at the same rate as users on other plans."
+
+[[personas]]
+id = "self_serve"
+label = "Self-serve buyer"
+description = "Lands on signup or pricing pages and expects to start and pay without talking to anyone."
+rule = "lower(coalesce(landing_path, '')) LIKE '/signup%' OR lower(coalesce(landing_path, '')) LIKE '/pricing%' OR lower(coalesce(landing_path, '')) LIKE '/start%'"
+signals = ["compares plans", "wants a credit-card-free start", "abandons on long signup forms"]
+falsifier = "Visitors landing on signup/pricing pages do not convert better than the rest."
+
+[[personas]]
+id = "sales_led"
+label = "Sales-led buyer"
+description = "Lands on demo or contact pages: wants a conversation, security answers and procurement paths."
+rule = "lower(coalesce(landing_path, '')) LIKE '/demo%' OR lower(coalesce(landing_path, '')) LIKE '/contact%' OR lower(coalesce(json_extract_string(props, '$.sales_assisted'), 'false')) = 'true'"
+signals = ["looks for security and compliance pages", "needs a quote or a demo slot", "multiple stakeholders"]
+falsifier = "Demo/contact landers self-serve as often as pricing landers."
+
+[[personas]]
+id = "returning_admin"
+label = "Returning admin"
+description = "A returning, logged-in visitor managing an existing account: billing, seats, settings."
+rule = "lower(visitor_type) = 'returning' AND lower(coalesce(user_type, '')) IN ('logged_in', 'identified')"
+signals = ["goes straight to settings or billing", "intolerant of UI changes", "may churn if upgrade paths are unclear"]
+falsifier = "Returning logged-in visitors use the product like new signups (no admin-specific journey)."

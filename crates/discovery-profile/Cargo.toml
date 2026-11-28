@@ -6,25 +6,27 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+build = "build.rs"
 
 [dependencies]
 discovery-core.workspace = true
-discovery-integrations.workspace = true
-anyhow.workspace = true
-async-trait.workspace = true
-directories.workspace = true
-glob.workspace = true
-include_dir.workspace = true
-minijinja.workspace = true
-regex.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-serde_yaml_ng.workspace = true
-thiserror.workspace = true
-tokio.workspace = true
-toml.workspace = true
-tracing.workspace = true
-walkdir.workspace = true
+anyhow = "1"
+async-trait = "0.1"
+directories = "6"
+include_dir = "0.7"
+minijinja = { version = "3", features = ["json", "loop_controls", "serde"] }
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+thiserror = "2"
+tokio = { version = "1.54", features = ["process", "time", "io-util", "rt", "macros"] }
+toml = "1"
+tracing = "0.1"
 
 [dev-dependencies]
-tempfile.workspace = true
+tempfile = "3"
+tokio-util = "0.7"
+tokio = { version = "1.54", features = ["full"] }

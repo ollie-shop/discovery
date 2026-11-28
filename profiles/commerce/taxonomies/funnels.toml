@@ -1,0 +1,72 @@
+# Two funnels over the same journey. The harness can run both and compare them: a gap between
+# the GA4-style `purchase` event and the conversions table is a measurement problem, not a
+# shopper problem.
+#
+# Matching: when a step sets several of `events` / `steps` / `path_regex`, a row must satisfy all
+# of them. `from_conversions = true` counts the step from the `conversions` table.
+
+# checkout_step_viewed events carrying a `step` value; the final step is the order itself.
+[[funnels]]
+id = "checkout"
+label = "Checkout funnel"
+unit = "session"
+
+[[funnels.steps]]
+key = "cart"
+label = "Cart"
+events = ["checkout_step_viewed"]
+steps = ["cart"]
+
+[[funnels.steps]]
+key = "identification"
+label = "Identification"
+events = ["checkout_step_viewed"]
+steps = ["identification"]
+
+[[funnels.steps]]
+key = "shipping"
+label = "Shipping"
+events = ["checkout_step_viewed"]
+steps = ["shipping"]
+
+[[funnels.steps]]
+key = "payment"
+label = "Payment"
+events = ["checkout_step_viewed"]
+steps = ["payment"]
+
+[[funnels.steps]]
+key = "confirmation"
+label = "Order placed"
+from_conversions = true
+
+# GA4 ecommerce events.
+[[funnels]]
+id = "ga4"
+label = "GA4 ecommerce funnel"
+unit = "session"
+
+[[funnels.steps]]
+key = "view_cart"
+label = "view_cart"
+events = ["view_cart"]
+
+[[funnels.steps]]
+key = "begin_checkout"
+label = "begin_checkout"
+events = ["begin_checkout"]
+
+[[funnels.steps]]
+key = "add_shipping_info"
+label = "add_shipping_info"
+events = ["add_shipping_info"]
+
+[[funnels.steps]]
+key = "add_payment_info"
+label = "add_payment_info"
+events = ["add_payment_info"]
+
+[[funnels.steps]]
+key = "purchase"
+label = "purchase"
+events = ["purchase"]

@@ -1,0 +1,498 @@
+# Profiles
+
+A **profile** is the extension lever of `discovery`: a directory (TOML manifest + markdown
+knowledge + taxonomies + optional MCP servers and commands) that plugs data sources, knowledge,
+target resolution, prototyping, draft mode and experiments into the harness **without
+recompiling**. The crate is `discovery-profile`; the contracts live in
+[architecture.md §3.6](architecture.md).
+
+- [Open and closed profiles](#open-and-closed-profiles)
+- [Write your own profile in 10 minutes](#write-your-own-profile-in-10-minutes)
+- [Layout and search order](#layout-and-search-order)
+- [Manifest reference](#manifest-reference)
+- [Extending other profiles](#extending-other-profiles)
+- [Knowledge packs](#knowledge-packs)
+- [Target resolution](#target-resolution)
+- [Data sources](#data-sources)
+- [Shipping proprietary data from a closed profile (MCP)](#shipping-proprietary-data-from-a-closed-profile-mcp)
+- [Open profiles](#open-profiles)
+- [CLI, validation and schema](#cli-validation-and-schema)
+
+## Open and closed profiles
+
+The harness, the methodology, the canonical data model and the generic knowledge are
+Apache-2.0. **Data and proprietary knowledge live in profiles**, which can be open or closed
+([ADR 0002](adr/0002-open-core-profiles.md)):
+
+| | Open profile | Closed (private) profile |
+|---|---|---|
+| Lives in | `profiles/` of this repo, or any public repo | a private repo / your machine |
+| Ships | taxonomies, public knowledge, host patterns | plus private knowledge (`audience: private`), an MCP server serving proprietary data, internal resolvers, benchmarks, draft/experiment bindings |
+| Loaded by | embedded in the binary (works from an installed `discovery`) | `-p ./path`, `$DISCOVERY_PROFILE_PATH` or `~/.config/discovery/profiles` |
+| Rules | nothing proprietary: no merchant names, store ids, private schemas, secrets | free; set `audience = "private"` |
+
+Nothing proprietary is ever compiled into the binary. A closed profile usually `extends` an open
+one (`commerce`, `vtex`...), adds its own knowledge and an MCP server for data nobody else has,
+and inherits everything else. Community profiles (VTEX, Shopify, custom platforms) are
+first-class: the same mechanism is used by the profiles in this repository.
+
+## Write your own profile in 10 minutes
+
+```bash
+discovery profiles new acme --extends commerce      # writes ./profiles/acme
+```
+
+1. **Identity**: edit `profiles/acme/profile.toml`: description, `currency`, `locale`.
+2. **Target**: map your identifiers to URLs and ids with a pattern resolver.
+
+   ```toml
+   [[target.resolvers]]
+   type = "pattern"
+   regex = '^(?P<account>[a-z0-9-]+)$'
+   [target.resolvers.set]
+   hosts = ["{{ captures.account }}.example.com"]
+   urls = ["https://{{ captures.account }}.example.com"]
+   "ids.account" = "{{ captures.account }}"
+   ```
+3. **Data**: point at exports or an API.
+
+   ```toml
+   [[data.sources]]
+   type = "files"
+   id = "orders"
+   table = "conversions"
+   path = "data/orders.csv"
+   format = "csv"
+   ```
+   (or skip it and pass `--data DIR`: see the `files` profile).
+4. **Segments**: add the personas that matter to you in `taxonomies/personas.toml` (a rule is a
+   SQL predicate over the `session_features` view, and every persona needs a falsifier) and list
+   the file under `[segmentation] personas = [...]`.
+5. **Knowledge**: drop markdown into `profiles/acme/knowledge/` (see [Knowledge packs](#knowledge-packs)).
+6. **Check**: `discovery profiles validate profiles/acme`, then
+   `discovery -t acme.example.com -p acme`.
+
+## Layout and search order
+
+```text
+profiles/acme/
+  profile.toml            manifest (required)
+  README.md               what it is for
+  taxonomies/*.toml       dimensions, personas, flows, funnels, shoppers (any file names)
+  knowledge/**.md         knowledge packs (default knowledge path)
+  mcp/ , scripts/ ...     anything your MCP servers / command resolvers need
+```
+
+`discovery -p NAME_OR_PATH` looks, in order, at:
+
+1. an explicit path (`./x`, `/abs/x`, `~/x`, or a directory containing `profile.toml`);
+2. `./profiles/<name>`;
+3. every entry of `$DISCOVERY_PROFILE_PATH` (colon-separated): `<entry>/<name>`;
+4. `~/.config/discovery/profiles/<name>` (`$XDG_CONFIG_HOME` honoured);
+5. the profiles embedded in the binary (the repo's `profiles/` at build time).
+
+`extends` entries are resolved the same way, after the sibling directories of the extending
+profile; `extends = ["../base"]` is relative to it. Embedded profiles and knowledge are read
+from memory: nothing is written to disk.
+
+## Manifest reference
+
+`profile.toml` has these sections; every field is optional unless stated. Unknown keys do not
+fail loading (older binaries keep working), `discovery profiles validate` reports them.
+The JSON Schema is `discovery schema profile` (`profile_json_schema()`).
+
+### `[profile]`
+
+```toml
+[profile]
+name = "acme"                 # required; should equal the directory name
+version = "0.1.0"
+description = "ACME checkout"
+extends = ["vtex"]            # names or relative paths, base first
+industry = "commerce"         # any (default) | commerce | saas | ...: filters knowledge packs
+currency = "BRL"              # ISO 4217
+locale = "pt-BR"
+audience = "private"          # public (default) | private
+```
+
+### `[knowledge]`
+
+```toml
+[knowledge]
+paths = ["knowledge", "../shared-knowledge"]   # dirs or .md files, relative to the profile root
+include_builtin = true                         # the harness' own packs (default true)
+```
+`paths` defaults to `["knowledge"]` when that directory exists. Absolute and `~/` paths work for
+on-disk profiles.
+
+### `[target]` and `[[target.resolvers]]`
+
+See [Target resolution](#target-resolution) for the four resolver types
+(`pattern`, `command`, `mcp`, `http`).
+
+### `[mcp.servers.<name>]`
+
+A stdio MCP server the CLI starts for the run; its tools reach agents as `<server>__<tool>`.
+
+```toml
+[mcp.servers.registry]
+command = "node"                       # './x' is resolved against the profile root
+args = ["mcp/server.js"]
+env = { REGISTRY_TOKEN = "${REGISTRY_TOKEN}" }   # expanded when the server starts, never at load
+cwd = "mcp"                            # default: the profile root
+expose = ["registry__*"]               # globs over tool names (default ["*"])
+roles = ["recon", "data_analyst"]      # who receives the tools (empty = every role)
+timeout_secs = 60
+```
+
+### `[data]`
+
+```toml
+[data]
+range = "30d"          # 30d, 12w, 6m, 1y or 2026-01-01..2026-02-01
+[[data.sources]]       # raw tables parsed by the data crate; merged by `id`
+type = "files"
+id = "orders"
+# ...see "Data sources"
+```
+Strings may use minijinja templates over `target` (`{{ target.ids.store_id }}`,
+`{{ target.hosts[0] }}`) and `${VAR}` / `${VAR:-default}`; both are expanded by the consumer at
+the moment of use. Relative `path`s of `files` sources resolve against the declaring profile.
+
+### `[segmentation]`
+
+Each value is a path to a TOML file, a list of paths, a list of inline tables, or a mix.
+
+```toml
+[segmentation]
+dimensions = ["taxonomies/dimensions.toml"]
+personas   = ["taxonomies/personas.toml"]
+flows      = ["taxonomies/flows.toml"]
+funnels    = ["taxonomies/funnels.toml"]
+shoppers   = ["taxonomies/shoppers.toml"]
+features_sql = "sql/features.sql"        # optional: replaces the session_features view
+```
+A file holds `[[dimensions]]`, `[[personas]]`, `[[flows]]`, `[[funnels]]` or `[[shoppers]]`
+tables (one file may serve several sections). Types are the `discovery-core` definitions:
+
+```toml
+[[dimensions]]            # DimensionDef
+key = "ticket_band"       # unique key
+label = "Ticket"
+expr = "coalesce(ticket_band, 'unknown')"   # SQL over session_features
+fixed = false             # fixed levels are always walked first, in `order`
+order = 4
+top_n = 3                 # keep the top N values, the rest become `other`
+
+[[personas]]              # TaxonomyDef; `taxonomy` is implied by the section
+id = "promo_hunter"
+label = "Promo hunter"
+description = "..."
+rule = "has_coupon"       # SQL predicate over session_features; omit = heuristic only
+signals = ["searches for a coupon field"]       # what the taster can role-play
+falsifier = "Coupon sessions convert like the rest."   # required in practice: personas are candidate generators
+
+[[funnels]]               # FunnelDef
+id = "checkout"
+label = "Checkout"
+unit = "session"          # or "visitor"
+[[funnels.steps]]
+key = "payment"
+label = "Payment"
+events = ["checkout_step_viewed"]   # events.name (any of)
+steps = ["payment"]                 # events.step (any of); with `events`, both must match
+path_regex = "^/checkout"           # events.path
+[[funnels.steps]]
+key = "confirmation"
+label = "Order placed"
+from_conversions = true             # count from the conversions table
+
+[[shoppers]]              # ShopperProfile
+id = "new_mobile_hurried"
+label = "new · mobile · hurried"
+device = "mobile"                   # mobile | desktop | tablet
+traits = ["first_timer", "hurried"]
+segments = ["persona:new_visitor", "flow:single_item"]
+mission = "Buy one item as a guest as fast as possible."
+[shoppers.context]                  # never real PII
+cart = "1 item"
+```
+
+`session_features` columns available to rules and expressions: session columns `device`,
+`browser`, `os`, `country`, `channel`, `utm_*`, `landing_path`, `visitor_type`, `user_type`,
+`pageviews`, `duration_s`, `converted`, `revenue`, `props` (JSON); and derived `cart_value`,
+`items_count`, `has_coupon`, `shipping_type`, `payment_method`, `max_item_price`,
+`max_step_index`, `reached_step`, `errors_count`, `event_names` (list), `ticket_band`. See
+`data-model.md`. Rules are checked by a read-only SQL guard: no DDL/DML, no file access, one
+expression.
+
+### `[browser]`
+
+```toml
+[browser]
+allow_transactions = false          # never complete a real transaction (default)
+forbidden = ["place (your )?order", "\\bcvv\\b"]   # case-insensitive regexes over button/link text, field labels, URLs
+block_hosts = ["google-analytics.com"]             # blocked while tasting
+devices = ["mobile", "desktop", "tablet"]
+url_params = { synthetic = "1" }    # appended to every navigated URL
+```
+
+### `[capabilities]`
+
+Each of `prototype`, `draft`, `experiment`, `benchmarks` is bound with
+`{ type = "builtin" | "mcp" | "command" | "webmcp" | "none", server?, tool?, command?, url_params? }`:
+
+```toml
+[capabilities]
+prototype  = { type = "builtin" }
+draft      = { type = "webmcp", url_params = { draft = "1" } }   # tools exposed by the page itself
+experiment = { type = "mcp", server = "ollie", tool = "create_experiment" }
+benchmarks = { type = "mcp", server = "ollie", tool = "what_worked" }
+```
+`mcp` needs `server` (declared under `[mcp.servers]`) and `tool`; `command` needs a `command`
+array; `none` disables an inherited binding. `brief().capabilities` lists what is available.
+
+### `[methodology]`
+
+```toml
+[methodology]
+ladder = ["config", "theme", "component", "backend", "platform"]   # cheapest first
+owners = ["platform", "merchant", "config"]                        # who can ship a change
+journey_steps = ["cart", "identification", "shipping", "payment", "confirmation"]
+highlight_cap = 3            # highlighted findings in summaries
+taster_findings_cap = 5      # findings per synthetic shopper
+```
+
+### `[prompts]`
+
+Extra instructions appended to agent prompts by role (`recon`, `data_analyst`, `taster`,
+`strategist`, `judge`, `prototyper`, `drafter`, `reporter`); `all` applies to every role.
+```toml
+[prompts]
+all = "Orders are in BRL; installments matter."
+taster = "Never click the final confirmation button."
+```
+Prompts never contain secrets; profile `env` values are never rendered into them.
+
+## Extending other profiles
+
+`extends` is resolved depth-first, base first (cycles are an error; a profile reachable twice is
+included once). Merge rules, base then child:
+
+| Item | Rule |
+|---|---|
+| dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
+| `mcp.servers`, `prompts`, `browser.url_params` | merged key by key, child wins |
+| scalars (`industry`, `currency`, `range`, `allow_transactions`, caps...) | child wins when set |
+| `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
+| `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |
+| capabilities | per capability, child wins (`none` disables) |
+| knowledge | builtin packs first, then every profile's paths in chain order; later packs override earlier ones **by name** |
+
+Items from the base appear first: the `generic` funnel `web` precedes `commerce`'s `checkout`,
+so select funnels by id. **Secrets are never expanded while loading**: `${VAR}` stays raw in data
+sources, MCP `env` and resolver headers until the moment of use.
+
+## Knowledge packs
+
+A pack is a markdown file with YAML frontmatter:
+
+```markdown
+---
+name: checkout-friction                  # unique id; a later pack with the same name overrides
+description: >-                          # what it covers AND when to read it (agents see only this in the index)
+  Heuristics for friction in checkout forms. Read when tasting a checkout.
+phases: [taste, hypothesize]             # recon|data|taste|hypothesize|judge|prototype|draft|test|report, or [all] (default)
+roles: [taster, strategist]              # optional; default every role
+industries: [commerce]                   # default [any]; filtered by the profile's `industry`
+always: false                            # true = full text injected into system prompts of matching roles
+audience: public                         # public | private (alias: internal)
+priority: 10                             # higher first in indexes and ties (default 0)
+tags: [checkout, forms]
+---
+# Body in markdown
+```
+
+- Files **without** frontmatter are packs too: id = path relative to the knowledge directory without `.md`,
+  description = first heading. `README.md`-style files without frontmatter are ignored.
+- A directory containing `SKILL.md` ([Agent Skills](https://agentskills.io) format) is **one** pack; its
+  other files are readable references (`knowledge_read {id, file}`). Existing Claude Code skills can be dropped
+  into `knowledge/` unchanged.
+- Agents get a compact index (`- id — description`, filtered by role/phase/industry, `always` packs excluded)
+  and two read-only tools: `knowledge_search {query, limit}` (BM25-style over name, tags, description, body)
+  and `knowledge_read {id, section?, file?}` (a section is a heading).
+- `audience: private` packs must never ship in an open profile or in `knowledge/`; `validate` warns when
+  a public profile carries one.
+
+## Target resolution
+
+`--target <input>` starts as `TargetContext::from_input` and the profile's resolvers run in order
+(base profiles first). A resolver that fails is logged and skipped. Results are merged: lists are
+extended without duplicates, maps merged key by key, non-empty scalars win.
+
+**Template context** (minijinja, strict: an undefined variable fails the resolver): `input`,
+`captures` (`captures[1]`, `captures.name`, pattern only) and `target` (the context so far:
+`target.hosts[0]`, `target.ids.x`). Only minijinja's built-in filters are available.
+
+```toml
+# pattern: regex over the input (or `on = "host"` / `"url"`: the first host/url known so far)
+[[target.resolvers]]
+type = "pattern"
+name = "uuid"                                   # optional; lets children override it
+regex = '^(?P<id>[0-9a-f]{8}-[0-9a-f-]{27})$'
+[target.resolvers.set]                          # dotted paths -> templates (strings, lists or tables)
+"ids.store_id" = "{{ captures.id }}"
+"attributes.platform" = "custom"
+urls = ["https://shop.example.com/{{ captures.id }}"]
+display_name = "store {{ captures.id }}"
+# allowed roots: ids.<key>, attributes.<key>[.<sub>], urls, hosts, display_name, environment
+
+# command: prints a TargetContext JSON patch on stdout (argv is templated; stdin gets {input, target};
+# env DISCOVERY_TARGET_INPUT / DISCOVERY_TARGET; relative ./program resolves against the profile root)
+[[target.resolvers]]
+type = "command"
+command = ["./scripts/resolve.sh", "{{ input }}"]
+timeout_secs = 20
+
+# mcp: calls a tool of a server declared under [mcp.servers]; the CLI supplies a ResolverBackend
+[[target.resolvers]]
+type = "mcp"
+server = "registry"
+tool = "lookup_store"
+args = { query = "{{ input }}" }
+pointer = "/store"                              # optional JSON pointer into the result
+
+# http: GET/POST JSON; url, headers and body are templated, then ${ENV}-expanded at use time
+[[target.resolvers]]
+type = "http"
+url = "https://registry.example.com/stores/{{ input }}"
+headers = { Authorization = "Bearer ${REGISTRY_TOKEN}" }
+pointer = "/data"
+```
+
+A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `attributes`,
+`environment`. An MCP result may wrap it in `structuredContent` or a text block containing JSON.
+
+## Data sources
+
+`[[data.sources]]` entries are raw tables parsed by the data crate. Shapes:
+
+```toml
+# files: local exports (csv | json | ndjson | parquet); `columns` maps source -> canonical column names
+{ type = "files", id = "orders", table = "conversions", path = "data/orders.csv", format = "csv",
+  columns = { order_id = "conversion_id" } }
+
+# command: runs a program that writes rows (stdout, or the file at output_path)
+{ type = "command", id = "bq", command = ["bq", "query", "--format=json", "..."], table = "events",
+  format = "json", output_path = "out.json" }
+
+# mcp: calls an MCP tool returning rows
+{ type = "mcp", id = "lake", server = "ollie", tool = "query_orders", args = { store = "{{ target.ids.store_id }}" },
+  table = "conversions" }
+
+# http: GET/POST returning JSON; rows_pointer selects the array of rows
+{ type = "http", id = "api", url = "https://api.example.com/orders", method = "GET",
+  headers = { Authorization = "Bearer ${API_TOKEN}" }, rows_pointer = "/data/items", table = "conversions" }
+
+# built-in connectors
+{ type = "posthog", id = "posthog", host = "${POSTHOG_HOST:-https://us.posthog.com}",
+  project_id = "${POSTHOG_PROJECT_ID}", api_key = "${POSTHOG_PERSONAL_API_KEY}",
+  filter = "properties.$host = '{{ target.hosts[0] }}'", tables = ["events", "sessions"],
+  property_allowlist = ["$device_type", "step", "cart_value"] }
+{ type = "plausible", id = "plausible", site_id = "{{ target.hosts[0] }}", api_key = "${PLAUSIBLE_API_KEY}" }
+```
+
+`discovery profiles validate` warns about literal secrets (`api_key`, `token`, `password`...) in
+sources, MCP `env` and headers: always use `${VAR}`.
+
+**`--data DIR`** adds a `files` source per canonical table found directly in `DIR`
+(`sessions`, `events`, `conversions`, `conversion_items`, `errors`, `metrics`, `breakdowns`,
+`experiments`, `exposures`, `feedback`, each as `.parquet`, `.ndjson`/`.jsonl`, `.json` or `.csv`;
+parquet preferred): `{"type":"files","id":"local:<table>","table":"<table>","path":"<abs>","format":"..."}`.
+
+## Shipping proprietary data from a closed profile (MCP)
+
+The closed profile is just a directory with an MCP server next to its manifest. Nothing
+proprietary enters the open-source binary or repository.
+
+```text
+my-private-profiles/acme/
+  profile.toml          extends = ["vtex"], audience = "private"
+  knowledge/            private packs (audience: private)
+  mcp/server.js         your MCP server: wraps the order lake, registries, benchmarks
+```
+
+```toml
+[profile]
+name = "acme"
+extends = ["vtex"]
+audience = "private"
+
+[mcp.servers.acme]
+command = "node"
+args = ["mcp/server.js"]
+env = { ACME_API_TOKEN = "${ACME_API_TOKEN}" }
+expose = ["acme__*"]
+roles = ["recon", "data_analyst", "strategist"]
+
+[[target.resolvers]]                  # store UUID / host -> ids and urls from your registry
+type = "mcp"
+server = "acme"
+tool = "resolve_store"
+args = { input = "{{ input }}" }
+
+[[data.sources]]                      # paid orders from your lake as the conversions table
+type = "mcp"
+id = "orders"
+server = "acme"
+tool = "orders"
+args = { store_id = "{{ target.ids.store_id }}" }
+table = "conversions"
+
+[capabilities]
+benchmarks = { type = "mcp", server = "acme", tool = "what_worked" }
+draft      = { type = "webmcp", url_params = { acme_draft = "1" } }
+experiment = { type = "mcp", server = "acme", tool = "create_experiment" }
+```
+
+Run it with `DISCOVERY_PROFILE_PATH=~/my-private-profiles discovery -t <store> -p acme`. The
+profile loads at runtime, secrets come from the environment, and the report contains aggregates
+only. Keep such repositories private and mark every pack `audience: private`.
+
+## Open profiles
+
+| Profile | Extends | What it adds |
+|---|---|---|
+| `generic` | n/a | device / visitor type / browser (fixed), channel, landing path; `web` funnel; three shoppers; forbidden patterns and analytics block list; builtin prototype + draft |
+| `commerce` | generic | ticket band, payment, shipping, coupon, user type; six personas and nine flow types with SQL rules and falsifiers; `checkout` and `ga4` funnels; ladder `config → theme → component → backend → platform`; commerce shoppers |
+| `files` | commerce | for `--data DIR` exports |
+| `posthog` | commerce | PostHog source with an allow-list of properties |
+| `plausible` | generic | Plausible aggregates source |
+| `shopify` | commerce | handle/host target resolution, public checkout notes |
+| `vtex` | commerce | account/host target resolution, public checkout notes |
+| `saas` | generic | `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
+
+Each lives in `profiles/<name>/` with its own README. A CI test parses and validates every one
+and asserts that open profiles stay `audience: public`.
+
+## CLI, validation and schema
+
+```bash
+discovery profiles list                 # every visible profile, search order, shadowed ones marked
+discovery profiles show vtex            # the merged result
+discovery profiles validate ./profiles/acme
+discovery profiles new acme --extends commerce
+discovery schema profile                # JSON Schema of profile.toml
+```
+
+`validate` reports (errors, warnings, infos): unparsable TOML, unknown keys, missing or invalid
+segmentation files, duplicate ids, invalid regexes and templates, SQL fragments with unbalanced
+quotes/parentheses, funnel steps that match nothing, shoppers referencing unknown segments, MCP
+resolvers/capabilities/sources naming undeclared servers, bad `range`, `extends` cycles and
+unresolvable parents, literal secrets, malformed knowledge frontmatter, and public profiles that
+ship private packs or extend private ones.
+
+Library entry points (`discovery-profile`): `Profile::load`, `Profile::brief`,
+`Profile::with_data_dir`, `KnowledgeBase` (implements `discovery_core::KnowledgeProvider`),
+`knowledge_tools`, `resolve_target` + `ResolverBackend`, `validate`, `scaffold_profile`,
+`profile_json_schema`, `list_profiles`, `builtin_profiles`.

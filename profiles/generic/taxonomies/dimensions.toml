@@ -1,0 +1,35 @@
+# Segmentation dimensions over the `session_features` view.
+# Fixed levels are walked in order before looking at the data; free levels are cut on demand.
+
+[[dimensions]]
+key = "device"
+label = "Device"
+expr = "lower(coalesce(device, 'unknown'))"
+fixed = true
+order = 1
+
+[[dimensions]]
+key = "visitor_type"
+label = "New vs returning"
+expr = "lower(coalesce(visitor_type, 'unknown'))"
+fixed = true
+order = 2
+
+[[dimensions]]
+key = "browser"
+label = "Browser"
+expr = "coalesce(browser, 'unknown')"
+fixed = true
+order = 3
+top_n = 3
+
+[[dimensions]]
+key = "channel"
+label = "Acquisition channel"
+expr = "lower(coalesce(channel, 'unknown'))"
+
+[[dimensions]]
+key = "landing_path"
+label = "Landing path (first segment)"
+expr = "CASE WHEN landing_path IS NULL THEN 'unknown' ELSE '/' || split_part(ltrim(split_part(landing_path, '?', 1), '/'), '/', 1) END"
+top_n = 10

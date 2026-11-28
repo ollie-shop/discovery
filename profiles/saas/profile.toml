@@ -1,0 +1,22 @@
+# saas — signup, activation and subscription flows for software products.
+[profile]
+name = "saas"
+version = "0.1.0"
+description = "SaaS products: signup, activation and subscription funnel; trial, self-serve, sales-led and returning-admin personas; SaaS shoppers."
+extends = ["generic"]
+industry = "saas"
+audience = "public"
+
+[segmentation]
+personas = ["taxonomies/personas.toml"]
+funnels = ["taxonomies/funnels.toml"]
+shoppers = ["taxonomies/shoppers.toml"]
+
+[methodology]
+ladder = ["config", "content", "component", "backend", "platform"]
+owners = ["product", "growth", "platform"]
+journey_steps = ["signup", "activation", "subscription"]
+
+[prompts]
+all = "This is a SaaS product. The unit of value is an activated, then paying, account: size findings in signups, activations or subscriptions per month."
+taster = "Never complete a real signup with personal data or enter payment details. Judge the signup form, the first-run experience and the pricing page as your shopper would, and stop before committing."

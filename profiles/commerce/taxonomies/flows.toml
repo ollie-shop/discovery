@@ -1,0 +1,75 @@
+# Flow types: what the shopper is trying to do, derived from the shape of the order.
+# Event names used below (subscription / scheduled delivery) vary by tracking plan: adjust them
+# in your own profile. Rules are SQL predicates over the `session_features` view.
+
+[[flows]]
+id = "pickup"
+label = "Pickup"
+description = "The shopper collects the order in a store or pickup point."
+rule = "lower(coalesce(shipping_type, '')) IN ('pick_up', 'pickup', 'collect', 'click_and_collect')"
+signals = ["looks for store availability", "needs a pickup point and a time window"]
+falsifier = "Pickup sessions drop at the same steps as delivery sessions."
+
+[[flows]]
+id = "delivery"
+label = "Delivery"
+description = "The order is shipped to an address."
+rule = "lower(coalesce(shipping_type, '')) IN ('delivery', 'shipping', 'ship', 'home_delivery')"
+signals = ["enters a postcode early", "compares shipping cost and promise"]
+falsifier = "Delivery sessions behave like the whole population (no flow-specific friction)."
+
+[[flows]]
+id = "mixed_shipping"
+label = "Mixed shipping"
+description = "Some items are delivered and others picked up (or several packages)."
+rule = "lower(coalesce(shipping_type, '')) = 'mixed'"
+signals = ["confused by split packages", "needs to understand per-package cost and dates"]
+falsifier = "Mixed-shipping sessions convert at the rate of single-package delivery."
+
+[[flows]]
+id = "single_item"
+label = "Single item"
+description = "The cart holds exactly one item."
+rule = "items_count = 1"
+signals = ["knows what they want", "shipping cost feels large relative to the item"]
+falsifier = "Single-item carts and multi-item carts abandon at the same steps."
+
+[[flows]]
+id = "multi_item"
+label = "Multi item"
+description = "The cart holds two or more items."
+rule = "items_count >= 2"
+signals = ["edits quantities", "checks stock per item", "wants a single delivery date"]
+falsifier = "Multi-item carts behave like single-item carts."
+
+[[flows]]
+id = "high_value_cart"
+label = "High-value cart"
+description = "Cart value in the top decile of the window."
+rule = "cart_value >= (SELECT quantile_cont(cart_value, 0.9) FROM session_features WHERE cart_value > 0)"
+signals = ["checks payment options and installments", "reads policies before paying"]
+falsifier = "Top-decile carts convert at the rate of the rest."
+
+[[flows]]
+id = "high_value_item"
+label = "High-value item"
+description = "The most expensive item in the order is in the top decile of item prices."
+rule = "max_item_price >= (SELECT quantile_cont(max_item_price, 0.9) FROM session_features WHERE max_item_price > 0)"
+signals = ["researches the item", "wants warranty and returns clarity", "payment trust matters"]
+falsifier = "Sessions with a top-decile item convert like those without."
+
+[[flows]]
+id = "subscription"
+label = "Subscription / recurring purchase"
+description = "The shopper chooses a recurring delivery or subscription."
+rule = "list_has_any(event_names, ['subscription_selected', 'subscribe_clicked', 'subscription_added'])"
+signals = ["needs frequency and cancellation clarity", "wants the next charge date explained"]
+falsifier = "Subscription sessions drop at the same steps and rates as one-off purchases."
+
+[[flows]]
+id = "scheduled_delivery"
+label = "Scheduled delivery"
+description = "The shopper picks a delivery slot or date."
+rule = "list_has_any(event_names, ['delivery_slot_selected', 'scheduled_delivery_selected', 'slot_selected'])"
+signals = ["needs slot availability", "abandons when no slot fits"]
+falsifier = "Sessions that pick a slot convert like those that do not."

@@ -1,0 +1,29 @@
+# Free dimensions for commerce (the fixed ones come from `generic`).
+# Columns come from the `session_features` view: ticket_band, payment_method, shipping_type,
+# has_coupon, user_type.
+
+[[dimensions]]
+key = "ticket_band"
+label = "Ticket (cart value band)"
+expr = "coalesce(ticket_band, 'unknown')"
+
+[[dimensions]]
+key = "payment_method"
+label = "Payment method"
+expr = "lower(coalesce(payment_method, 'unknown'))"
+top_n = 8
+
+[[dimensions]]
+key = "shipping_type"
+label = "Shipping type"
+expr = "lower(coalesce(shipping_type, 'unknown'))"
+
+[[dimensions]]
+key = "has_coupon"
+label = "Coupon"
+expr = "CASE WHEN has_coupon THEN 'coupon' ELSE 'no_coupon' END"
+
+[[dimensions]]
+key = "user_type"
+label = "User type (guest / identified / logged in)"
+expr = "lower(coalesce(user_type, 'unknown'))"

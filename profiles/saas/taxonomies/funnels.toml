@@ -1,0 +1,27 @@
+# signup -> activation -> subscription. Event names are conventions; override them in your own profile.
+
+[[funnels]]
+id = "signup"
+label = "Signup to subscription"
+unit = "visitor"
+
+[[funnels.steps]]
+key = "signup_viewed"
+label = "Signup viewed"
+events = ["signup_viewed", "signup_started", "$pageview"]
+path_regex = "^/(signup|register|start|pricing)"
+
+[[funnels.steps]]
+key = "signup_completed"
+label = "Account created"
+events = ["signup_completed", "account_created", "user_signed_up"]
+
+[[funnels.steps]]
+key = "activation"
+label = "Activated (first key action)"
+events = ["activated", "first_key_action", "onboarding_completed", "project_created"]
+
+[[funnels.steps]]
+key = "subscription"
+label = "Subscribed"
+from_conversions = true

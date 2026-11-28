@@ -1,0 +1,41 @@
+# vtex — VTEX storefronts and checkout (commerce + platform notes).
+[profile]
+name = "vtex"
+version = "0.1.0"
+description = "Commerce profile for VTEX stores: host-based target resolution plus public notes on VTEX checkout structure and extension points."
+extends = ["commerce"]
+industry = "commerce"
+audience = "public"
+
+[knowledge]
+paths = ["knowledge"]
+
+# A bare account name (`acme`) becomes acme.myvtex.com.
+[[target.resolvers]]
+type = "pattern"
+name = "vtex-account"
+regex = '^(?P<account>[a-z0-9][a-z0-9-]*)$'
+[target.resolvers.set]
+"ids.vtex_account" = "{{ captures.account }}"
+hosts = ["{{ captures.account }}.myvtex.com"]
+urls = ["https://{{ captures.account }}.myvtex.com"]
+display_name = "{{ captures.account }}"
+
+# VTEX-owned hosts carry the account (and optionally a workspace: `workspace--account.myvtex.com`).
+[[target.resolvers]]
+type = "pattern"
+name = "vtex-owned-host"
+regex = '(?i)^(?:[a-z0-9-]+--)?(?P<account>[a-z0-9-]+)\.(?:myvtex\.com|vtexcommercestable\.com\.br|vtexcommerce\.com\.br)$'
+on = "host"
+[target.resolvers.set]
+"ids.vtex_account" = "{{ captures.account }}"
+
+# Choosing this profile is the platform declaration; add the cart as an entry point.
+[[target.resolvers]]
+type = "pattern"
+name = "vtex-platform"
+regex = '.*'
+on = "host"
+[target.resolvers.set]
+"attributes.platform" = "vtex"
+urls = ["https://{{ target.hosts[0] }}/checkout/#/cart"]

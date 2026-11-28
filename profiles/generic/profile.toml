@@ -1,0 +1,85 @@
+# generic — the base of every other profile.
+# Safe defaults for any web experience: fixed segmentation dimensions, a basic web funnel,
+# three default synthetic shoppers and conservative browsing rules.
+[profile]
+name = "generic"
+version = "0.1.0"
+description = "Base profile for any web experience: device, visitor type, browser, channel and landing-page dimensions, a basic web funnel, default shoppers and safe browsing rules."
+industry = "any"
+audience = "public"
+
+[data]
+range = "30d"
+
+[segmentation]
+dimensions = ["taxonomies/dimensions.toml"]
+funnels = ["taxonomies/funnels.toml"]
+shoppers = ["taxonomies/shoppers.toml"]
+
+[browser]
+allow_transactions = false
+devices = ["mobile", "desktop"]
+# Case-insensitive regexes over button/link text, field labels and URLs. The transaction guard
+# refuses to click or type into anything that matches (English, Portuguese, Spanish).
+forbidden = [
+  "place (your )?order",
+  "pay now",
+  "buy now",
+  "complete (the )?purchase",
+  "confirm (the )?(purchase|order)",
+  "submit order",
+  "finalizar (a )?(compra|pedido)",
+  "pagar agora",
+  "comprar agora",
+  "confirmar (a )?(compra|pedido)",
+  "realizar pedido",
+  "completar compra",
+  "pagar ahora",
+  "comprar ahora",
+  "card ?number",
+  "\\bcvv\\b",
+  "\\bcvc\\b",
+  "security code",
+  "n[uú]mero do cart[aã]o",
+  "c[oó]digo de seguran[cç]a",
+  "n[uú]mero de tarjeta",
+  "delete (my )?account",
+]
+# Analytics, ads and session-replay hosts are blocked while tasting so synthetic shoppers
+# never pollute the data being analysed.
+block_hosts = [
+  "google-analytics.com",
+  "analytics.google.com",
+  "googletagmanager.com",
+  "stats.g.doubleclick.net",
+  "doubleclick.net",
+  "connect.facebook.net",
+  "facebook.com/tr",
+  "hotjar.com",
+  "clarity.ms",
+  "fullstory.com",
+  "segment.io",
+  "segment.com",
+  "mixpanel.com",
+  "amplitude.com",
+  "heap.io",
+  "heapanalytics.com",
+  "posthog.com",
+  "plausible.io",
+  "snap.licdn.com",
+  "analytics.tiktok.com",
+]
+
+[capabilities]
+prototype = { type = "builtin" }
+draft = { type = "builtin" }
+
+[methodology]
+ladder = ["config", "content", "component", "code", "platform"]
+owners = ["owner", "platform"]
+journey_steps = ["landing", "engage", "convert"]
+highlight_cap = 3
+taster_findings_cap = 5
+
+[prompts]
+taster = "Never complete a transaction, submit real personal data or enter payment details. Stop one step before any irreversible action and say what you would have done."

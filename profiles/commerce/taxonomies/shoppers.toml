@@ -1,0 +1,69 @@
+# Commerce shoppers. The first three override the generic shoppers (same ids) with commerce
+# missions; the rest add flow-specific shoppers. `segments` link a shopper to the personas and
+# flows it represents; `context` is never real PII.
+
+[[shoppers]]
+id = "new_mobile_hurried"
+label = "new · mobile · hurried"
+device = "mobile"
+traits = ["first_timer", "hurried"]
+segments = ["persona:new_visitor", "persona:mobile_quick_buyer", "flow:single_item"]
+mission = "Buy one item as a guest as fast as possible. Do not create an account unless the site forces you to."
+[shoppers.context]
+cart = "1 item"
+account = "guest"
+
+[[shoppers]]
+id = "returning_desktop_detail_checker"
+label = "returning · desktop · detail checker"
+device = "desktop"
+traits = ["loyal", "detail_checker"]
+segments = ["persona:returning_customer", "flow:multi_item"]
+mission = "Rebuy a few items you bought before. Expect saved data, and verify every total, delivery date and fee before paying."
+[shoppers.context]
+cart = "3 items"
+account = "returning"
+
+[[shoppers]]
+id = "price_sensitive_mobile_distrustful"
+label = "price sensitive · mobile · distrustful"
+device = "mobile"
+traits = ["price_sensitive", "distrustful"]
+segments = ["persona:promo_hunter", "persona:new_visitor"]
+mission = "Look for a discount code and for hidden costs. Only proceed if the final total, delivery cost and return policy are clear."
+[shoppers.context]
+coupon = "has a code"
+account = "guest"
+
+[[shoppers]]
+id = "pickup_mobile_planner"
+label = "pickup · mobile · planner"
+device = "mobile"
+traits = ["detail_checker", "hurried"]
+segments = ["flow:pickup", "flow:multi_item"]
+mission = "Buy two items and collect them in a store today. Find pickup availability, choose a pickup point and a time window."
+[shoppers.context]
+cart = "2 items"
+shipping = "pickup"
+
+[[shoppers]]
+id = "high_value_cart_desktop"
+label = "high-value cart · desktop · careful"
+device = "desktop"
+traits = ["detail_checker", "distrustful"]
+segments = ["persona:high_value_buyer", "flow:high_value_cart"]
+mission = "Pay for a large order with installments or a bank card. Check payment options, security cues and the order summary twice."
+[shoppers.context]
+cart = "high value"
+payment = "card, installments"
+
+[[shoppers]]
+id = "mixed_shipping_tablet"
+label = "mixed shipping · tablet · methodical"
+device = "tablet"
+traits = ["detail_checker"]
+segments = ["flow:mixed_shipping", "flow:multi_item"]
+mission = "Buy items where some are delivered and some picked up. Work out the packages, dates and costs per package."
+[shoppers.context]
+cart = "3 items"
+shipping = "mixed"

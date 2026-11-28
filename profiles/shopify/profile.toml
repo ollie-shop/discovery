@@ -1,0 +1,42 @@
+# shopify — Shopify storefronts and checkout (commerce + platform notes).
+[profile]
+name = "shopify"
+version = "0.1.0"
+description = "Commerce profile for Shopify stores: host-based target resolution plus public notes on Shopify's checkout structure and extension points."
+extends = ["commerce"]
+industry = "commerce"
+audience = "public"
+
+[knowledge]
+paths = ["knowledge"]
+
+# A bare shop handle (`acme`) becomes acme.myshopify.com.
+[[target.resolvers]]
+type = "pattern"
+name = "shopify-handle"
+regex = '^(?P<shop>[a-z0-9][a-z0-9-]*)$'
+[target.resolvers.set]
+"ids.shop" = "{{ captures.shop }}"
+hosts = ["{{ captures.shop }}.myshopify.com"]
+urls = ["https://{{ captures.shop }}.myshopify.com"]
+display_name = "{{ captures.shop }}"
+
+# *.myshopify.com hosts carry the shop handle.
+[[target.resolvers]]
+type = "pattern"
+name = "shopify-myshopify-host"
+regex = '(?i)^(?P<shop>[a-z0-9][a-z0-9-]*)\.myshopify\.com$'
+on = "host"
+[target.resolvers.set]
+"ids.shop" = "{{ captures.shop }}"
+"attributes.shop_domain" = "{{ captures.shop }}.myshopify.com"
+
+# Choosing this profile is the platform declaration; add the cart as an entry point.
+[[target.resolvers]]
+type = "pattern"
+name = "shopify-platform"
+regex = '.*'
+on = "host"
+[target.resolvers.set]
+"attributes.platform" = "shopify"
+urls = ["https://{{ target.hosts[0] }}/cart"]

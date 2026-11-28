@@ -1,0 +1,30 @@
+# commerce — storefront / cart / checkout analysis on top of `generic`.
+[profile]
+name = "commerce"
+version = "0.1.0"
+description = "Commerce experiences: ticket, payment, shipping and coupon dimensions; personas and flow types as candidate generators with falsifiers; checkout and GA4-style funnels; commerce shoppers."
+extends = ["generic"]
+industry = "commerce"
+audience = "public"
+
+[segmentation]
+dimensions = ["taxonomies/dimensions.toml"]
+personas = ["taxonomies/personas.toml"]
+flows = ["taxonomies/flows.toml"]
+funnels = ["taxonomies/funnels.toml"]
+shoppers = ["taxonomies/shoppers.toml"]
+
+[browser]
+devices = ["mobile", "desktop", "tablet"]
+
+[methodology]
+# Cheapest intervention first: a setting, then theme/CSS, then a component, then backend
+# logic, then a change only the platform vendor can make.
+ladder = ["config", "theme", "component", "backend", "platform"]
+# Who can actually ship a change.
+owners = ["platform", "merchant", "config"]
+journey_steps = ["cart", "identification", "shipping", "payment", "confirmation"]
+
+[prompts]
+all = "This is a commerce experience. The unit of value is a completed order; size every finding in orders (conversions) per month, not in percentages alone."
+taster = "Walk the purchase journey (cart, identification, shipping, payment) as your shopper would, up to but never including the final confirmation click. Note anything that makes this shopper hesitate, backtrack or abandon."

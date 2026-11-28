@@ -1,0 +1,28 @@
+# Default synthetic shoppers for the experience taster: who, on what device, with which trait.
+
+[[shoppers]]
+id = "new_mobile_hurried"
+label = "new · mobile · hurried"
+device = "mobile"
+traits = ["first_timer", "hurried"]
+mission = "Reach the main goal of the site (buy, sign up or get in touch) as fast as possible, without creating an account unless forced to."
+[shoppers.context]
+visitor_type = "new"
+
+[[shoppers]]
+id = "returning_desktop_detail_checker"
+label = "returning · desktop · detail checker"
+device = "desktop"
+traits = ["loyal", "detail_checker"]
+mission = "Come back to complete a task you started before: re-find it, read the details carefully and verify every number before committing."
+[shoppers.context]
+visitor_type = "returning"
+
+[[shoppers]]
+id = "price_sensitive_mobile_distrustful"
+label = "price sensitive · mobile · distrustful"
+device = "mobile"
+traits = ["price_sensitive", "distrustful"]
+mission = "Look for the catch: hidden costs, unclear terms, missing trust signals. Only proceed if the total and the policies are clear."
+[shoppers.context]
+visitor_type = "new"

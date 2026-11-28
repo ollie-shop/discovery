@@ -1,0 +1,22 @@
+# A basic web funnel: visit -> interaction -> conversion.
+# Event names are the usual suspects; extend or override them in your own profile.
+
+[[funnels]]
+id = "web"
+label = "Web funnel"
+unit = "session"
+
+[[funnels.steps]]
+key = "visit"
+label = "Visit"
+events = ["page_view", "pageview", "$pageview", "screen_view"]
+
+[[funnels.steps]]
+key = "interaction"
+label = "Interaction"
+events = ["click", "cta_click", "form_start", "form_focus", "$autocapture", "scroll"]
+
+[[funnels.steps]]
+key = "conversion"
+label = "Conversion"
+from_conversions = true
