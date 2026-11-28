@@ -1,0 +1,6 @@
+{
+  "discovery": {
+    "command": "discovery",
+    "args": ["mcp"]
+  }
+}

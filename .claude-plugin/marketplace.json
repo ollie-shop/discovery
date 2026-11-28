@@ -1,0 +1,15 @@
+{
+  "name": "discovery",
+  "description": "discovery — open-source experience analysis harness: segment-first, sized, falsifiable improvement hypotheses from data + browsing.",
+  "owner": {
+    "name": "Ollie Shop",
+    "url": "https://ollie.shop/discovery-ai"
+  },
+  "plugins": [
+    {
+      "name": "discovery",
+      "description": "Run discovery from Claude Code (/discovery), read its report, and implement the recommended hypothesis.",
+      "source": "./integrations/claude-code"
+    }
+  ]
+}

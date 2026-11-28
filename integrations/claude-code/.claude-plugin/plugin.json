@@ -1,0 +1,12 @@
+{
+  "name": "discovery",
+  "version": "0.1.0",
+  "description": "Experience discovery from Claude Code: run the discovery harness on a target (site, checkout, local app), read the segment-first report and implement hypotheses.",
+  "author": {
+    "name": "Ollie Shop",
+    "url": "https://ollie.shop/discovery-ai"
+  },
+  "homepage": "https://ollie.shop/discovery-ai",
+  "repository": "https://github.com/ollie-shop/discovery",
+  "license": "Apache-2.0"
+}
