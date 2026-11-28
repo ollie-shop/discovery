@@ -145,11 +145,12 @@ pub trait LlmProvider: Send + Sync {
 pub struct ModelSpec { pub provider: String, pub model: String }   // "anthropic/claude-opus-5-5"
 pub fn parse_model_spec(s: &str) -> Result<ModelSpec, LlmError>;
 pub fn provider_from_spec(spec: &ModelSpec, cfg: &LlmConfig) -> Result<Arc<dyn LlmProvider>, LlmError>;
-pub struct LlmConfig { pub api_key: Option<String>, pub base_url: Option<String>,
+pub struct LlmConfig { pub api_key: Option<String>, pub auth_token: Option<String>, pub base_url: Option<String>,
                        pub timeout_secs: u64, pub max_retries: u32, pub extra_headers: BTreeMap<String,String> }
-pub fn default_model() -> &'static str;   // resolution: DISCOVERY_MODEL → ANTHROPIC_API_KEY ⇒ anthropic/claude-opus-5-5 → claude CLI on PATH ⇒ claude-code/claude-opus-5-5
+pub fn default_model() -> String;   // resolution: DISCOVERY_MODEL → ANTHROPIC_API_KEY ⇒ anthropic/claude-opus-5-5 → claude CLI on PATH ⇒ claude-code/claude-opus-5-5
 pub mod text_tools;   // text tool-call protocol for providers without native tools
 pub mod pricing;      // per-model $ estimates → Usage.cost_usd
+pub fn register_provider(key: &str, f: ProviderOverride);   // e.g. "mock/demo" → discovery_agent::demo::DemoProvider
 ```
 
 Providers:

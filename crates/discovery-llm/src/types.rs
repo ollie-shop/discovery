@@ -70,11 +70,17 @@ pub struct Message {
 
 impl Message {
     pub fn user_text(s: impl Into<String>) -> Self {
-        Message { role: Role::User, content: vec![ContentBlock::text(s)] }
+        Message {
+            role: Role::User,
+            content: vec![ContentBlock::text(s)],
+        }
     }
 
     pub fn assistant_text(s: impl Into<String>) -> Self {
-        Message { role: Role::Assistant, content: vec![ContentBlock::text(s)] }
+        Message {
+            role: Role::Assistant,
+            content: vec![ContentBlock::text(s)],
+        }
     }
 
     /// All text blocks joined.
@@ -93,7 +99,9 @@ impl Message {
         self.content
             .iter()
             .filter_map(|b| match b {
-                ContentBlock::ToolUse { id, name, input } => Some((id.as_str(), name.as_str(), input)),
+                ContentBlock::ToolUse { id, name, input } => {
+                    Some((id.as_str(), name.as_str(), input))
+                }
                 _ => None,
             })
             .collect()
@@ -179,8 +187,42 @@ pub struct LlmResponse {
 }
 
 impl LlmResponse {
+    /// The response as an assistant [`Message`] to append to the conversation.
     pub fn message(&self) -> Message {
-        Message { role: Role::Assistant, content: self.content.clone() }
+        Message {
+            role: Role::Assistant,
+            content: self.content.clone(),
+        }
+    }
+
+    /// A plain text `end_turn` response (model `mock`, one LLM call, no tokens) — handy in tests.
+    pub fn text(s: impl Into<String>) -> Self {
+        LlmResponse {
+            content: vec![ContentBlock::text(s)],
+            stop_reason: StopReason::EndTurn,
+            usage: Usage {
+                llm_calls: 1,
+                ..Usage::default()
+            },
+            model: "mock".into(),
+        }
+    }
+
+    /// A single tool call `tool_use` response (model `mock`, one LLM call) — handy in tests.
+    pub fn tool_use(id: impl Into<String>, name: impl Into<String>, input: Value) -> Self {
+        LlmResponse {
+            content: vec![ContentBlock::ToolUse {
+                id: id.into(),
+                name: name.into(),
+                input,
+            }],
+            stop_reason: StopReason::ToolUse,
+            usage: Usage {
+                llm_calls: 1,
+                ..Usage::default()
+            },
+            model: "mock".into(),
+        }
     }
 }
 
@@ -196,9 +238,14 @@ pub type StreamSink<'a> = &'a (dyn Fn(StreamEvent) + Send + Sync);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ProviderCapabilities {
-    /// Native tool calling. If false, the runtime uses the text tool protocol.
+    /// Native tool calling. If false, the provider emulates tools internally with the text
+    /// tool protocol ([`crate::text_tools`]). Either way callers always pass `tools` in the
+    /// request and always get [`ContentBlock::ToolUse`] blocks back.
     pub native_tools: bool,
+    /// Images (user content and tool results) reach the model. If false they are replaced by
+    /// `[image omitted]` placeholders.
     pub images: bool,
+    /// [`StreamEvent`]s are emitted while the response is generated.
     pub streaming: bool,
 }
 
@@ -225,7 +272,10 @@ pub enum LlmError {
 impl LlmError {
     /// Whether retrying the same request may succeed.
     pub fn is_retryable(&self) -> bool {
-        matches!(self, LlmError::RateLimited(_) | LlmError::Unavailable(_) | LlmError::Transport(_))
+        matches!(
+            self,
+            LlmError::RateLimited(_) | LlmError::Unavailable(_) | LlmError::Transport(_)
+        )
     }
 }
 
