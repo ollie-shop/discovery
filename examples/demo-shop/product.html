@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product · Fernhill Supply</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/shop.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="index.html">Fernhill<span>.</span>Supply</a>
+  <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="products.html">Shop all</a><a class="cart-link" href="cart.html">Cart (<span data-cart-count>0</span>)</a></nav>
+</div></header>
+<main class="wrap">
+  <div id="product"></div>
+</main>
+<script>
+  (function () {
+    var p = Shop.product(new URLSearchParams(location.search).get("id")) || Shop.CATALOG[0];
+    document.title = p.name + " · Fernhill Supply";
+    document.getElementById("product").innerHTML =
+      '<div class="product">' + Shop.art(p, "lg") + '<div>' +
+      '<p class="eyebrow">' + p.category + '</p><h1>' + p.name + '</h1>' +
+      '<p class="price">' + Shop.money(p.price) + '</p><p class="muted">' + p.blurb + '</p>' +
+      '<div class="qty"><label for="qty" style="margin:0">Quantity</label>' +
+      '<select id="qty" style="width:auto">' + [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join("") + '</select></div>' +
+      '<button class="btn" id="add">Add to cart</button>' +
+      '<p class="notice">Ships in 1–2 business days · Free pickup in store</p></div></div>';
+    document.getElementById("add").addEventListener("click", function () {
+      Shop.addToCart(p.id, Number(document.getElementById("qty").value));
+      location.href = "cart.html";
+    });
+  })();
+</script>
+<footer class="site-footer"><div class="wrap">Fernhill Supply is a fictional demo store for testing. Nothing here is real and nothing is ever charged.</div></footer>
+</body>
+</html>

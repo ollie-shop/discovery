@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · Fernhill Supply</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/shop.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="index.html">Fernhill<span>.</span>Supply</a>
+  <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="products.html">Shop all</a><a class="cart-link" href="cart.html">Cart (<span data-cart-count>0</span>)</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">New season</p>
+      <h1>Good gear for long weekends.</h1>
+      <p>Trail shoes, packs, espresso and a few gadgets we actually use. Free returns for 30 days.</p>
+      <a class="btn" href="products.html">Shop all products</a>
+    </div>
+    <div id="hero-art"></div>
+  </section>
+  <h2>Featured</h2>
+  <div class="grid" id="featured"></div>
+</main>
+<script>
+  document.getElementById("featured").innerHTML = ["aurora-runner", "barista-pro", "nimbus-headphones"].map(function (id) { return Shop.card(Shop.product(id)); }).join("");
+  document.getElementById("hero-art").innerHTML = Shop.art(Shop.product("ridge-daypack"), "lg");
+</script>
+<footer class="site-footer"><div class="wrap">Fernhill Supply is a fictional demo store for testing. Nothing here is real and nothing is ever charged.</div></footer>
+</body>
+</html>

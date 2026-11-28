@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart · Fernhill Supply</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/shop.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="index.html">Fernhill<span>.</span>Supply</a>
+  <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="products.html">Shop all</a><a class="cart-link" href="cart.html">Cart (<span data-cart-count>0</span>)</a></nav>
+</div></header>
+<main class="wrap">
+  <h1>Your cart</h1>
+  <div class="checkout">
+    <div class="panel" id="lines"></div>
+    <aside class="panel" id="summary"></aside>
+  </div>
+</main>
+<script>
+  function renderCart() {
+    var lines = Shop.cartLines();
+    var linesEl = document.getElementById("lines"), sumEl = document.getElementById("summary");
+    if (!lines.length) {
+      linesEl.innerHTML = '<p>Your cart is empty.</p><a class="btn btn-secondary" href="products.html">Browse products</a>';
+      sumEl.innerHTML = '<p class="muted">Add something to check out.</p>';
+      return;
+    }
+    linesEl.innerHTML = lines.map(function (l) {
+      return '<div class="cart-line">' + Shop.art(l.product, "sm") + '<div class="grow"><strong>' + l.product.name +
+        '</strong><div class="muted">' + Shop.money(l.product.price) + ' each</div></div>' +
+        '<div class="stepper"><button aria-label="Decrease ' + l.product.name + '" data-id="' + l.product.id + '" data-d="-1">−</button><span>' +
+        l.qty + '</span><button aria-label="Increase ' + l.product.name + '" data-id="' + l.product.id + '" data-d="1">+</button></div>' +
+        '<strong>' + Shop.money(l.product.price * l.qty) + '</strong></div>';
+    }).join("");
+    sumEl.innerHTML = '<h2>Summary</h2><div class="totals"><div><span>Subtotal</span><span>' + Shop.money(Shop.subtotal()) +
+      '</span></div><div class="muted"><span>Shipping</span><span>Calculated at checkout</span></div></div>' +
+      '<a class="btn btn-block" href="checkout.html#identification">Checkout</a>';
+    linesEl.querySelectorAll("button[data-id]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var line = Shop.readCart().find(function (l) { return l.id === b.dataset.id; });
+        Shop.setQty(b.dataset.id, (line ? line.qty : 0) + Number(b.dataset.d));
+        renderCart();
+      });
+    });
+  }
+  renderCart();
+</script>
+<footer class="site-footer"><div class="wrap">Fernhill Supply is a fictional demo store for testing. Nothing here is real and nothing is ever charged.</div></footer>
+</body>
+</html>

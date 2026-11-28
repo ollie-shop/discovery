@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Fernhill Supply</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/shop.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="index.html">Fernhill<span>.</span>Supply</a>
+  <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="products.html">Shop all</a><a class="cart-link" href="cart.html">Cart (<span data-cart-count>0</span>)</a></nav>
+</div></header>
+<main class="wrap">
+  <ol class="steps" aria-label="Checkout steps">
+    <li data-step="identification">1. Identification</li><li data-step="shipping">2. Shipping</li>
+    <li data-step="payment">3. Payment</li><li data-step="confirmation">4. Confirmation</li>
+  </ol>
+  <div class="checkout">
+    <div>
+      <!-- Step 1: identification -->
+      <section class="step panel" id="step-identification" hidden>
+        <h1>Identification</h1>
+        <p class="muted">We'll send your receipt and tracking updates here.</p>
+        <form id="identification-form" novalidate>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
+          <p class="field-error" id="email-error" hidden>Enter a valid email address.</p>
+          <p style="margin-top:16px"><button class="btn btn-block" type="submit" id="identification-continue">Continue</button></p>
+        </form>
+      </section>
+
+      <!-- Step 2: shipping -->
+      <section class="step panel" id="step-shipping" hidden>
+        <h1>Shipping</h1>
+        <form id="shipping-form" novalidate>
+          <div class="row">
+            <div><label for="zip">ZIP code</label><input type="text" id="zip" name="zip" autocomplete="postal-code" placeholder="94107"></div>
+            <div><label for="city">City</label><input type="text" id="city" name="city" autocomplete="address-level2"></div>
+          </div>
+          <label for="street">Street and number</label>
+          <input type="text" id="street" name="street" autocomplete="street-address">
+          <p class="field-error" id="shipping-error" hidden>Enter your ZIP code and street.</p>
+          <h2 style="margin-top:20px">Delivery</h2>
+          <div id="delivery-options">
+            <label class="option"><input type="radio" name="delivery" value="standard" checked><span>Standard delivery — $9.90<small>5–8 business days</small></span></label>
+            <label class="option"><input type="radio" name="delivery" value="express"><span>Express delivery — $24.90<small>1–2 business days</small></span></label>
+          </div>
+          <!-- Planted issue #2: pickup is hidden behind a collapsed link. -->
+          <button type="button" class="linklike" id="other-options" aria-expanded="false" aria-controls="more-delivery">Other options</button>
+          <div id="more-delivery" hidden>
+            <label class="option"><input type="radio" name="delivery" value="pickup"><span>Pick up in store — Free<small>Ready in 2 hours at Fernhill Market St.</small></span></label>
+          </div>
+          <p style="margin-top:16px"><button class="btn btn-block" type="button" id="continue-to-payment">Continue to payment</button></p>
+        </form>
+      </section>
+
+      <!-- Step 3: payment -->
+      <section class="step panel" id="step-payment" hidden>
+        <h1>Payment</h1>
+        <!-- Planted issue #5: high-ticket carts get a confusing antifraud banner. -->
+        <div class="banner-risk" id="risk-banner" role="alert" hidden>
+          <strong>RISK REVIEW RP-7 ·</strong> This transaction may be subject to additional verification procedures.
+          Authorization holds may apply and the order may be held or voided without prior notice if verification
+          is not completed in the issuer flow. Do not refresh or navigate away.
+        </div>
+        <form id="payment-form" novalidate>
+          <label class="option"><input type="radio" name="method" value="card" checked><span>Credit card</span></label>
+          <label class="option"><input type="radio" name="method" value="transfer"><span>Bank transfer<small>Order ships after the transfer clears (1–2 days)</small></span></label>
+          <div id="card-fields">
+            <label for="card-number">Card number</label>
+            <input type="text" id="card-number" name="cardnumber" autocomplete="cc-number" inputmode="numeric" placeholder="1234 5678 9012 3456">
+            <label for="card-name">Name on card</label>
+            <input type="text" id="card-name" name="ccname" autocomplete="cc-name">
+            <div class="row">
+              <div><label for="card-expiry">Expiry (MM/YY)</label><input type="text" id="card-expiry" name="cc-exp" autocomplete="cc-exp" placeholder="MM/YY"></div>
+              <div><label for="card-cvv">CVV</label><input type="text" id="card-cvv" name="cvv" autocomplete="cc-csc" inputmode="numeric"></div>
+            </div>
+            <label for="installments">Installments</label>
+            <select id="installments" name="installments"></select>
+          </div>
+        </form>
+        <!-- Planted issue #3: coupon behind a link; an invalid code clears the payment form. -->
+        <div style="margin-top:14px">
+          <button type="button" class="linklike" id="coupon-toggle" aria-expanded="false" aria-controls="coupon-box">Have a coupon?</button>
+          <div id="coupon-box" hidden>
+            <label for="coupon">Coupon code</label>
+            <div style="display:flex; gap:8px"><input type="text" id="coupon" name="coupon" autocomplete="off"><button type="button" class="btn btn-secondary" id="apply-coupon">Apply</button></div>
+            <p class="field-error" id="coupon-error" hidden></p>
+            <p class="notice" id="coupon-ok" hidden></p>
+          </div>
+        </div>
+        <p style="margin-top:18px"><button class="btn btn-block" type="button" id="place-order">Place order</button></p>
+        <p class="notice">Demo store: placing an order only shows a confirmation. Nothing is sent or charged.</p>
+      </section>
+
+      <!-- Step 4: confirmation -->
+      <section class="step panel confirm" id="step-confirmation" hidden>
+        <h1>Thank you!</h1>
+        <p>Your order <strong id="order-number"></strong> is confirmed.</p>
+        <p class="muted">This is a demo — nothing was charged and nothing will ship.</p>
+        <a class="btn btn-secondary" href="index.html">Back to the store</a>
+      </section>
+    </div>
+
+    <aside class="panel" id="order-summary" aria-label="Order summary"></aside>
+  </div>
+</main>
+
+<!-- Planted issue #1: login prompt for returning visitors (covers the email field on small screens). -->
+<div class="login-modal" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
+  <h2 id="login-title">Welcome back! Log in to continue</h2>
+  <p class="muted">Log in to use your saved addresses and cards.</p>
+  <label for="login-email">Email</label><input type="email" id="login-email" autocomplete="username">
+  <label for="login-password">Password</label><input type="password" id="login-password" autocomplete="current-password">
+  <p class="field-error" id="login-error" hidden>We couldn't log you in. Check your details or reset your password.</p>
+  <p style="margin-top:14px"><button class="btn btn-block" type="button" id="login-submit">Log in</button></p>
+  <button type="button" class="linklike guest" id="continue-as-guest">Continue as guest</button>
+</div>
+<script src="assets/checkout.js"></script>
+<footer class="site-footer"><div class="wrap">Fernhill Supply is a fictional demo store for testing. Nothing here is real and nothing is ever charged.</div></footer>
+</body>
+</html>

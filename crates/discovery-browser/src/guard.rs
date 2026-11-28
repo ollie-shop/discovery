@@ -1,0 +1,330 @@
+//! Transaction guard: the taster never places orders or enters payment data unless the
+//! operator explicitly allows it (`allow_transactions`).
+//!
+//! Texts are normalized (lowercase, accents stripped, punctuation → spaces) and plain
+//! patterns match on word boundaries, so `"Finalizar Compra"`, `"FINALIZAR-COMPRA"` and
+//! `"finalizar compra →"` all match `finalizar compra`, while `"PayPal"` does not match `pay`.
+
+use regex::Regex;
+
+use crate::config::BrowserConfig;
+
+enum Matcher {
+    Words { raw: String, norm: String },
+    Regex { raw: String, re: Regex },
+}
+
+impl Matcher {
+    fn parse(p: &str) -> Option<Matcher> {
+        if let Some(re) = p.strip_prefix("re:") {
+            match Regex::new(re) {
+                Ok(re) => Some(Matcher::Regex {
+                    raw: p.to_string(),
+                    re,
+                }),
+                Err(e) => {
+                    tracing::warn!("ignoring invalid guard pattern `{p}`: {e}");
+                    None
+                }
+            }
+        } else {
+            let norm = normalize(p);
+            (!norm.is_empty()).then(|| Matcher::Words {
+                raw: p.to_string(),
+                norm,
+            })
+        }
+    }
+
+    fn matches(&self, normalized: &str) -> bool {
+        match self {
+            Matcher::Words { norm, .. } => format!(" {normalized} ").contains(&format!(" {norm} ")),
+            Matcher::Regex { re, .. } => re.is_match(normalized),
+        }
+    }
+
+    fn raw(&self) -> &str {
+        match self {
+            Matcher::Words { raw, .. } | Matcher::Regex { raw, .. } => raw,
+        }
+    }
+}
+
+/// Explains *why* an action was blocked (becomes a `ToolError::Denied`).
+pub const STOP_ADVICE: &str = "discovery never completes purchases or enters payment data. Stop at the \
+payment step: take a browser_screenshot, note what a shopper would see (fields, copy, banners, errors) \
+and record it as an observation instead. (Operators can lift this with --allow-transactions on test stores.)";
+
+pub struct TransactionGuard {
+    allow: bool,
+    forbidden: Vec<Matcher>,
+    payment_fields: Vec<Matcher>,
+}
+
+impl TransactionGuard {
+    pub fn new(cfg: &BrowserConfig) -> Self {
+        TransactionGuard {
+            allow: cfg.allow_transactions,
+            forbidden: cfg
+                .forbidden_patterns
+                .iter()
+                .filter_map(|p| Matcher::parse(p))
+                .collect(),
+            payment_fields: cfg
+                .payment_field_patterns
+                .iter()
+                .filter_map(|p| Matcher::parse(p))
+                .collect(),
+        }
+    }
+
+    pub fn allows_transactions(&self) -> bool {
+        self.allow
+    }
+
+    /// First forbidden pattern found in any of `texts` → `(pattern, offending text)`.
+    pub fn forbidden_match<'a>(&self, texts: &[&'a str]) -> Option<(String, &'a str)> {
+        first_match(&self.forbidden, texts)
+    }
+
+    /// First payment-field pattern found in any of `texts`.
+    pub fn payment_field_match<'a>(&self, texts: &[&'a str]) -> Option<(String, &'a str)> {
+        first_match(&self.payment_fields, texts)
+    }
+
+    /// Check a click (or Enter/Space on a focused element). `texts`: the model's element
+    /// description, the element's visible text / aria-label / value, its snapshot line…
+    pub fn check_click(&self, texts: &[&str]) -> Result<(), String> {
+        if self.allow {
+            return Ok(());
+        }
+        match self.forbidden_match(texts) {
+            Some((pattern, text)) => Err(format!(
+                "transaction guard: this click looks like it would place an order or submit a payment \
+                 (matched \"{pattern}\" in \"{}\"). {STOP_ADVICE}",
+                clip(text, 120)
+            )),
+            None => Ok(()),
+        }
+    }
+
+    /// Check typing. `field_texts`: description + field name/id/label/autocomplete/placeholder;
+    /// `submit_texts`: texts of the form's submit buttons when `submit` (Enter) is requested.
+    pub fn check_type(
+        &self,
+        field_texts: &[&str],
+        typed: &str,
+        submit_texts: &[&str],
+    ) -> Result<(), String> {
+        if self.allow {
+            return Ok(());
+        }
+        if let Some((pattern, text)) = self.payment_field_match(field_texts) {
+            return Err(format!(
+                "transaction guard: typing into payment fields (card number, CVV/security code, expiry, \
+                 card holder) is blocked (matched \"{pattern}\" in \"{}\"). {STOP_ADVICE}",
+                clip(text, 120)
+            ));
+        }
+        if looks_like_card_number(typed) {
+            return Err(format!(
+                "transaction guard: the text looks like a payment card number. {STOP_ADVICE}"
+            ));
+        }
+        if let Some((pattern, text)) = self.forbidden_match(submit_texts) {
+            return Err(format!(
+                "transaction guard: submitting this form would trigger \"{}\" (matched \"{pattern}\"). \
+                 Type without `submit`. {STOP_ADVICE}",
+                clip(text, 80)
+            ));
+        }
+        Ok(())
+    }
+}
+
+fn first_match<'a>(matchers: &[Matcher], texts: &[&'a str]) -> Option<(String, &'a str)> {
+    for text in texts {
+        if text.trim().is_empty() {
+            continue;
+        }
+        let norm = normalize(text);
+        if let Some(m) = matchers.iter().find(|m| m.matches(&norm)) {
+            return Some((m.raw().to_string(), *text));
+        }
+    }
+    None
+}
+
+fn clip(s: &str, max: usize) -> String {
+    let s = s.trim();
+    if s.chars().count() > max {
+        format!("{}…", s.chars().take(max).collect::<String>())
+    } else {
+        s.to_string()
+    }
+}
+
+/// Lowercase, strip common Latin accents, map every non-alphanumeric run to one space.
+pub fn normalize(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut last_space = true;
+    for c in s.chars().flat_map(|c| c.to_lowercase()) {
+        let c = fold_accent(c);
+        if c.is_alphanumeric() {
+            out.push(c);
+            last_space = false;
+        } else if !last_space {
+            out.push(' ');
+            last_space = true;
+        }
+    }
+    out.trim_end().to_string()
+}
+
+fn fold_accent(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ç' => 'c',
+        'ñ' => 'n',
+        other => other,
+    }
+}
+
+/// 13–19 digits (spaces/dashes allowed) passing the Luhn check.
+pub fn looks_like_card_number(s: &str) -> bool {
+    if s.chars()
+        .any(|c| !(c.is_ascii_digit() || c == ' ' || c == '-'))
+    {
+        return false;
+    }
+    let digits: Vec<u32> = s.chars().filter_map(|c| c.to_digit(10)).collect();
+    if !(13..=19).contains(&digits.len()) {
+        return false;
+    }
+    let sum: u32 = digits
+        .iter()
+        .rev()
+        .enumerate()
+        .map(|(i, &d)| {
+            if i % 2 == 1 {
+                if d * 2 > 9 { d * 2 - 9 } else { d * 2 }
+            } else {
+                d
+            }
+        })
+        .sum();
+    sum.is_multiple_of(10)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn guard() -> TransactionGuard {
+        TransactionGuard::new(&BrowserConfig::default())
+    }
+
+    #[test]
+    fn normalizes() {
+        assert_eq!(normalize("  Finalizar   Compra → "), "finalizar compra");
+        assert_eq!(normalize("Número do Cartão"), "numero do cartao");
+        assert_eq!(normalize("cc-number"), "cc number");
+        assert_eq!(normalize("MM/YY"), "mm yy");
+    }
+
+    #[test]
+    fn blocks_multilingual_order_buttons() {
+        let g = guard();
+        for t in [
+            "Place order",
+            "PLACE ORDER",
+            "Place your order",
+            "Finalizar compra",
+            "finalizar-pedido",
+            "Confirmar Pedido",
+            "Pagar agora",
+            "Concluir compra",
+            "Realizar pedido",
+            "Finalizar e pagar",
+            "Complete purchase",
+            "Pay $1,690.00",
+            "Pagar R$ 99,90",
+            "pay now",
+        ] {
+            assert!(g.check_click(&[t]).is_err(), "should block {t}");
+        }
+        for t in [
+            "Continue to payment",
+            "PayPal",
+            "Pay in store",
+            "Add to cart",
+            "Apply coupon",
+            "Order summary",
+            "",
+        ] {
+            assert!(g.check_click(&[t]).is_ok(), "should allow {t}");
+        }
+        let err = g
+            .check_click(&["Primary button", "Place order"])
+            .unwrap_err();
+        assert!(err.contains("place order") && err.contains("browser_screenshot"));
+    }
+
+    #[test]
+    fn blocks_payment_fields_and_card_numbers() {
+        let g = guard();
+        assert!(g.check_type(&["Card number textbox"], "x", &[]).is_err());
+        assert!(g.check_type(&["field", "cc-csc"], "123", &[]).is_err());
+        assert!(g.check_type(&["Número do cartão"], "1", &[]).is_err());
+        assert!(g.check_type(&["Validade (MM/AA)"], "12/30", &[]).is_err());
+        assert!(g.check_type(&["CVV"], "1", &[]).is_err());
+        assert!(
+            g.check_type(&["Email"], "4111 1111 1111 1111", &[])
+                .is_err()
+        );
+        assert!(g.check_type(&["Email"], "shopper@example.com", &[]).is_ok());
+        assert!(g.check_type(&["Coupon code"], "WELCOME10", &[]).is_ok());
+        assert!(
+            g.check_type(&["Search"], "shoes", &["Place order"])
+                .is_err()
+        );
+        assert!(g.check_type(&["Search"], "shoes", &["Search"]).is_ok());
+    }
+
+    #[test]
+    fn allow_transactions_lifts_everything() {
+        let g = TransactionGuard::new(&BrowserConfig {
+            allow_transactions: true,
+            ..Default::default()
+        });
+        assert!(g.check_click(&["Place order"]).is_ok());
+        assert!(
+            g.check_type(&["Card number"], "4111111111111111", &[])
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn luhn() {
+        assert!(looks_like_card_number("4111 1111 1111 1111"));
+        assert!(looks_like_card_number("5555-5555-5555-4444"));
+        assert!(!looks_like_card_number("4111 1111 1111 1112"));
+        assert!(!looks_like_card_number("12345"));
+        assert!(!looks_like_card_number("4111x1111y1111z1111"));
+    }
+
+    #[test]
+    fn custom_regex_patterns() {
+        let cfg = BrowserConfig {
+            forbidden_patterns: vec!["re:^buy\\b".into(), "re:(".into()],
+            ..Default::default()
+        };
+        let g = TransactionGuard::new(&cfg);
+        assert!(g.check_click(&["Buy it now"]).is_err());
+        assert!(g.check_click(&["Place order"]).is_ok());
+    }
+}

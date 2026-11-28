@@ -1,0 +1,84 @@
+:root {
+  --ink: #1d2320; --muted: #5d6762; --line: #dfe4e0; --bg: #f7f6f2; --card: #ffffff;
+  --accent: #2f5d50; --accent-ink: #ffffff; --warn-bg: #fff4d6; --warn-line: #e8c46a; --err: #b3261e;
+  --radius: 10px; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.5; }
+a { color: var(--accent); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.site-header { background: var(--card); border-bottom: 1px solid var(--line); }
+.site-header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.logo { font-weight: 800; letter-spacing: .02em; color: var(--ink); text-decoration: none; font-size: 1.15rem; }
+.logo span { color: var(--accent); }
+.nav { display: flex; gap: 18px; align-items: center; }
+.nav a { color: var(--ink); text-decoration: none; }
+.cart-link { background: var(--ink); color: #fff !important; padding: 6px 12px; border-radius: 999px; font-size: .9rem; }
+main { padding: 28px 0 56px; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.15; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: center; padding: 24px 0 36px; }
+.hero p { font-size: 1.1rem; color: var(--muted); max-width: 46ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.card-body { padding: 12px 14px 16px; }
+.card h3 { font-size: 1rem; margin: 2px 0 6px; }
+.card h3 a { color: var(--ink); text-decoration: none; }
+.eyebrow { text-transform: uppercase; font-size: .72rem; letter-spacing: .08em; color: var(--muted); margin: 0; }
+.price { font-weight: 700; margin: 0; }
+.art { display: grid; place-items: center; background: linear-gradient(135deg, hsl(var(--hue) 45% 78%), hsl(var(--hue) 40% 52%)); color: rgba(255,255,255,.92); font-weight: 800; letter-spacing: .06em; }
+.art-md { aspect-ratio: 4 / 3; font-size: 2.2rem; }
+.art-lg { aspect-ratio: 1 / 1; font-size: 4rem; border-radius: var(--radius); }
+.art-sm { width: 56px; height: 56px; border-radius: 8px; font-size: .9rem; flex: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 12px 18px; font: inherit; font-weight: 650; cursor: pointer; text-decoration: none; background: var(--accent); color: var(--accent-ink); }
+.btn:hover { filter: brightness(1.08); }
+.btn-secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn-block { width: 100%; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.product { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.qty { display: flex; gap: 10px; align-items: center; margin: 16px 0; }
+select, input[type=text], input[type=email], input[type=password], input[type=tel] { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%; }
+label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.cart-line { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cart-line .grow { flex: 1; }
+.stepper { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stepper button { border: 0; background: #fff; width: 32px; height: 32px; cursor: pointer; font-size: 1rem; }
+.stepper span { min-width: 32px; display: grid; place-items: center; }
+.totals { display: grid; gap: 6px; margin: 16px 0; }
+.totals div { display: flex; justify-content: space-between; }
+.totals .grand { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--line); padding-top: 8px; }
+.checkout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; align-items: start; }
+.steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; flex-wrap: wrap; }
+.steps li { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: #ecefec; color: var(--muted); }
+.steps li.current { background: var(--accent); color: #fff; }
+.steps li.done { background: #d7e6df; color: var(--accent); }
+.step[hidden] { display: none; }
+.option { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 8px 0; font-weight: 500; cursor: pointer; }
+.option input { margin-top: 4px; }
+.option small { display: block; color: var(--muted); font-weight: 400; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.banner-risk { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 12px 14px; font-size: .85rem; margin-bottom: 14px; }
+.field-error { color: var(--err); font-size: .85rem; margin: 6px 0 0; }
+.notice { font-size: .85rem; color: var(--muted); }
+.summary-line { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; margin: 6px 0; }
+.confirm { text-align: center; padding: 40px 20px; }
+.site-footer { border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: .85rem; }
+
+/* Login prompt for returning visitors (planted issue #1). Desktop: floating card beside the form. */
+.login-modal { position: fixed; z-index: 50; right: 24px; top: 120px; width: 320px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 20px; }
+.login-modal h2 { font-size: 1.1rem; }
+.login-modal .guest { display: block; margin-top: 14px; font-size: .78rem; text-align: center; }
+
+@media (max-width: 760px) {
+  .hero, .product, .checkout { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; }
+  .nav a:not(.cart-link) { display: none; }
+}
+/* Small screens: the login prompt becomes a top sheet that covers the email field. */
+@media (max-width: 640px) {
+  .login-modal { left: 0; right: 0; top: 0; width: auto; min-height: 72vh; border-radius: 0 0 16px 16px; padding: 28px 20px; }
+}

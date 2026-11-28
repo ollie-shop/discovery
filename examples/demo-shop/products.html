@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop all · Fernhill Supply</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/shop.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+  <a class="logo" href="index.html">Fernhill<span>.</span>Supply</a>
+  <nav class="nav" aria-label="Main"><a href="index.html">Home</a><a href="products.html">Shop all</a><a class="cart-link" href="cart.html">Cart (<span data-cart-count>0</span>)</a></nav>
+</div></header>
+<main class="wrap">
+  <h1>All products</h1>
+  <p class="muted">6 products</p>
+  <div class="grid" id="list"></div>
+</main>
+<script>document.getElementById("list").innerHTML = Shop.CATALOG.map(Shop.card).join("");</script>
+<footer class="site-footer"><div class="wrap">Fernhill Supply is a fictional demo store for testing. Nothing here is real and nothing is ever charged.</div></footer>
+</body>
+</html>
