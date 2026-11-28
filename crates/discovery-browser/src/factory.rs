@@ -45,10 +45,16 @@ impl BrowserFactory {
             None => run.paths.evidence_dir().join("browser").join(&dir_name),
         };
         let (device, ua) = self.cfg.device_for_label(label);
-        let session = Arc::new(
-            BrowserSession::start(self.cfg.clone(), run.clone(), label, output_dir, device, ua)
-                .await?,
-        );
+        // WebMCP draft params change the page (and register its checkout tools): only drafter
+        // sessions (`draft-…` labels) get them; recon/tasters must see the real experience.
+        let mut cfg = self.cfg.clone();
+        if matches!(cfg.draft, crate::config::DraftMode::WebMcp { .. })
+            && !label.starts_with("draft")
+        {
+            cfg.draft = crate::config::DraftMode::Inject;
+        }
+        let session =
+            Arc::new(BrowserSession::start(cfg, run.clone(), label, output_dir, device, ua).await?);
         let mut tools = ToolRegistry::new();
         tools.extend(browser_tools(&session));
         tools.extend(draft_tools(&session));

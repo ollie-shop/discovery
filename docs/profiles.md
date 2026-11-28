@@ -383,7 +383,7 @@ A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `at
   columns = { order_id = "conversion_id" } }
 
 # command: runs a program that writes rows (stdout, or the file at output_path)
-{ type = "command", id = "bq", command = ["bq", "query", "--format=json", "..."], table = "events",
+{ type = "command", id = "bq", command = "bq", args = ["query", "--format=json", "..."], table = "events",
   format = "json", output_path = "out.json" }
 
 # mcp: calls an MCP tool returning rows
