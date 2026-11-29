@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: offline demo run (mock model, no browser)
+        run: |
+          cargo run -q -- -t http://localhost:9 -p files \
+            --data examples/datasets/demo-shop -m mock/demo -n \
+            --phases recon,data,hypothesize,judge --out /tmp/runs
+          test -f /tmp/runs/*/report.json
