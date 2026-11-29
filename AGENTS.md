@@ -33,6 +33,9 @@ docs/                          architecture, methodology, data model, profiles, 
 
 - `main` is protected: no direct pushes, no force-pushes. Work on a branch (`feat/…`, `fix/…`,
   `docs/…`, `chore/…`) and open a pull request. The CI job `check` must pass to merge.
+- Pull requests are squash-merged: the PR title becomes the commit subject on `main` and the
+  description its body, so write both for `git log` (`fix: …`, `feat(browser): …`). Commits
+  inside the branch can be as small and messy as you like. Branches are deleted on merge.
 - CI runs fmt, clippy, the tests and an offline demo run, linking DuckDB's prebuilt library.
   The same locally, without the long DuckDB C++ build:
 
