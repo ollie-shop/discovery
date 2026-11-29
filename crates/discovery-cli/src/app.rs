@@ -165,9 +165,16 @@ fn browser_config(
                 .map(|b| b.url_params.clone())
                 .filter(|m| !m.is_empty())
                 .unwrap_or_else(|| prefs.url_params.clone()),
+            hosts: profile
+                .capabilities
+                .draft
+                .as_ref()
+                .map(|b| b.hosts.clone())
+                .unwrap_or_default(),
         },
         _ => DraftMode::Inject,
     };
+    cfg.request_headers = prefs.headers.clone();
     cfg
 }
 

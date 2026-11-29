@@ -235,12 +235,19 @@ forbidden = ["place (your )?order", "\\bcvv\\b"]   # case-insensitive regexes ov
 block_hosts = ["google-analytics.com"]             # blocked while tasting
 devices = ["mobile", "desktop", "tablet"]
 url_params = { synthetic = "1" }    # appended to every navigated URL
+
+[browser.headers]                   # sent only to the target's hosts
+x-vercel-protection-bypass = "${VERCEL_AUTOMATION_BYPASS_SECRET}"
 ```
+
+`headers` reach only the target's hosts, never third parties. Write a secret as a whole-value
+`${VAR}` (or `${VAR:-}`): the browser process reads it from the environment at request time, so it
+never lands in the run directory. An unset variable drops the header.
 
 ### `[capabilities]`
 
 Each of `prototype`, `draft`, `experiment`, `benchmarks` is bound with
-`{ type = "builtin" | "mcp" | "command" | "webmcp" | "none", server?, tool?, command?, url_params? }`:
+`{ type = "builtin" | "mcp" | "command" | "webmcp" | "none", server?, tool?, command?, url_params?, hosts? }`:
 
 ```toml
 [capabilities]
@@ -251,6 +258,16 @@ benchmarks = { type = "mcp", server = "ollie", tool = "what_worked" }
 ```
 `mcp` needs `server` (declared under `[mcp.servers]`) and `tool`; `command` needs a `command`
 array; `none` disables an inherited binding. `brief().capabilities` lists what is available.
+
+`webmcp` draft is for pages that ship their own draft mode. Its `url_params` are added only in
+drafter sessions (recon and synthetic shoppers always see the real page). `hosts` limits it to the
+hosts where the page's draft mode actually arms, for example preview deployments:
+
+```toml
+draft = { type = "webmcp", url_params = { draft = "on" }, hosts = ["*.vercel.app", "localhost"] }
+```
+
+On a target outside `hosts`, drafting falls back to the builtin CSS/JS injection.
 
 ### `[methodology]`
 
@@ -282,7 +299,7 @@ included once). Merge rules, base then child:
 | Item | Rule |
 |---|---|
 | dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
-| `mcp.servers`, `prompts`, `browser.url_params` | merged key by key, child wins |
+| `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
 | scalars (`industry`, `currency`, `range`, `allow_transactions`, caps...) | child wins when set |
 | `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
 | `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |

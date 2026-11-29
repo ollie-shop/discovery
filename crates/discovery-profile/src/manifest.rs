@@ -342,6 +342,11 @@ pub struct BrowserSection {
     pub devices: Vec<String>,
     /// Query parameters appended to every navigated URL (e.g. to flag synthetic traffic).
     pub url_params: BTreeMap<String, String>,
+    /// Request headers sent to the target's hosts only (child wins per key), e.g.
+    /// `x-vercel-protection-bypass = "${VERCEL_AUTOMATION_BYPASS_SECRET}"` for preview
+    /// deployments. Write secrets as a whole-value `${VAR}`: the browser reads them from the
+    /// environment and they never land in run files. Unset variable = header dropped.
+    pub headers: BTreeMap<String, String>,
 }
 
 /// How a capability is fulfilled.
@@ -370,6 +375,10 @@ pub struct CapabilityBinding {
     pub command: Option<Vec<String>>,
     #[serde(default)]
     pub url_params: BTreeMap<String, String>,
+    /// `webmcp` draft only: host patterns where the page's draft mode arms (`*.vercel.app`,
+    /// `localhost`). On other targets drafting falls back to CSS/JS injection. Empty = any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
 }
 
 impl CapabilityBinding {
@@ -380,6 +389,7 @@ impl CapabilityBinding {
             tool: None,
             command: None,
             url_params: BTreeMap::new(),
+            hosts: vec![],
         }
     }
     /// `true` unless the binding is `none`.

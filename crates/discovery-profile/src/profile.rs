@@ -55,6 +55,8 @@ pub struct BrowserPrefs {
     pub block_hosts: Vec<String>,
     pub devices: Vec<String>,
     pub url_params: BTreeMap<String, String>,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
 }
 
 /// Effective methodology preferences.
@@ -652,6 +654,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
             m.browser.devices = c.browser.devices.clone();
         }
         m.browser.url_params.extend(c.browser.url_params.clone());
+        m.browser.headers.extend(c.browser.headers.clone());
 
         // [capabilities]
         let caps = &mut m.capabilities;
@@ -751,6 +754,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         block_hosts: m.browser.block_hosts.clone(),
         devices: m.browser.devices.clone(),
         url_params: m.browser.url_params.clone(),
+        headers: m.browser.headers.clone(),
     };
     Ok(Profile {
         root: leaf.loc.root.clone(),

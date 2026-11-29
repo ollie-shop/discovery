@@ -10,9 +10,9 @@ use discovery_core::{
 };
 use discovery_integrations::command::{self, CommandSpec};
 
-use crate::config::BrowserConfig;
+use crate::config::{BrowserConfig, DraftMode};
 use crate::draft::draft_tools;
-use crate::session::{BrowserSession, slug};
+use crate::session::{BrowserSession, host_matches, slug};
 use crate::tools::browser_tools;
 
 pub struct BrowserFactory {
@@ -45,14 +45,8 @@ impl BrowserFactory {
             None => run.paths.evidence_dir().join("browser").join(&dir_name),
         };
         let (device, ua) = self.cfg.device_for_label(label);
-        // WebMCP draft params change the page (and register its checkout tools): only drafter
-        // sessions (`draft-…` labels) get them; recon/tasters must see the real experience.
         let mut cfg = self.cfg.clone();
-        if matches!(cfg.draft, crate::config::DraftMode::WebMcp { .. })
-            && !label.starts_with("draft")
-        {
-            cfg.draft = crate::config::DraftMode::Inject;
-        }
+        cfg.draft = effective_draft(&cfg.draft, label, &run.target.hosts);
         let session =
             Arc::new(BrowserSession::start(cfg, run.clone(), label, output_dir, device, ua).await?);
         let mut tools = ToolRegistry::new();
@@ -155,5 +149,66 @@ impl ToolsetFactory for BrowserFactory {
             tools,
             session: Some(session as Arc<dyn ToolsetSession>),
         })
+    }
+}
+
+/// The draft mode a session actually gets. WebMCP draft params change the page (and register
+/// its checkout tools), so only drafter sessions (`draft-…` labels) get them, and only when a
+/// target host is one where the page's draft mode arms (`hosts`; empty = any). Everything else
+/// falls back to CSS/JS injection: recon and tasters see the real experience.
+pub(crate) fn effective_draft(mode: &DraftMode, label: &str, target_hosts: &[String]) -> DraftMode {
+    let DraftMode::WebMcp { hosts, .. } = mode else {
+        return mode.clone();
+    };
+    let armed = hosts.is_empty()
+        || target_hosts
+            .iter()
+            .any(|t| hosts.iter().any(|p| host_matches(t, p)));
+    if label.starts_with("draft") && armed {
+        mode.clone()
+    } else {
+        DraftMode::Inject
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    fn webmcp(hosts: &[&str]) -> DraftMode {
+        DraftMode::WebMcp {
+            url_params: BTreeMap::from([("draft".into(), "on".into())]),
+            hosts: hosts.iter().map(|h| h.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn webmcp_only_for_drafters_on_armed_hosts() {
+        let preview = vec!["web-abc123-team.vercel.app".to_string()];
+        let prod = vec!["www.store.com".to_string()];
+        let gated = webmcp(&["*.vercel.app", "localhost"]);
+        assert_eq!(effective_draft(&gated, "draft-H-001", &preview), gated);
+        assert_eq!(
+            effective_draft(&gated, "draft-H-001", &prod),
+            DraftMode::Inject
+        );
+        assert_eq!(
+            effective_draft(&gated, "taster-1", &preview),
+            DraftMode::Inject
+        );
+        assert_eq!(
+            effective_draft(&gated, "recon", &preview),
+            DraftMode::Inject
+        );
+        let open = webmcp(&[]);
+        assert_eq!(effective_draft(&open, "draft-H-002", &prod), open);
+        assert_eq!(
+            effective_draft(&DraftMode::Disabled, "draft-H-001", &prod),
+            DraftMode::Disabled
+        );
+        let local = vec!["localhost".to_string()];
+        assert_eq!(effective_draft(&gated, "draft-H-003", &local), gated);
     }
 }

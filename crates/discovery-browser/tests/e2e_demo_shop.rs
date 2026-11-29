@@ -460,11 +460,12 @@ async fn demo_shop_end_to_end() {
     let cfg = BrowserConfig {
         draft: DraftMode::WebMcp {
             url_params: [("draft".to_string(), "on".to_string())].into(),
+            hosts: vec![],
         },
         ..Default::default()
     };
     let webmcp = BrowserFactory::new(cfg);
-    let ts = webmcp.create(&run, "e2e · webmcp").await.unwrap();
+    let ts = webmcp.create(&run, "draft-e2e-webmcp").await.unwrap();
     let w = Agent {
         tools: ts.tools.clone(),
         ctx: ctx("drafter"),

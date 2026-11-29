@@ -31,10 +31,16 @@ pub enum DraftMode {
     #[default]
     Inject,
     /// Experimental: like `Inject`, plus page-registered WebMCP tools. Navigations to target
-    /// hosts get `url_params` appended (e.g. `draft=on`, `webmcp=true`).
+    /// hosts get `url_params` appended (e.g. `draft=on`, `webmcp=true`). Only drafter sessions
+    /// use it; every other session falls back to `Inject`.
     WebMcp {
         #[serde(default)]
         url_params: BTreeMap<String, String>,
+        /// Host patterns where the page's draft mode arms (`*.vercel.app`, `localhost`). Empty =
+        /// every target host. When no target host matches, drafting falls back to `Inject`, so a
+        /// production target never gets the params.
+        #[serde(default)]
+        hosts: Vec<String>,
     },
     /// No draft tools.
     Disabled,
@@ -87,6 +93,11 @@ pub struct BrowserConfig {
     pub snapshot_max_chars: usize,
     /// Extra raw flags for the Playwright MCP server.
     pub extra_args: Vec<String>,
+    /// Request headers added to requests to the target's hosts (`allowed_hosts`) only, e.g. a
+    /// preview deployment's protection bypass. A value that is exactly `${VAR}` is read from the
+    /// environment by the browser process, so the secret never lands in run files; an unset
+    /// variable drops the header.
+    pub request_headers: BTreeMap<String, String>,
 }
 
 impl Default for BrowserConfig {
@@ -110,6 +121,7 @@ impl Default for BrowserConfig {
             call_timeout_secs: 90,
             snapshot_max_chars: 15_000,
             extra_args: vec![],
+            request_headers: BTreeMap::new(),
         }
     }
 }
@@ -318,7 +330,7 @@ mod tests {
         .unwrap();
         assert!(cfg.allow_transactions && cfg.headless);
         assert!(
-            matches!(cfg.draft, DraftMode::WebMcp { ref url_params } if url_params["draft"] == "on")
+            matches!(cfg.draft, DraftMode::WebMcp { ref url_params, .. } if url_params["draft"] == "on")
         );
         assert!(!cfg.block_hosts.is_empty());
     }
