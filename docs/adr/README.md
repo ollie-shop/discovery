@@ -13,6 +13,6 @@
 | [0009](0009-events-and-blackboard.md) | Event stream + typed blackboard as the backbone | Accepted |
 | [0010](0010-append-only-conversations.md) | Append-only agent conversations | Accepted |
 | [0011](0011-knowledge-packs-markdown.md) | Knowledge packs as markdown with frontmatter, Agent-Skills compatible | Accepted |
-| [0012](0012-vocabulary.md) | Vocabulary: "hypothesis", "segment", "profile" | Proposed |
+| [0012](0012-vocabulary.md) | Vocabulary: "hypothesis", "segment", "profile" | Accepted |
 
 Template: Context → Decision → Consequences (→ Alternatives).

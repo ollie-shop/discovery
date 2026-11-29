@@ -22,8 +22,8 @@ Hi Bruno — this is where things stand after the session you left me with. Star
   conventions.
 - **Integrations.** Claude Code plugin (`/discovery`, `/discovery-implement`, skill, MCP),
   `discovery mcp` server for Codex/any MCP client, and a harness-agnostic `SKILL.md`.
-- **Repo state.** Nothing was pushed anywhere. Local git only: `git log` in the root (OSS) and in
-  `private/` (closed).
+- **Repo state.** Two private GitHub repos (2026-11-29): `ollie-shop/discovery` (this repo,
+  becomes public at launch) and `ollie-shop/discovery-profile-ollie` (`private/`, stays closed).
 
 ## Try it (2 minutes)
 
@@ -78,7 +78,10 @@ the platform monorepo and PostHog (read-only). Notes are in `private/research/` 
    never pay, ≤5 findings each.
 8. **Ollie draft mode already exists** (`?draft=on&webmcp=true`, `window.ollie`, WebMCP
    `push_component`…), but it only arms on localhost/`*.vercel.app` today. The Ollie profile
-   uses safe CSS/JS injection by default. WebMCP is opt-in for preview hosts.
+   turns WebMCP draft on for exactly those hosts (`-t <preview>/<storeId>/cart`). Production
+   targets get CSS/JS injection. Vercel previews sit behind Vercel SSO: set
+   `VERCEL_AUTOMATION_BYPASS_SECRET` (web project → Deployment Protection → Protection Bypass for
+   Automation) and the browser sends it as a header, to the preview host only.
 
 ## Decisions I made for you (review these)
 
@@ -92,7 +95,7 @@ the platform monorepo and PostHog (read-only). Notes are in `private/research/` 
 | Knowledge packs = markdown + frontmatter, Agent-Skills compatible | ADR 0011 | team skills drop in |
 | Append-only agent transcripts (cap images instead of trimming) | ADR 0010 | Opus 5.5 preserved thinking + caching |
 | `claude-code` provider (shells out to `claude -p`) | ADR 0005 | zero-config for Claude Code users |
-| Apache-2.0, vocabulary `hypothesis/segment/profile` (vs site's "rule/profile/signal") | ADR 0012 (proposed) | needs your call |
+| Apache-2.0, vocabulary `hypothesis/segment/profile` (vs site's "rule/profile/signal") | ADR 0012 (accepted) | decided 2026-11-29 |
 | Default model `anthropic/claude-opus-5-5` when a key exists, else `claude-code/…` | `discovery-llm` | |
 
 ## Validation done
@@ -136,24 +139,27 @@ the platform monorepo and PostHog (read-only). Notes are in `private/research/` 
 6. Open-source polish before publishing: CI workflow, release binaries/installer, crates.io
    naming (`discovery` is likely taken), a demo GIF of the TUI, a CONTRIBUTING.md.
 
-## Open questions for you
+## Decided on 2026-11-29
 
-1. **Vocabulary**: keep `hypothesis/segment` in the OSS contract, or align with the Discovery
-   AI page ("rule with a reason and a test", "shopper profile")? Rename the harness "profile"
-   concept to avoid clashing with "shopper profile"? (ADR 0012)
-2. **Store registry**: is there an authoritative storeId ↔ host ↔ VTEX account list? (The Ollie
-   profile ships a 23-store `registry.toml` built from PostHog hosts.)
-3. **Harness identity for Ollie data**: staff PostHog personal key? The lake's service account or
-   its MCP? BigQuery byte caps?
-4. **Draft mode on production**: when will the signed, store-scoped token gate land? Until then
-   drafts are injection-only on production hosts.
-5. **`customerEmail` on every PostHog event**: confirm and fix at the source. The profile
-   allowlists properties so it never enters the harness.
-6. **"Paid" definition and denominators**: `isCompleted` vs the lake's effective status;
-   GA4 users vs proxy visitors — which ruler should the Ollie profile use by default?
-7. **Experiments API**: OK to add a v1 experiments endpoint so the harness can launch tests?
-8. **Repo**: create `ollie-shop/discovery` (public) + `ollie-shop/discovery-profile-ollie`
-   (private) and push? I didn't push anything.
+- **Vocabulary**: keep the open-source contract (`hypothesis/segment/profile`). ADR 0012 accepted.
+- **Store registry**: PostHog is the source for now. `registry.toml` is a PostHog snapshot, and
+  `resolve-target` asks PostHog live (host ↔ store_id) for anything missing when
+  `POSTHOG_PERSONAL_API_KEY` is set. The platform DB stays the authority for later.
+- **Data access / harness identity**: later, through a data lake exposed by download, MCP or REST.
+- **Draft mode**: `*.vercel.app` previews arm it (`?draft=on`). The profile uses WebMCP there and
+  injection on production (see 8 above).
+- **Experiments API**: yes, but postponed.
+- **Repos**: two private repos in `ollie-shop` (see TL;DR).
+
+## Still open
+
+1. **`customerEmail` on every PostHog event** (seen again on 2026-11-29): fix at the source. The
+   profile allowlists properties so it never enters the harness.
+2. **"Paid" definition and denominators**: `isCompleted` vs the lake's effective status;
+   GA4 users vs proxy visitors. Which ruler should the Ollie profile use by default?
+3. **Draft mode on production**: when will the signed, store-scoped token gate land?
+4. **VTEX session on `*.vercel.app`**: does a real store's cart/session work on a preview host?
+   Needs the bypass secret to check.
 
 More detailed open questions are in each `private/research/*.md` and in
 `private/ollie-profile/README.md`.
