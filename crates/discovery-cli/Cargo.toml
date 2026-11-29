@@ -15,6 +15,11 @@ path = "src/main.rs"
 name = "discovery_cli"
 path = "src/lib.rs"
 
+[features]
+default = ["bundled-duckdb"]
+# See crates/discovery-data/Cargo.toml.
+bundled-duckdb = ["discovery-data/bundled-duckdb"]
+
 [dependencies]
 discovery-core.workspace = true
 discovery-llm.workspace = true

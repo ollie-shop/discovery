@@ -27,7 +27,7 @@ authors = ["Ollie Shop and contributors"]
 discovery-core = { path = "crates/discovery-core" }
 discovery-llm = { path = "crates/discovery-llm" }
 discovery-integrations = { path = "crates/discovery-integrations" }
-discovery-data = { path = "crates/discovery-data" }
+discovery-data = { path = "crates/discovery-data", default-features = false }
 discovery-browser = { path = "crates/discovery-browser" }
 discovery-profile = { path = "crates/discovery-profile" }
 discovery-agent = { path = "crates/discovery-agent" }
@@ -88,7 +88,8 @@ tokio-stream = "0.1"
 sha2 = "0.10"
 
 # data
-duckdb = { version = "1.20001", features = ["bundled", "json", "parquet"] }
+# Bundling (C++ build, json + parquet) is the `bundled-duckdb` feature of discovery-data.
+duckdb = { version = "1.20001" }
 
 # mcp
 rmcp = { version = "3.12", features = ["client", "server", "transport-child-process", "transport-io"] }

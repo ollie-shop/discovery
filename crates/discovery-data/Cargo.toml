@@ -7,6 +7,14 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = ["bundled-duckdb"]
+# Compile DuckDB (with json + parquet) into the binary: one self-contained executable, but a
+# long C++ build (~4 min on a laptop, ~40 min on a 2-core CI runner). Without it, the build
+# links DuckDB's prebuilt shared library (`DUCKDB_DOWNLOAD_LIB=1` downloads the matching one),
+# which is what CI does.
+bundled-duckdb = ["duckdb/bundled", "duckdb/json", "duckdb/parquet"]
+
 [dependencies]
 discovery-core.workspace = true
 anyhow.workspace = true

@@ -35,6 +35,10 @@ cargo run -- -t http://localhost:8765 -p files --data examples/datasets/demo-sho
 DISCOVERY_BROWSER_TESTS=1 cargo test -p discovery-browser --test e2e_demo_shop -- --ignored
 ```
 
+The default build compiles DuckDB from C++ source (a few minutes, once). For faster builds,
+link DuckDB's prebuilt library instead, as CI does:
+`DUCKDB_DOWNLOAD_LIB=1 cargo test --workspace --no-default-features`.
+
 Changed the TUI? Re-record the README GIF with `sh docs/demo/record.sh` (needs
 [vhs](https://github.com/charmbracelet/vhs) and ffmpeg). It replays a committed run, so no model
 or browser is needed.
