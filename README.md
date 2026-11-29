@@ -13,6 +13,11 @@ test, a human, or another agent.
 
 </div>
 
+![discovery's TUI replaying a real run on the demo shop: recon, a data analyst querying 8,000 sessions, a mobile Safari synthetic shopper walking the checkout, then the run summary recommending a Safari bug fix sized at 60–120–239 orders per month](docs/demo.gif)
+
+<sub>A real 37-minute run (Claude Haiku 5.5 through Claude Code, $0.70) replayed at 10×:
+`discovery replay examples/reports/demo-shop-haiku --speed 10`.</sub>
+
 ---
 
 ## Why

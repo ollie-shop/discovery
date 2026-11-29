@@ -13,7 +13,16 @@ discovery -t http://localhost:8765 -p files --data /tmp/synth \
 ```
 
 37 minutes, 48 LLM calls, ~$0.70. Screenshots and query results referenced as `evidence/…`
-are not committed.
+are not committed. `events.jsonl` is the run's full event log (the report path in it is made
+relative), so you can watch the whole run in the TUI:
+
+```bash
+discovery replay examples/reports/demo-shop-haiku --speed 10
+```
+
+This run predates two fixes in the Claude Code provider's text protocol, which show in the
+replay: tool calls with a missing closing brace ("INVALID_JSON") and echoed `### USER` turn
+headers.
 
 What to look at against the planted-issue oracle (`examples/datasets/demo-shop/README.md`):
 
