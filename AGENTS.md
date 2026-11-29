@@ -29,6 +29,20 @@ examples/                      demo shop + synthetic datasets
 docs/                          architecture, methodology, data model, profiles, ADRs
 ```
 
+## Workflow
+
+- `main` is protected: no direct pushes, no force-pushes. Work on a branch (`feat/…`, `fix/…`,
+  `docs/…`, `chore/…`) and open a pull request. The CI job `check` must pass to merge.
+- CI runs fmt, clippy, the tests and an offline demo run, linking DuckDB's prebuilt library.
+  The same locally, without the long DuckDB C++ build:
+
+  ```bash
+  export DUCKDB_DOWNLOAD_LIB=1
+  cargo fmt --all --check
+  cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+  cargo test --workspace --no-default-features
+  ```
+
 ## Rules
 
 - `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` must pass.
