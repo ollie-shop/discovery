@@ -16,6 +16,8 @@ Thanks for helping make experience discovery better for everyone.
 
 ## Ground rules
 
+- `main` is protected: open a pull request from a branch. The CI check must pass to merge.
+  Pull requests are squash-merged, so the PR title and description become the commit on `main`.
 - `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and
   `cargo test --workspace` must pass.
 - `discovery-core` is the shared contract: changing a public type is a breaking change for
