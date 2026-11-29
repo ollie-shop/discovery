@@ -162,6 +162,18 @@ pub fn parse_tool_calls(text: &str, next_id: usize) -> Vec<ContentBlock> {
 }
 
 fn push_text(blocks: &mut Vec<ContentBlock>, s: &str) {
+    // Models sometimes echo the transcript's turn headers (`### USER` / `### ASSISTANT`).
+    let cleaned: String;
+    let s = if s.lines().any(is_turn_header) {
+        cleaned = s
+            .lines()
+            .filter(|l| !is_turn_header(l))
+            .collect::<Vec<_>>()
+            .join("\n");
+        cleaned.as_str()
+    } else {
+        s
+    };
     let t = s.trim();
     if t.is_empty() || is_only_fences(t) {
         return;
@@ -171,6 +183,10 @@ fn push_text(blocks: &mut Vec<ContentBlock>, s: &str) {
     if !t.is_empty() {
         blocks.push(ContentBlock::text(t));
     }
+}
+
+fn is_turn_header(line: &str) -> bool {
+    matches!(line.trim(), "### USER" | "### ASSISTANT")
 }
 
 fn is_only_fences(s: &str) -> bool {
@@ -558,6 +574,18 @@ mod tests {
 #[cfg(test)]
 mod repair_tests {
     use super::*;
+
+    #[test]
+    fn echoed_turn_headers_are_dropped() {
+        let text = "Next I'll query.\n### USER\n\n<tool_call>{\"name\":\"q\",\"input\":{}}</tool_call>\n### USER";
+        let blocks = parse_tool_calls(text, 0);
+        assert_eq!(blocks.len(), 2, "{blocks:?}");
+        match &blocks[0] {
+            ContentBlock::Text { text, .. } => assert_eq!(text, "Next I'll query."),
+            other => panic!("unexpected {other:?}"),
+        }
+        assert!(matches!(&blocks[1], ContentBlock::ToolUse { name, .. } if name == "q"));
+    }
 
     #[test]
     fn repairs_missing_closing_brace() {
