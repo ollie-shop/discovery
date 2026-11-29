@@ -283,10 +283,8 @@ fn repair_json(raw: &str) -> String {
             '"' => in_str = true,
             '{' => stack.push('}'),
             '[' => stack.push(']'),
-            '}' | ']' => {
-                if stack.last() == Some(&c) {
-                    stack.pop();
-                }
+            '}' | ']' if stack.last() == Some(&c) => {
+                stack.pop();
             }
             _ => {}
         }
