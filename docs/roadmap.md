@@ -16,6 +16,18 @@
 | MCP server | ✅ | `discovery mcp` for Claude Code / Codex / any MCP client |
 | Claude Code plugin + skill | ✅ | `/discovery`, `/discovery-implement`, `skills/discovery` |
 
+## Known gaps in v0.1
+
+- **A/B tests**: the `experiment` capability is designed, but launching and reading tests is
+  not built (v0.3).
+- **Judge revisions**: hypotheses the judge sends back for revision are not re-proposed and
+  re-judged automatically ([#7](https://github.com/ollie-shop/discovery/issues/7)).
+- **Data adapters**: the PostHog adapter is tested against a mock server only, not a real
+  project ([#8](https://github.com/ollie-shop/discovery/issues/8)).
+- **Run time**: the `claude-code` provider starts one `claude -p` process per turn with no cache
+  reads, and the reporter phase is slow; use an API key for real runs
+  ([#9](https://github.com/ollie-shop/discovery/issues/9)).
+
 ## v0.2 — quality loop
 
 - **Evaluation harness** (the "LOOP" method): frozen fixture runs (synthetic shop + anonymized
@@ -47,14 +59,7 @@
 - Web viewer for runs (`discovery view`).
 - More open profiles: GA4, BigQuery export, Shopify Analytics, Amplitude, Mixpanel.
 
-## Ollie profile (private) track
+## Private profiles
 
-- Target resolution: store UUID ↔ host ↔ VTEX account registry (needs an authoritative
-  list); scraping fallback.
-- Data: PostHog (store-scoped, allowlisted properties), order lake (paid orders as the
-  numerator), error logs; measurement checks for known traps.
-- Knowledge: platform extension points (slots, components, flags, versions), event dictionary,
-  store context files, cross-store "what worked" library.
-- Draft: Ollie draft mode / WebMCP tools once gated tokens allow it on production hosts;
-  store-version clones as the full-fidelity preview.
-- Experiment: version / flag experiments through an admin API endpoint.
+Closed profiles, such as Ollie's own, keep their roadmaps in their own repositories. Harness
+changes they need land here like any other feature, through an issue.
