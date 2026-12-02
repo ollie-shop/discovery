@@ -2,6 +2,8 @@
 
 # discovery
 
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange)](#status-alpha)
+
 **An open-source harness for experience discovery.**
 Point it at a checkout, a storefront or any web app. It reads the data, browses like your
 real shoppers, and hands you **segment-targeted, sized, falsifiable hypotheses** — ready for a
@@ -19,6 +21,20 @@ test, a human, or another agent.
 `discovery replay examples/reports/demo-shop-haiku --speed 10`.</sub>
 
 ---
+
+## Status: alpha
+
+discovery 0.1 is an alpha. It runs end to end, but it is early:
+
+- **Things will change:** the `report.json` schema (versioned by `SCHEMA_VERSION`;
+  `discovery schema report` prints the current one), CLI flags, the profile and knowledge-pack
+  formats, and defaults such as which phases run.
+- **The analysis can be wrong.** Treat hypotheses as leads that need human review, not as
+  findings. Mark them with `discovery review` (would_test / already_known / too_small / wrong):
+  the marks are stored with the run, and they help us calibrate the harness.
+
+`discovery --version`, `discovery doctor`, the TUI header and the `report.md` footer all carry
+the label.
 
 ## Why
 
