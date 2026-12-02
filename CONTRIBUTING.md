@@ -2,30 +2,65 @@
 
 Thanks for helping make experience discovery better for everyone.
 
+Please read the [AI policy](AI_POLICY.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report
+security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## How to contribute
+
+1. **Search first**: the [issues](https://github.com/ollie-shop/discovery/issues) and
+   [discussions](https://github.com/ollie-shop/discovery/discussions).
+2. **Open an issue or a discussion:**
+   - **A bug:** open an issue with the bug form. Reproduce it yourself first.
+   - **A new profile or knowledge pack:** open an issue with the profile form.
+   - **Anything else, such as an idea, a feature or a question:** start a
+     [discussion](https://github.com/ollie-shop/discovery/discussions). Maintainers turn
+     accepted ideas into issues.
+3. **Wait for `accepted`.** A maintainer labels the issue `accepted`, or assigns it to you,
+   once the change is wanted. This saves you from writing code we can't merge.
+4. **Open a pull request that links the issue**, with `Closes #<number>` in the description.
+   Every pull request links an issue, including small fixes; for a typo, a one-line issue is
+   enough. A check labels pull requests without one `needs-issue`.
+
+Maintainers and collaborators follow the same flow, but don't need the `accepted` label.
+
+## Pull requests
+
+- Fill in every section of the template, including **AI assistance**. Write the description
+  yourself, briefly. Pull requests are squash-merged, so the title and description become the
+  commit on `main`: use a [conventional](https://www.conventionalcommits.org) title such as
+  `fix(browser): …` or `docs: …`.
+- **`Closes` or `Refs`:** use `Closes #N` when merging should close the issue. Issues labelled
+  `pre-release` go through an acceptance check after merge (someone other than the author
+  checks the issue's "Done when" list on a real run), so link those with `Refs #N` instead.
+- Keep pull requests to one issue. Commits inside the branch can be as small as you like.
+- Dependabot and release bots are exempt from the issue rule.
+
 ## Ways to contribute
 
-- **Profiles** — a platform (VTEX, Shopify, Salesforce Commerce, WooCommerce…), an analytics source
-  (GA4, Amplitude, Mixpanel…) or an industry (SaaS, travel, marketplaces). Start with
+- **Profiles:** a platform (VTEX, Shopify, Salesforce Commerce, WooCommerce…), an analytics
+  source (GA4, Amplitude, Mixpanel…) or an industry (SaaS, travel, marketplaces). Start with
   `discovery profiles new <name>` and read [docs/profiles.md](docs/profiles.md).
-- **Knowledge packs** — methodology, heuristics, scenario matrices, copy guides. Markdown with
+- **Knowledge packs:** methodology, heuristics, scenario matrices, copy guides. Markdown with
   frontmatter; see [knowledge/README.md](knowledge/README.md). Keep them actionable for an agent:
   rules, checklists, formulas with units, worked (fictional) examples.
-- **Data sources** — adapters into the [canonical data model](docs/data-model.md).
-- **Harness** — engine, tools, TUI, providers. Read [docs/architecture.md](docs/architecture.md)
+- **Data sources:** adapters into the [canonical data model](docs/data-model.md).
+- **Harness:** engine, tools, TUI, providers. Read [docs/architecture.md](docs/architecture.md)
   and the [ADRs](docs/adr) first.
+
+Issues labelled `good first issue` are for people learning the codebase; please don't solve
+them mostly with AI.
 
 ## Ground rules
 
 - `main` is protected: open a pull request from a branch. The CI check must pass to merge.
-  Pull requests are squash-merged, so the PR title and description become the commit on `main`.
 - `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and
   `cargo test --workspace` must pass.
 - `discovery-core` is the shared contract: changing a public type is a breaking change for
-  every crate and for `report.json` consumers — bump `SCHEMA_VERSION` and add an ADR.
-- Never commit secrets, real customer data, PII or proprietary merchant information — use the
+  every crate and for `report.json` consumers. Bump `SCHEMA_VERSION` and add an ADR.
+- Never commit secrets, real customer data, PII or proprietary merchant information. Use the
   synthetic generator (`discovery data synth`) and fictional examples.
-- New behavior needs a test; agent-facing changes should be checked with an offline run
-  (`-m mock/demo`) and, if possible, one real-model run.
+- New behavior needs a test. Check agent-facing changes with an offline run (`-m mock/demo`)
+  and, if possible, one real-model run. Paste real output; never describe a run you didn't do.
 
 ## Development quick start
 
@@ -44,5 +79,7 @@ link DuckDB's prebuilt library instead, as CI does:
 Changed the TUI? Re-record the README GIF with `sh docs/demo/record.sh` (needs
 [vhs](https://github.com/charmbracelet/vhs) and ffmpeg). It replays a committed run, so no model
 or browser is needed.
+
+## License
 
 By contributing you agree that your contributions are licensed under the Apache-2.0 license.

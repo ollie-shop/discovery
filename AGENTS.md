@@ -36,6 +36,8 @@ docs/                          architecture, methodology, data model, profiles, 
 - Pull requests are squash-merged: the PR title becomes the commit subject on `main` and the
   description its body, so write both for `git log` (`fix: …`, `feat(browser): …`). Commits
   inside the branch can be as small and messy as you like. Branches are deleted on merge.
+- Every pull request links an issue (`Closes #N`, or `Refs #N` for `pre-release` issues, which
+  go through an acceptance check after merge). See `CONTRIBUTING.md`.
 - CI runs fmt, clippy, the tests and an offline demo run, linking DuckDB's prebuilt library.
   The same locally, without the long DuckDB C++ build:
 
@@ -60,6 +62,19 @@ docs/                          architecture, methodology, data model, profiles, 
 - Nothing proprietary in this repo: merchant names, store ids, private data schemas and
   closed knowledge belong in private profiles.
 - Prefer small, composable modules; no `unwrap()` on I/O or user input outside tests.
+
+## Contributing as an agent
+
+The [AI policy](AI_POLICY.md) applies to you and to the person you work for. In practice:
+
+- Don't open, comment on or review issues, pull requests or discussions unless your human asked,
+  and let them review each one before it is submitted.
+- Every pull request links an issue. If there isn't one, stop and ask your human to open it in
+  their own words.
+- Fill in every section of the pull request template, including **AI assistance**. Keep the
+  description short and factual, and let your human write or edit it.
+- Never claim a test, run or reproduction you didn't execute. Include the real output.
+- Don't take issues labelled `good first issue`; they are for people learning the codebase.
 
 ## Running
 

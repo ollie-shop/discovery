@@ -1,0 +1,42 @@
+name: Profile or knowledge pack
+description: Propose a profile (platform, analytics source, industry) or a knowledge pack.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles and knowledge packs are the main way to extend discovery. Read [docs/profiles.md](https://github.com/ollie-shop/discovery/blob/main/docs/profiles.md) and [knowledge/README.md](https://github.com/ollie-shop/discovery/blob/main/knowledge/README.md) first.
+
+        A maintainer labels the issue `accepted` before work starts. Other ideas and questions go to [Discussions](https://github.com/ollie-shop/discovery/discussions).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Platform profile (VTEX, Shopify, WooCommerce…)
+        - Analytics source profile (GA4, Amplitude, Mixpanel…)
+        - Industry profile
+        - Knowledge pack
+        - Change to an existing profile or pack
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: What it adds, who it helps, and what discovery gets wrong or can't do without it.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Public docs, APIs or research it builds on. Nothing proprietary or under NDA.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I can build and maintain this, or I'm asking someone else to.
+        - label: I wrote this, or reviewed and trimmed any AI-assisted text ([AI policy](https://github.com/ollie-shop/discovery/blob/main/AI_POLICY.md)).
+          required: true
