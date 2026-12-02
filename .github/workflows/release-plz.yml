@@ -1,0 +1,82 @@
+name: release-plz
+
+# Runs on every push to main (release-plz.toml, docs/maintainers.md):
+# - release-pr keeps one pull request open that bumps the version and adds the CHANGELOG section,
+#   from the titles of the pull requests merged since the last release.
+# - release does nothing until that pull request merges. Then it publishes the crates to crates.io
+#   and pushes the `v<version>` tag, which starts release.yml (cargo-dist): the binaries, the
+#   installers and the GitHub release.
+#
+# Both act through a token from the `discovery-releaser` GitHub App: a tag or pull request made
+# with the workflow's own token doesn't start other workflows, so the tag wouldn't start
+# release.yml and the pull request wouldn't get its CI checks.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    name: release
+    if: github.repository_owner == 'ollie-shop'
+    runs-on: ubuntu-latest
+    # Only `main` can deploy to this environment. The crates.io token (`CARGO_REGISTRY_TOKEN`)
+    # is added to it at launch; until then a merged release PR can't publish anything.
+    environment: release
+    permissions:
+      contents: read
+    concurrency:
+      group: release-plz-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: "1.95.0"
+      - uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  release-pr:
+    name: release PR
+    if: github.repository_owner == 'ollie-shop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: release-plz-pr
+      cancel-in-progress: false
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: token
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: "1.95.0"
+      - uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}

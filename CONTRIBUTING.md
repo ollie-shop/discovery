@@ -28,7 +28,9 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
 - Fill in every section of the template, including **AI assistance**. Write the description
   yourself, briefly. Pull requests are squash-merged, so the title and description become the
   commit on `main`: use a [conventional](https://www.conventionalcommits.org) title such as
-  `fix(browser): …` or `docs: …`.
+  `fix(browser): …` or `docs: …`. The `PR title` check enforces it, because the changelog is
+  built from these titles: `feat`, `fix` and `perf` appear in it, and a `!` after the type
+  (`feat!: …`) marks a breaking change.
 - **`Closes` or `Refs`:** use `Closes #N` when merging should close the issue. Issues labelled
   `pre-release` go through an acceptance check after merge (someone other than the author
   checks the issue's "Done when" list on a real run), so link those with `Refs #N` instead.

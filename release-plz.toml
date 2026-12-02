@@ -1,0 +1,55 @@
+# release-plz picks the next version and writes the changelog from the titles of the pull requests
+# merged since the last release (PRs are squash-merged, so each title is a commit). See
+# docs/maintainers.md and .github/workflows/release-plz.yml.
+[workspace]
+# Publish only when the release pull request merges, not on every push to main.
+release_always = false
+# cargo-dist creates the GitHub release, with the binaries, once the tag lands.
+git_release_enable = false
+# Only the CLI gets a tag (`v<version>`, below). A tag per crate would push nine at once, and
+# GitHub starts workflows for at most three tags per push.
+git_tag_enable = false
+# One changelog, at the root, kept by the CLI (below).
+changelog_update = false
+# CI's `package (publish dry run)` job already builds every crate from its tarball. Verifying
+# again here would compile DuckDB once per crate.
+publish_no_verify = true
+# The libraries exist for the binary (ADR 0013), so their API isn't checked for breaking changes.
+# A breaking change is marked in the PR title (`feat!: …`).
+semver_check = false
+# Open a release PR only once a fix, feature, speedup, breaking change or dependency update has
+# merged. CI and docs changes alone would release a version with nothing in its changelog.
+release_commits = '^((feat|fix|perf)(\(.+\))?!?|[a-z]+(\(.+\))?!|chore\(deps\)):'
+
+# Every crate inherits `[workspace.package].version`, so they're always released together.
+[[package]]
+name = "discovery-ai"
+git_tag_enable = true
+git_tag_name = "v{{ version }}"
+changelog_update = true
+changelog_path = "./CHANGELOG.md"
+# The CLI's changelog also lists changes made in the libraries.
+changelog_include = [
+  "discovery-ai-core",
+  "discovery-ai-llm",
+  "discovery-ai-integrations",
+  "discovery-ai-data",
+  "discovery-ai-browser",
+  "discovery-ai-profile",
+  "discovery-ai-agent",
+  "discovery-ai-tui",
+]
+
+[changelog]
+# Keep commits marked breaking even if their type is skipped below.
+protect_breaking_commits = true
+commit_parsers = [
+  { message = "^feat", group = "added" },
+  { message = "^fix", group = "fixed" },
+  { message = "^perf", group = "changed" },
+  { message = "^docs", group = "documentation" },
+  { message = "^(chore|build)\\(deps\\)", group = "dependencies" },
+  # Changes a user doesn't see.
+  { message = "^(ci|test|style|refactor|build|chore)", skip = true },
+  { message = ".*", group = "other" },
+]
