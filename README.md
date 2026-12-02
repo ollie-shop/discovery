@@ -161,6 +161,12 @@ v0.1 — working MVP: data, taste, hypothesize, judge, prototype and draft phase
 launch is designed (experiment capability) but not implemented yet. See
 [docs/roadmap.md](docs/roadmap.md).
 
+## Contributing
+
+Contributions are welcome, especially profiles and knowledge packs. Every pull request starts
+from an issue: read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI policy](AI_POLICY.md) first.
+Ideas and questions go to [Discussions](https://github.com/ollie-shop/discovery/discussions).
+
 ## Credits
 
 Built by [Ollie](https://ollie.shop/discovery-ai). The methodology is derived from practitioner

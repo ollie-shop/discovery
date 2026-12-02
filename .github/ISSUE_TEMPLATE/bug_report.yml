@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in discovery doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search the [open issues](https://github.com/ollie-shop/discovery/issues) first.
+
+        **Run directories can contain store data, screenshots and analytics.** Redact anything you paste here, and never include secrets, API keys or customer data. Security problems go to [private vulnerability reporting](https://github.com/ollie-shop/discovery/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `discovery --version`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, and how you installed discovery (release binary, `cargo install`, from source…).
+      placeholder: macOS 15, from source
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Provider and model
+      placeholder: anthropic/claude-sonnet-5-5
+  - type: input
+    id: profile
+    attributes:
+      label: Profile
+      description: Built-in profile name, or "custom".
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran. Replace store URLs and paths you can't share.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the relevant part of the output, `events.jsonl` or `report.json`, redacted.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I reproduced this myself.
+          required: true
+        - label: I wrote this report, or reviewed and trimmed any AI-assisted text ([AI policy](https://github.com/ollie-shop/discovery/blob/main/AI_POLICY.md)).
+          required: true
+        - label: It contains no secrets, customer data or unredacted store data.
+          required: true

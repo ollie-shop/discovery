@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas and feature requests
+    url: https://github.com/ollie-shop/discovery/discussions/categories/ideas
+    about: Start a discussion. Maintainers turn accepted ideas into issues.
+  - name: Questions
+    url: https://github.com/ollie-shop/discovery/discussions/categories/q-a
+    about: Ask how to use discovery or why it did something.
+  - name: Security vulnerability
+    url: https://github.com/ollie-shop/discovery/security/advisories/new
+    about: Report it privately. Don't open a public issue.
