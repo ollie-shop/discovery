@@ -1,7 +1,7 @@
 //! Tiny stdio MCP server used by `discovery-integrations` tests.
 //!
 //! Tools: `echo` (text), `add` (structured), `pixel` (image), `fail` (isError), `slow`.
-//! Run: `cargo run -p discovery-integrations --example echo_mcp` (speaks JSON-RPC on stdio).
+//! Run: `cargo run -p discovery-ai-integrations --example echo_mcp` (speaks JSON-RPC on stdio).
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;

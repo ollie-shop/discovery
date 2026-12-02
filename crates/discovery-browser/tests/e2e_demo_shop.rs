@@ -2,7 +2,7 @@
 //! Playwright MCP + Chrome. Ignored by default; run with:
 //!
 //! ```bash
-//! DISCOVERY_BROWSER_TESTS=1 cargo test -p discovery-browser --test e2e_demo_shop -- --ignored --nocapture
+//! DISCOVERY_BROWSER_TESTS=1 cargo test -p discovery-ai-browser --test e2e_demo_shop -- --ignored --nocapture
 //! ```
 
 use std::path::{Path, PathBuf};

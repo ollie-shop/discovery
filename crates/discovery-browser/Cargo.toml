@@ -1,11 +1,19 @@
 [package]
-name = "discovery-browser"
+name = "discovery-ai-browser"
 description = "Experience taster: browser backends (Playwright MCP), browsing tools, transaction guard, draft injection"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_browser"
 
 [dependencies]
 discovery-core.workspace = true

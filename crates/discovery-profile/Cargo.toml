@@ -1,12 +1,20 @@
 [package]
-name = "discovery-profile"
+name = "discovery-ai-profile"
 description = "Profiles, knowledge packs, taxonomies and target resolution for the discovery harness"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
 build = "build.rs"
+
+[lib]
+name = "discovery_profile"
 
 [dependencies]
 discovery-core.workspace = true

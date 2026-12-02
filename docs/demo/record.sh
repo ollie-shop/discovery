@@ -5,7 +5,7 @@
 #   sh docs/demo/record.sh
 set -eu
 command -v vhs >/dev/null || { echo "vhs not found: brew install vhs" >&2; exit 1; }
-cargo build --release --quiet -p discovery-cli
+cargo build --release --quiet -p discovery-ai
 vhs docs/demo/demo.tape
 # The activity pane scrolls on most frames, so vhs' GIF is ~10 MB: drop to 8 fps and a
 # 48-colour palette from whole frames (fewer colours mute the accents), with frame differencing.

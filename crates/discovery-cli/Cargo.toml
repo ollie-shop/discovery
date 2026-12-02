@@ -1,11 +1,16 @@
 [package]
-name = "discovery-cli"
+name = "discovery-ai"
 description = "discovery — experience analysis harness CLI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
 
 [[bin]]
 name = "discovery"

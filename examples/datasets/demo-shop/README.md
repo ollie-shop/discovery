@@ -6,7 +6,7 @@ A deterministic, fully synthetic commerce dataset in the canonical data model
 planted issues below — and nothing it reports should contradict the numbers here.
 
 * 3,800 checkout sessions over 30 days (2026-10-01 → 2026-10-30), seed 42, currency `USD`.
-* Generated with `cargo run -p discovery-data --example synth -- examples/datasets/demo-shop 3800`
+* Generated with `cargo run -p discovery-ai-data --example synth -- examples/datasets/demo-shop 3800`
   (`discovery_data::synth::generate(SynthSpec { sessions: 3800, days: 30, seed: 42, start_date: 2026-10-01 }, dir)`).
   The default (`SynthSpec::default()`) is 20,000 sessions.
 * No real people, stores or brands: ids are sequential (`s000001`, `v000001`, `o000001`),

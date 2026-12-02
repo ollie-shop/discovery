@@ -1,11 +1,19 @@
 [package]
-name = "discovery-core"
+name = "discovery-ai-core"
 description = "Core domain types, events, tool contract and output schema for the discovery harness"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_core"
 
 [dependencies]
 anyhow.workspace = true
