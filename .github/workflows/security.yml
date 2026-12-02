@@ -1,0 +1,89 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Weekly, so a new advisory or a new zizmor audit shows up even when nothing is merged.
+  schedule:
+    - cron: "23 6 * * 1" # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+# Read-only token for every job; a job that needs more asks for it explicitly.
+permissions:
+  contents: read
+
+# Cancel superseded runs on a pull request; let runs on main and scheduled runs finish.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to full commit SHAs (Dependabot keeps them and the version comments current).
+jobs:
+  # Dependency policy in deny.toml: RustSec advisories, licences, banned and duplicate crates,
+  # allowed sources. Advisories run separately: a new advisory can fail them without any change
+  # in the pull request, so the other checks stay a stable signal.
+  cargo-deny:
+    name: cargo-deny (${{ matrix.checks }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        checks:
+          - advisories
+          - bans licenses sources
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # v2.1.5 runs cargo-deny 0.22.2.
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check ${{ matrix.checks }}
+
+  # Secrets anywhere in the history, not only in the diff. Runs the gitleaks CLI rather than
+  # gitleaks/gitleaks-action, which needs a GITLEAKS_LICENSE secret for organisation repos and is
+  # not open source. The release tarball is checked against a pinned SHA-256.
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # gitleaks_8.30.1_linux_x64.tar.gz, from the release's gitleaks_8.30.1_checksums.txt.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # every branch and tag, so the scan covers the full history
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --proto '=https' --tlsv1.2 -sSfL --retry 3 -o "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          "$RUNNER_TEMP/gitleaks/gitleaks" version
+      # --redact keeps any secret out of the log: it is public once the repository is.
+      - name: Scan the full git history
+        run: |
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --log-opts="--all" --redact --verbose --no-banner .
+
+  # Static analysis of the workflows themselves: template injection, over-broad permissions,
+  # unpinned actions, credential persistence. The action SHA pins the zizmor version (1.33.1 at
+  # v0.9.2) and installs it from hash-verified wheels.
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          # SARIF upload to code scanning needs GitHub Advanced Security on a private repository.
+          # Report findings as annotations and fail the job instead.
+          advanced-security: false
+          annotations: true
