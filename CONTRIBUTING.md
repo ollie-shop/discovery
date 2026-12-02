@@ -69,7 +69,7 @@ cargo build
 cargo run -- doctor
 python3 -m http.server 8765 -d examples/demo-shop &
 cargo run -- -t http://localhost:8765 -p files --data examples/datasets/demo-shop -m mock/demo
-DISCOVERY_BROWSER_TESTS=1 cargo test -p discovery-browser --test e2e_demo_shop -- --ignored
+DISCOVERY_BROWSER_TESTS=1 cargo test -p discovery-ai-browser --test e2e_demo_shop -- --ignored
 ```
 
 The default build compiles DuckDB from C++ source (a few minutes, once). For faster builds,

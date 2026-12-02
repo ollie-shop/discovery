@@ -2,10 +2,10 @@
 //! and to paste into docs / PRs.
 //!
 //! ```text
-//! cargo run -p discovery-tui --example tui_snapshot -- [EVENTS] [WIDTH] [HEIGHT] [KEYS]
-//! cargo run -p discovery-tui --example tui_snapshot -- 103 160 45        # mid-run, wide
-//! cargo run -p discovery-tui --example tui_snapshot -- 9999 90 30        # finished, medium
-//! cargo run -p discovery-tui --example tui_snapshot -- 9999 160 45 F     # findings list
+//! cargo run -p discovery-ai-tui --example tui_snapshot -- [EVENTS] [WIDTH] [HEIGHT] [KEYS]
+//! cargo run -p discovery-ai-tui --example tui_snapshot -- 103 160 45        # mid-run, wide
+//! cargo run -p discovery-ai-tui --example tui_snapshot -- 9999 90 30        # finished, medium
+//! cargo run -p discovery-ai-tui --example tui_snapshot -- 9999 160 45 F     # findings list
 //! ```
 //!
 //! `EVENTS` is how many fixture events to fold in. `KEYS` are key presses applied before

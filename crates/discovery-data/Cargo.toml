@@ -1,11 +1,19 @@
 [package]
-name = "discovery-data"
+name = "discovery-ai-data"
 description = "Canonical data model on DuckDB: ingestion, features, segmentation, funnels, stats, data tools"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_data"
 
 [features]
 default = ["bundled-duckdb"]

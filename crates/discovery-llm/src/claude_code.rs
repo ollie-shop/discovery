@@ -555,7 +555,7 @@ mod tests {
     }
 
     /// Real call through the installed CLI (cheap model). Run with
-    /// `DISCOVERY_LIVE_TESTS=1 cargo test -p discovery-llm -- --ignored live_claude_code`.
+    /// `DISCOVERY_LIVE_TESTS=1 cargo test -p discovery-ai-llm -- --ignored live_claude_code`.
     #[tokio::test]
     #[ignore]
     async fn live_claude_code() {

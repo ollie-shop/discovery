@@ -1,11 +1,19 @@
 [package]
-name = "discovery-llm"
+name = "discovery-ai-llm"
 description = "Provider-neutral LLM layer (Anthropic, OpenAI-compatible, Claude Code CLI, mock) for the discovery harness"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_llm"
 
 [dependencies]
 discovery-core.workspace = true

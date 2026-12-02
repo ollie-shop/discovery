@@ -1,7 +1,7 @@
 //! Generate the synthetic demo-shop dataset and print the planted-issue oracle.
 //!
 //! ```bash
-//! cargo run -p discovery-data --example synth -- examples/datasets/demo-shop 4000
+//! cargo run -p discovery-ai-data --example synth -- examples/datasets/demo-shop 4000
 //! ```
 
 use std::path::PathBuf;

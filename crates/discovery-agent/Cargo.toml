@@ -1,11 +1,19 @@
 [package]
-name = "discovery-agent"
+name = "discovery-ai-agent"
 description = "Agent runtime and segment-first playbook engine for the discovery harness"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_agent"
 
 [dependencies]
 discovery-core.workspace = true

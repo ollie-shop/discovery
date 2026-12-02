@@ -21,17 +21,20 @@ license = "Apache-2.0"
 repository = "https://github.com/ollie-shop/discovery"
 homepage = "https://ollie.shop/discovery-ai"
 authors = ["Ollie Shop and contributors"]
+readme = "README.md"
+keywords = ["ecommerce", "conversion", "llm", "agent", "analytics"]
+categories = ["command-line-utilities", "development-tools", "web-programming"]
 
 [workspace.dependencies]
-# internal
-discovery-core = { path = "crates/discovery-core" }
-discovery-llm = { path = "crates/discovery-llm" }
-discovery-integrations = { path = "crates/discovery-integrations" }
-discovery-data = { path = "crates/discovery-data", default-features = false }
-discovery-browser = { path = "crates/discovery-browser" }
-discovery-profile = { path = "crates/discovery-profile" }
-discovery-agent = { path = "crates/discovery-agent" }
-discovery-tui = { path = "crates/discovery-tui" }
+# internal: published as `discovery-ai-*`; the keys keep the short names used in code (ADR 0013)
+discovery-core = { package = "discovery-ai-core", version = "0.1.0", path = "crates/discovery-core" }
+discovery-llm = { package = "discovery-ai-llm", version = "0.1.0", path = "crates/discovery-llm" }
+discovery-integrations = { package = "discovery-ai-integrations", version = "0.1.0", path = "crates/discovery-integrations" }
+discovery-data = { package = "discovery-ai-data", version = "0.1.0", path = "crates/discovery-data", default-features = false }
+discovery-browser = { package = "discovery-ai-browser", version = "0.1.0", path = "crates/discovery-browser" }
+discovery-profile = { package = "discovery-ai-profile", version = "0.1.0", path = "crates/discovery-profile" }
+discovery-agent = { package = "discovery-ai-agent", version = "0.1.0", path = "crates/discovery-agent" }
+discovery-tui = { package = "discovery-ai-tui", version = "0.1.0", path = "crates/discovery-tui" }
 
 # async + utils
 tokio = { version = "1.54", features = ["full"] }

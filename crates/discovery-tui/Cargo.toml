@@ -1,11 +1,19 @@
 [package]
-name = "discovery-tui"
+name = "discovery-ai-tui"
 description = "Terminal UI (ratatui) for live and replayed discovery runs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+
+[lib]
+name = "discovery_tui"
 
 [dependencies]
 discovery-core.workspace = true

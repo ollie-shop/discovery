@@ -1,9 +1,9 @@
 //! Live TUI demo over a synthetic, timed event stream (no LLM, no network).
 //!
 //! ```text
-//! cargo run -p discovery-tui --example tui_demo               # live run, 10x speed
-//! cargo run -p discovery-tui --example tui_demo -- --speed 4  # slower
-//! cargo run -p discovery-tui --example tui_demo -- --replay   # replay mode (space pauses, → steps)
+//! cargo run -p discovery-ai-tui --example tui_demo               # live run, 10x speed
+//! cargo run -p discovery-ai-tui --example tui_demo -- --speed 4  # slower
+//! cargo run -p discovery-ai-tui --example tui_demo -- --replay   # replay mode (space pauses, → steps)
 //! ```
 //!
 //! The script is `discovery_tui::fixtures::sample_script()`: about four simulated minutes
@@ -33,7 +33,7 @@ async fn main() -> anyhow::Result<()> {
         .max(0.1);
     if !std::io::stdout().is_terminal() {
         eprintln!(
-            "tui_demo needs a terminal; try `cargo run -p discovery-tui --example tui_demo` in one."
+            "tui_demo needs a terminal; try `cargo run -p discovery-ai-tui --example tui_demo` in one."
         );
         return Ok(());
     }
