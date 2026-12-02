@@ -14,5 +14,6 @@
 | [0010](0010-append-only-conversations.md) | Append-only agent conversations | Accepted |
 | [0011](0011-knowledge-packs-markdown.md) | Knowledge packs as markdown with frontmatter, Agent-Skills compatible | Accepted |
 | [0012](0012-vocabulary.md) | Vocabulary: "hypothesis", "segment", "profile" | Accepted |
+| [0013](0013-crate-names.md) | Crate names: `discovery-ai` | Accepted |
 
 Template: Context → Decision → Consequences (→ Alternatives).

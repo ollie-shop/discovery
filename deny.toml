@@ -39,9 +39,8 @@ exceptions = [
 
 [bans]
 multiple-versions = "warn"
-# The internal path dependencies have no `version` yet, so "deny" would flag them. Tighten to
-# `wildcards = "deny"` + `allow-wildcard-paths = true` once crate publishing is settled (#4).
-wildcards = "allow"
+# Every dependency, including the internal ones, has a version requirement (they're published).
+wildcards = "deny"
 
 [sources]
 # Only crates.io; a git or alternative-registry dependency must be allowed here explicitly.

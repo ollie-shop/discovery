@@ -29,6 +29,12 @@ examples/                      demo shop + synthetic datasets
 docs/                          architecture, methodology, data model, profiles, ADRs
 ```
 
+Directories keep short names; the packages are published as `discovery-ai` (the CLI) and
+`discovery-ai-<name>` (ADR 0013), so select them with `-p discovery-ai-data` and so on. Library
+names are unchanged (`use discovery_core::…`). `crates/discovery-profile/{profiles,knowledge}`
+are symlinks to the top-level directories so they ship inside the published crate: edit the
+top-level ones.
+
 ## Workflow
 
 - `main` is protected: no direct pushes, no force-pushes. Work on a branch (`feat/…`, `fix/…`,
