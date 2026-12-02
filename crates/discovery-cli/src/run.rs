@@ -20,8 +20,12 @@ pub async fn cmd_run(args: RunArgs, cfg: Config) -> anyhow::Result<i32> {
     let fail_on = prepared.fail_on;
     if !interactive {
         eprintln!(
-            "discovery ▸ {} ▸ profile {} ▸ {} ▸ run {}",
-            run.target.display_name, run.profile, prepared.model_spec, run.run_id
+            "discovery {} ▸ {} ▸ profile {} ▸ {} ▸ run {}",
+            discovery_core::display_version(),
+            run.target.display_name,
+            run.profile,
+            prepared.model_spec,
+            run.run_id
         );
         for w in &prepared.warnings {
             eprintln!("warning: {w}");

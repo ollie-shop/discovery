@@ -7,7 +7,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 #[derive(Debug, Parser)]
 #[command(
     name = "discovery",
-    version,
+    version = discovery_core::display_version(),
     about = "Experience discovery harness: segment-first, sized, falsifiable hypotheses from data + browsing",
     long_about = None,
     args_conflicts_with_subcommands = true,
@@ -251,4 +251,22 @@ pub enum ReportFormat {
 pub enum SchemaKind {
     Report,
     Profile,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_flag_prints_the_stability_label() {
+        for flag in ["--version", "-V"] {
+            let err = Cli::try_parse_from(["discovery", flag]).unwrap_err();
+            assert_eq!(err.kind(), clap::error::ErrorKind::DisplayVersion);
+            assert_eq!(
+                err.to_string(),
+                format!("discovery {}\n", discovery_core::display_version())
+            );
+            assert!(err.to_string().ends_with(" (alpha)\n"));
+        }
+    }
 }

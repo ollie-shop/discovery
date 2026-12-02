@@ -3,7 +3,7 @@
 
 use chrono::Local;
 use discovery_core::event::{AgentStatus, EventEnvelope, LogLevel, RunEvent};
-use discovery_core::{Artifact, RunStatus};
+use discovery_core::{Artifact, RunStatus, with_stability};
 
 use crate::fmt::{
     clean_inline, contribution_kind_str, effort_str, fmt_cost, fmt_duration_ms, fmt_elapsed,
@@ -46,8 +46,11 @@ pub fn render_line(env: &EventEnvelope, color: bool) -> Option<String> {
     let (tone, icon, text): (Tone, &str, String) = match &env.event {
         RunEvent::RunStarted { run, target } => {
             let mut t = format!(
-                "run started · {} · profile {} · {}",
-                target.display_name, run.profile, run.model
+                "discovery {} · run started · {} · profile {} · {}",
+                with_stability(&run.harness_version),
+                target.display_name,
+                run.profile,
+                run.model
             );
             if let Some(g) = &run.goal {
                 t.push_str(&format!(" · goal: {}", truncate(g, 80)));
@@ -437,7 +440,7 @@ mod tests {
         let start = line_for(|e| matches!(e, RunEvent::RunStarted { .. }), false);
         assert!(
             start.contains(
-                "run started · www.store.com · profile commerce · anthropic/claude-opus-5-5"
+                "▶ discovery 0.1.0 (alpha) · run started · www.store.com · profile commerce · anthropic/claude-opus-5-5"
             ),
             "{start}"
         );

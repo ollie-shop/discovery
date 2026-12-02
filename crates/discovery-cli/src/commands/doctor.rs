@@ -24,7 +24,7 @@ fn line(ok: Option<bool>, label: &str, detail: impl AsRef<str>) {
 }
 
 pub async fn cmd_doctor(profile: Option<String>, cfg: &Config) -> anyhow::Result<()> {
-    println!("discovery {}\n", env!("CARGO_PKG_VERSION"));
+    println!("discovery {}\n", discovery_core::display_version());
 
     // LLM
     crate::app::register_builtin_providers();

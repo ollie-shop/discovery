@@ -124,6 +124,23 @@ fn status_badge(app: &App) -> Option<Span<'static>> {
     None
 }
 
+/// `◆ discovery alpha`: the name, plus the release-stability tag when `tag` is set. The tag
+/// uses the warning color, so it reads as a caveat rather than as part of the name.
+fn brand(tag: bool) -> Vec<Span<'static>> {
+    let mut spans = vec![
+        Span::styled("◆ ", theme::accent()),
+        Span::styled("discovery", theme::accent_bold()),
+    ];
+    match discovery_core::STABILITY {
+        stability if tag && !stability.is_empty() => {
+            spans.push(Span::raw(" "));
+            spans.push(Span::styled(stability, theme::amber()));
+        }
+        _ => {}
+    }
+    spans
+}
+
 fn render_header(app: &App, frame: &mut Frame, area: Rect) {
     let st = &app.state;
     let w = area.width as usize;
@@ -143,13 +160,15 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
     let cost = fmt_cost(st.usage.cost_usd);
     let tokens = format!("{} tok", fmt_tokens(st.usage.total_tokens()));
 
-    // Progressively drop optional pieces until it fits.
+    // Progressively drop optional pieces until it fits. The stability tag goes last, just
+    // before the target gets truncated.
     struct Cfg {
         profile: bool,
         model: bool,
         tokens: bool,
         cost: bool,
         badge: bool,
+        tag: bool,
     }
     let cfgs = [
         Cfg {
@@ -158,6 +177,7 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: true,
             cost: true,
             badge: true,
+            tag: true,
         },
         Cfg {
             profile: true,
@@ -165,6 +185,7 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: true,
             cost: true,
             badge: true,
+            tag: true,
         },
         Cfg {
             profile: false,
@@ -172,6 +193,7 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: true,
             cost: true,
             badge: true,
+            tag: true,
         },
         Cfg {
             profile: false,
@@ -179,6 +201,7 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: false,
             cost: true,
             badge: true,
+            tag: true,
         },
         Cfg {
             profile: false,
@@ -186,6 +209,7 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: false,
             cost: true,
             badge: false,
+            tag: true,
         },
         Cfg {
             profile: false,
@@ -193,14 +217,20 @@ fn render_header(app: &App, frame: &mut Frame, area: Rect) {
             tokens: false,
             cost: false,
             badge: false,
+            tag: true,
+        },
+        Cfg {
+            profile: false,
+            model: false,
+            tokens: false,
+            cost: false,
+            badge: false,
+            tag: false,
         },
     ];
     let mut best: Option<(Vec<Span>, Vec<Span>)> = None;
     for (i, c) in cfgs.iter().enumerate() {
-        let mut left = vec![
-            Span::styled("◆ ", theme::accent()),
-            Span::styled("discovery", theme::accent_bold()),
-        ];
+        let mut left = brand(c.tag);
         left.push(sep());
         let last = i == cfgs.len() - 1;
         let tshown = if last {
@@ -498,7 +528,7 @@ mod tests {
         assert_has(
             &t,
             &[
-                "◆ discovery ▸ www.store.com ▸ profile commerce ▸ anthropic/claude-opus-5-5",
+                "◆ discovery alpha ▸ www.store.com ▸ profile commerce ▸ anthropic/claude-opus-5-5",
                 "$0.",
                 " tok",
                 "RUN",
@@ -602,6 +632,42 @@ mod tests {
         let first = tiny.lines().next().unwrap();
         assert_has(first, &["discovery", "00:02:"]);
         assert!(width(first) <= 40);
+    }
+
+    #[test]
+    fn header_shows_the_stability_tag_at_80_columns() {
+        for (running, right) in [
+            (true, "00:00:49 ▸ $0.85 ▸ 124k tok"),
+            (false, "● completed ▸ 00:02:14 ▸ $3.73 ▸ 696k tok"),
+        ] {
+            for (w, h) in [(80, 24), (160, 45)] {
+                let mut app = if running { mid_run() } else { finished() };
+                let t = render_to_text(&mut app, w, h);
+                assert_eq!(t.lines().count(), h as usize);
+                let first = t.lines().next().unwrap();
+                assert!(
+                    first.starts_with("◆ discovery alpha ▸ www.store.com"),
+                    "{first}"
+                );
+                assert!(first.ends_with(right), "{first}");
+                assert!(width(first) <= w as usize, "{first}");
+            }
+        }
+        // The tag is the last piece to go, before the target gets truncated.
+        let mut app = finished();
+        let tiny = render_to_text(&mut app, 40, 12);
+        let first = tiny.lines().next().unwrap();
+        assert!(first.starts_with("◆ discovery ▸ www.store.com"), "{first}");
+        assert!(first.ends_with("00:02:14"), "{first}");
+
+        // Warning color, not the accent.
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal.draw(|f| draw(&mut app, f)).unwrap();
+        let buf = terminal.backend().buffer();
+        let x = 12; // after "◆ discovery "
+        let tag: String = (x..x + 5).map(|x| buf[(x, 0)].symbol()).collect();
+        assert_eq!(tag, "alpha");
+        assert!((x..x + 5).all(|x| buf[(x, 0)].fg == theme::AMBER));
     }
 
     #[test]

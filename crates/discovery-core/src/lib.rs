@@ -41,3 +41,38 @@ pub use usage::Usage;
 
 /// Harness version (crate version of discovery-core).
 pub const HARNESS_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Release stability, shown next to the version wherever people read it: `--version`,
+/// `doctor`, the TUI header, the headless start line and the `report.md` footer.
+/// Set it to `""` to drop the label everywhere.
+///
+/// Version *fields* stay plain semver: `report.json`'s `run.harness_version` (whose shape is
+/// versioned by [`SCHEMA_VERSION`]), the MCP server info and HTTP user agents.
+pub const STABILITY: &str = "alpha";
+
+/// `version` followed by the [`STABILITY`] label, e.g. `0.1.0 (alpha)`.
+pub fn with_stability(version: &str) -> String {
+    match STABILITY {
+        "" => version.to_string(),
+        stability => format!("{version} ({stability})"),
+    }
+}
+
+/// [`HARNESS_VERSION`] as people read it: `0.1.0 (alpha)`.
+pub fn display_version() -> &'static str {
+    static DISPLAY: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(|| with_stability(HARNESS_VERSION));
+    &DISPLAY
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn display_version_carries_the_stability_label() {
+        assert_eq!(STABILITY, "alpha");
+        assert_eq!(display_version(), format!("{HARNESS_VERSION} (alpha)"));
+        assert_eq!(with_stability("0.1.0"), "0.1.0 (alpha)");
+    }
+}
