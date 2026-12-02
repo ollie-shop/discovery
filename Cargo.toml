@@ -111,3 +111,8 @@ opt-level = 1
 lto = "thin"
 codegen-units = 4
 strip = true
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
