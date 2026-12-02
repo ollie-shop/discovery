@@ -1,0 +1,51 @@
+# cargo-deny policy: https://embarkstudios.github.io/cargo-deny/
+# Run locally with `cargo deny check`; CI runs it in .github/workflows/security.yml.
+
+[graph]
+# Check every feature, so the bundled-DuckDB release build and the prebuilt-library CI build
+# are both covered. No `targets`: the policy applies to dependencies on every platform.
+all-features = true
+
+[advisories]
+# Vulnerabilities and unsound/unmaintained crates fail the check (cargo-deny defaults).
+# Every ignore needs a reason and should be revisited when the upstream situation changes.
+ignore = [
+  # chrono is flagged unmaintained (no vulnerability, no fixed release). Six workspace crates
+  # use it directly, and duckdb (arrow), rmcp and schemars depend on it, so dropping it is a
+  # migration to jiff or time plus upstream changes, not a version bump. Revisit when the
+  # upstream crates move off chrono.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; no fixed release, used directly and by arrow/rmcp/schemars" },
+]
+
+[licenses]
+# Licences compatible with distributing discovery under Apache-2.0. Keep this list to what the
+# dependency tree actually uses: cargo-deny warns about entries no crate needs.
+allow = [
+  "Apache-2.0",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0", # Mozilla's root certificates (webpki-roots, webpki-root-certs)
+  "ISC",
+  "MIT",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.8
+exceptions = [
+  # Weak, file-level copyleft: fine to depend on unmodified, but allowed per crate rather than
+  # globally so a new MPL dependency gets a look. option-ext comes in via directories -> dirs-sys.
+  { allow = ["MPL-2.0"], crate = "option-ext" },
+]
+
+[bans]
+multiple-versions = "warn"
+# The internal path dependencies have no `version` yet, so "deny" would flag them. Tighten to
+# `wildcards = "deny"` + `allow-wildcard-paths = true` once crate publishing is settled (#4).
+wildcards = "allow"
+
+[sources]
+# Only crates.io; a git or alternative-registry dependency must be allowed here explicitly.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

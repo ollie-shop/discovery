@@ -1,0 +1,37 @@
+# Weekly version updates, grouped to keep the pull request count low. Security updates are not
+# affected by the schedule, the groups or the cooldown.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Skip releases younger than a week: most bad releases are yanked by then.
+    cooldown:
+      default-days: 7
+    groups:
+      # Minor and patch bumps in one pull request; major bumps get their own, since they
+      # usually need code changes.
+      cargo:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    # One pull request for every action bump, majors included: the actions are SHA-pinned, and
+    # Dependabot updates the SHA and the version comment together.
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
