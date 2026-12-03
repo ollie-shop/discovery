@@ -2,7 +2,7 @@
   "strictness": 2,
   "commentTypes": ["logic", "syntax"],
   "effort": "auto",
-  "autoReview": ["open"],
+  "autoReview": ["open", "push"],
   "excludeAuthors": ["dependabot[bot]", "discovery-releaser[bot]"],
   "ignorePatterns": "Cargo.lock\nCHANGELOG.md\nexamples/**\ndocs/demo.gif\ndocs/demo/**\ndocs/assets/**\n.github/workflows/release.yml",
   "fixWithAI": true,
