@@ -10,6 +10,10 @@ team, with the Maintain role on the repository. To add or remove one, change the
 
 - **Reviews:** the team is the code owner of everything (`.github/CODEOWNERS`). GitHub assigns one
   member to each pull request, balancing the load, and never the author.
+- **Approval:** `main` needs one approval from the team before merging, and new commits dismiss it.
+  Maintainers can bypass the rule on a pull request when the other maintainer isn't available
+  ("Merge without waiting for requirements to be met"); GitHub records each bypass on the pull
+  request. Release and Dependabot pull requests need the approval or the bypass too.
 - **Workflows from forks:** every workflow run on a pull request from an outside contributor waits
   until someone with write access clicks "Approve and run". Read the diff first, especially changes
   under `.github/`, `build.rs` or anything that runs at build or test time.
