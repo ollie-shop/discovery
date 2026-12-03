@@ -24,7 +24,50 @@ env:
 
 # Actions are pinned to full commit SHAs (Dependabot keeps them and the version comments current).
 jobs:
+  # Decides whether the Rust jobs below need to run. A pull request that only touches docs skips
+  # them: a job skipped by its `if` counts as passed for required checks, so docs PRs don't wait
+  # ~15 minutes for nothing. Anything not on the docs list runs everything, and so does an error
+  # here (fail safe). Pushes to main and manual runs always run everything.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      rust: ${{ steps.files.outputs.rust }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Docs-only paths: nothing here is compiled, embedded in the binary, or read by tests.
+          # (`profiles/`, `knowledge/` and `examples/` are: keep them off this list.)
+          docs='^(docs/|[^/]+\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/pull_request_template\.md$|\.github/CODEOWNERS$)'
+          if ! files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename'); then
+            echo "Couldn't list the changed files; running everything."
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other=$(printf '%s\n' "$files" | grep -Ev "$docs" || true)
+          if [ -z "$files" ] || [ -n "$other" ]; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            printf 'Files that need the Rust jobs:\n%s\n' "$other"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+            echo "Docs-only change; skipping the Rust jobs."
+          fi
+
   check:
+    needs: changes
+    # Runs unless `changes` found a docs-only PR (also when `changes` itself failed).
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -53,6 +96,8 @@ jobs:
   # The workspace still builds on its declared minimum Rust version.
   msrv:
     name: msrv (1.88)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -72,6 +117,8 @@ jobs:
   # (catches files outside a crate's directory, missing metadata, unpublishable dependencies).
   package:
     name: package (publish dry run)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
