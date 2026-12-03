@@ -6,6 +6,7 @@
   "excludeAuthors": ["dependabot[bot]", "discovery-releaser[bot]"],
   "ignorePatterns": "Cargo.lock\nCHANGELOG.md\nexamples/**\ndocs/demo.gif\ndocs/demo/**\ndocs/assets/**\n.github/workflows/release.yml",
   "fixWithAI": true,
+  "autoApprove": { "enabled": false },
   "summarySection": { "included": true, "collapsible": true, "defaultOpen": false },
   "issuesTableSection": { "included": true, "collapsible": true, "defaultOpen": true },
   "sequenceDiagramSection": { "included": false },
