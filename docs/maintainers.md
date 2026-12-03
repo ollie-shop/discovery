@@ -3,6 +3,17 @@
 How issues and pull requests move, and what to do if spam arrives. Contributors don't need this;
 they follow [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Maintainers
+
+Maintainers are the [`discovery-maintainers`](https://github.com/orgs/ollie-shop/teams/discovery-maintainers)
+team, with the Maintain role on the repository. To add or remove one, change the team.
+
+- **Reviews:** the team is the code owner of everything (`.github/CODEOWNERS`). GitHub assigns one
+  member to each pull request, balancing the load, and never the author.
+- **Workflows from forks:** every workflow run on a pull request from an outside contributor waits
+  until someone with write access clicks "Approve and run". Read the diff first, especially changes
+  under `.github/`, `build.rs` or anything that runs at build or test time.
+
 ## Labels
 
 | Label | Meaning |
