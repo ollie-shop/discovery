@@ -62,23 +62,37 @@ the workflow by hand.
 
 ### Before launch
 
-Don't merge the release PR yet: it is the `0.1.0` launch. Then:
+The first release is `0.1.0-rc.1`, the version in `[workspace.package]`, so the release PR
+proposes it. Testers install it on purpose (`cargo install discovery-ai --version 0.1.0-rc.1`, or
+the installers on its GitHub pre-release); `cargo install discovery-ai` and Homebrew skip
+pre-releases. Publishing puts the source of every crate on crates.io and docs.rs, so merge the
+release PR only once the repository is public.
 
-- [ ] Add a crates.io token, as `CARGO_REGISTRY_TOKEN`, to the `release` environment. Until
-      then, a merged release PR can't publish.
+- [ ] Create a crates.io API token: scopes `publish-new` and `publish-update`, crates
+      `discovery-ai*`, a short expiry. Add it as `CARGO_REGISTRY_TOKEN` to the `release`
+      environment. The first publish of a crate can't use trusted publishing.
+- [ ] Mark the release PR ready and merge it. crates.io creates at most five new crates in a row,
+      then one every 10 minutes, and release-plz doesn't wait: the `release` job fails after the
+      fifth crate. Re-run it every 10 minutes until it passes (four more runs; published crates
+      are skipped). The CLI is published last, and its `v0.1.0-rc.1` tag starts the binaries.
+- [ ] On each of the nine crates, Settings → Trusted Publishing: owner `ollie-shop`, repository
+      `discovery`, workflow `release-plz.yml`, environment `release`. Then allow only trusted
+      publishing.
+- [ ] Give the `release` job `id-token: write` and remove `CARGO_REGISTRY_TOKEN` from
+      `release-plz.yml`, then delete the secret and revoke the token.
 - [ ] Add the Homebrew tap (`ollie-shop/homebrew-tap`, `installers` and `publish-jobs` in
       `dist-workspace.toml`).
-- [ ] Write the README "Install" section, and tidy the `0.1.0` changelog in the release PR.
-- [ ] After the first publish, switch to crates.io trusted publishing (`id-token: write` on the
-      release job) and delete the token.
+- [ ] Write the README "Install" section.
+- [ ] Ship `0.1.0` by committing it on `main`, as below.
 
 ### Release candidates
 
 There's no automation yet (#59). To cut one by hand, commit the pre-release version on `main`
 (for example `0.2.0-rc.1` in `[workspace.package]`, with the internal dependency requirements
 updated to match); the release PR then proposes it, and later `rc.2`, `rc.3`. Exit the same
-way, by committing `0.2.0`. Don't run `release-plz set-version` on `main`: it rewrites the last
-released changelog heading.
+way, by committing `0.2.0`; its changelog section only lists the changes since the last rc, so
+merge the rc sections in the release PR before merging it. Don't run `release-plz set-version`
+on `main`: it rewrites the last released changelog heading.
 
 ## If spam arrives
 
