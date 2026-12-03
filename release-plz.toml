@@ -4,6 +4,8 @@
 [workspace]
 # Publish only when the release pull request merges, not on every push to main.
 release_always = false
+# Open the release PR as a draft: releasing takes a deliberate "Ready for review" first.
+pr_draft = true
 # cargo-dist creates the GitHub release, with the binaries, once the tag lands.
 git_release_enable = false
 # Only the CLI gets a tag (`v<version>`, below). A tag per crate would push nine at once, and

@@ -44,8 +44,8 @@ Releases are automated with [release-plz](https://release-plz.dev) and
    `release-plz-…`). It bumps the version of all nine crates together and adds a section to the
    root `CHANGELOG.md`, built from the titles of the PRs merged since the last release.
    CI-only or docs-only merges don't open one.
-2. **Review the release PR:** check the version and edit the changelog in the PR if it needs it.
-   Merging it is the release.
+2. **Review the release PR:** it opens as a draft. Check the version, edit the changelog in the
+   PR if it needs it, then mark it ready for review. Merging it is the release.
 3. **On merge,** release-plz publishes the crates to crates.io and pushes the `v<version>` tag.
 4. **The tag starts `release.yml`** (cargo-dist): binaries for macOS (arm64, x86_64), Linux
    (x86_64, arm64) and Windows (x64), the shell and PowerShell installers, checksums, and the
