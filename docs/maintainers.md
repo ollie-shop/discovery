@@ -71,26 +71,26 @@ in the app's settings if one leaks. Publishing runs in the `release` environment
 `release.yml` is generated: change `dist-workspace.toml`, then run `dist generate`. Don't edit
 the workflow by hand.
 
+### Publishing to crates.io
+
+The crates publish through crates.io [trusted publishing](https://crates.io/docs/trusted-publishing):
+each of the nine crates trusts `ollie-shop/discovery`, workflow `release-plz.yml`, environment
+`release`, and accepts nothing else ("only trusted publishing" is on). No crates.io token is
+stored anywhere.
+
+- **A new crate** can't be published this way the first time. Publish it once with a short-lived
+  token (scope `publish-new`, that crate only), then add the trusted publisher and turn on
+  "only trusted publishing" in its settings.
+- **New crates are rate-limited:** crates.io creates at most five in a row, then one every 10
+  minutes, and release-plz doesn't wait. If a release adds several, re-run the failed `release`
+  job until it passes; published crates are skipped.
+
 ### Before launch
 
-The first release is `0.1.0-rc.1`, the version in `[workspace.package]`, so the release PR
-proposes it. Testers install it on purpose (`cargo install discovery-ai --version 0.1.0-rc.1`, or
-the installers on its GitHub pre-release); `cargo install discovery-ai` and Homebrew skip
-pre-releases. Publishing puts the source of every crate on crates.io and docs.rs, so merge the
-release PR only once the repository is public.
+`0.1.0-rc.1` is out (crates.io and a GitHub pre-release). `cargo install discovery-ai` and
+Homebrew skip pre-releases, so testers install it with `--version 0.1.0-rc.1` or the installers on
+the pre-release.
 
-- [ ] Create a crates.io API token: scopes `publish-new` and `publish-update`, crates
-      `discovery-ai*`, a short expiry. Add it as `CARGO_REGISTRY_TOKEN` to the `release`
-      environment. The first publish of a crate can't use trusted publishing.
-- [ ] Mark the release PR ready and merge it. crates.io creates at most five new crates in a row,
-      then one every 10 minutes, and release-plz doesn't wait: the `release` job fails after the
-      fifth crate. Re-run it every 10 minutes until it passes (four more runs; published crates
-      are skipped). The CLI is published last, and its `v0.1.0-rc.1` tag starts the binaries.
-- [ ] On each of the nine crates, Settings → Trusted Publishing: owner `ollie-shop`, repository
-      `discovery`, workflow `release-plz.yml`, environment `release`. Then allow only trusted
-      publishing.
-- [ ] Give the `release` job `id-token: write` and remove `CARGO_REGISTRY_TOKEN` from
-      `release-plz.yml`, then delete the secret and revoke the token.
 - [ ] Add the Homebrew tap (`ollie-shop/homebrew-tap`, `installers` and `publish-jobs` in
       `dist-workspace.toml`).
 - [ ] Write the README "Install" section.

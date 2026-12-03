@@ -21,11 +21,13 @@ jobs:
     name: release
     if: github.repository_owner == 'ollie-shop'
     runs-on: ubuntu-latest
-    # Only `main` can deploy to this environment. The crates.io token (`CARGO_REGISTRY_TOKEN`)
-    # is added to it at launch; until then a merged release PR can't publish anything.
+    # Only `main` can deploy to this environment. crates.io trusted publishing: every crate trusts
+    # this workflow in this environment, and release-plz trades the job's OIDC token for a
+    # short-lived publish token. No crates.io token is stored, and the crates accept no other.
     environment: release
     permissions:
       contents: read
+      id-token: write
     concurrency:
       group: release-plz-release
       cancel-in-progress: false
@@ -49,7 +51,6 @@ jobs:
           command: release
         env:
           GITHUB_TOKEN: ${{ steps.token.outputs.token }}
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   release-pr:
     name: release PR
