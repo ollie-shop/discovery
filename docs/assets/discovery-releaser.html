@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#1A1342}svg{display:block}</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7076FF"/>
+      <stop offset="1" stop-color="#A678F7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9381FF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#9381FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#1A1342"/>
+  <circle cx="256" cy="268" r="210" fill="url(#glow)"/>
+  <!-- compass ring with tick marks -->
+  <circle cx="256" cy="268" r="168" fill="none" stroke="#B9AEFA" stroke-opacity="0.28" stroke-width="6"/>
+  <g stroke="#B9AEFA" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round">
+    <line x1="256" y1="88" x2="256" y2="112"/>
+    <line x1="256" y1="424" x2="256" y2="448"/>
+    <line x1="76" y1="268" x2="100" y2="268"/>
+    <line x1="412" y1="268" x2="436" y2="268"/>
+  </g>
+  <!-- north star: the wayfinder -->
+  <path d="M256 96 C 268 214, 296 244, 404 268 C 296 292, 268 322, 256 440 C 244 322, 216 292, 108 268 C 216 244, 244 214, 256 96 Z" fill="url(#star)"/>
+  <circle cx="256" cy="268" r="22" fill="#1A1342"/>
+  <circle cx="256" cy="268" r="10" fill="#7FD9C0"/>
+  <!-- spark: a new release -->
+  <path d="M392 102 C 396 128, 402 134, 428 138 C 402 142, 396 148, 392 174 C 388 148, 382 142, 356 138 C 382 134, 388 128, 392 102 Z" fill="#7FD9C0"/>
+</svg>
+</body></html>
