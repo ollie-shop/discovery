@@ -578,7 +578,7 @@ fn findings_list(
                 let z = s.z_score.map(|z| format!("{z:+.1}")).unwrap_or_default();
                 let z_style = match s.z_score {
                     Some(z) if z.abs() >= 1.0 && z < 0.0 => theme::red(),
-                    Some(z) if z.abs() >= 1.0 => theme::accent(),
+                    Some(z) if z.abs() >= 1.0 => theme::ok(),
                     _ => theme::dim(),
                 };
                 let tax = match &s.taxonomy {
@@ -614,7 +614,7 @@ fn findings_list(
                 let style = match c.status {
                     discovery_core::CoverageStatus::NeedsFollowUp => theme::amber(),
                     discovery_core::CoverageStatus::Skipped => theme::dim(),
-                    _ => theme::accent(),
+                    _ => theme::ok(),
                 };
                 rows.push(Line::from(vec![
                     Span::raw("   "),
@@ -697,7 +697,7 @@ fn findings_list(
 
 fn status_style(s: RunStatus) -> (Style, &'static str, &'static str) {
     match s {
-        RunStatus::Completed => (theme::accent_bold(), "✔", "completed"),
+        RunStatus::Completed => (theme::ok_bold(), "✔", "completed"),
         RunStatus::Partial => (theme::amber(), "◐", "partial"),
         RunStatus::Cancelled => (theme::amber(), "■", "cancelled"),
         RunStatus::Failed => (theme::red(), "✗", "failed"),
@@ -765,7 +765,7 @@ fn summary(app: &App, frame: &mut Frame, body: Rect) {
             v.push(Span::styled(format!(" · {} warn", r.warn), theme::amber()));
         }
         if r.fail == 0 && r.warn == 0 {
-            v.push(Span::styled(" · checks pass", theme::accent()));
+            v.push(Span::styled(" · checks pass", theme::ok()));
         }
         if st.ruler.verdicts_blocked {
             v.push(Span::styled(" · verdicts blocked", theme::red()));
@@ -965,7 +965,7 @@ fn summary(app: &App, frame: &mut Frame, body: Rect) {
         RunStatus::Running => " Run ",
     };
     let border = match st.status {
-        RunStatus::Completed => theme::accent(),
+        RunStatus::Completed => theme::ok(),
         RunStatus::Partial | RunStatus::Cancelled => theme::amber(),
         _ => theme::red(),
     };

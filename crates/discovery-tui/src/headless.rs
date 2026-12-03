@@ -32,7 +32,8 @@ fn paint(color: bool, tone: Tone, s: &str) -> String {
         Tone::Ok => "32",
         Tone::Warn => "33",
         Tone::Err => "31",
-        Tone::Accent => "1;32",
+        // Bold 256-color violet (#AF87FF), close to the TUI accent; Ok stays green.
+        Tone::Accent => "1;38;5;141",
     };
     format!("\x1b[{code}m{s}\x1b[0m")
 }
