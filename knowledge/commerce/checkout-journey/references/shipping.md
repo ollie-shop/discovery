@@ -48,7 +48,7 @@ shipping cost in the total.
 
 | State | What the shopper must see | Must not |
 | --- | --- | --- |
-| No postal code | The field, labelled, numeric keyboard, and a way to look it up | A placeholder as the only label |
+| No postal code | The field, labelled, the keyboard that fits the country's format (numeric where codes are digits only; full keyboard for letter codes such as UK or Canada), and a way to look it up | A placeholder as the only label |
 | Looking up options | The package area skeletoned | Block the page |
 | Invalid postal code | Why (format or not found) and a way to try again | A toast only |
 | No option for this postal code | Which items, why, and the exits (another postal code, pickup, remove) | A dash or an empty list |
@@ -89,14 +89,18 @@ progression from shipping.
 a wrong neighbourhood.
 
 **Always true:**
-- Number required, also when the postal code is generic; validated when the
-  shopper moves on, not only at the end.
+- The fields the country's address format requires are required, also when
+  the postal code is generic (for example, a house number where addresses
+  have one; a building name or "no number" accepted where they don't);
+  validated when the shopper moves on, not only at the end.
 
 **Decided per store:**
 - Whether to ask for an explicit address confirmation; which fields beyond the
   number are required.
 
-**Default:** Number required ("S/N" accepted), no extra confirmation checkbox.
+**Default:** The country's required address fields; where house numbers exist,
+the number is required with a "no number" option. No extra confirmation
+checkbox.
 
 **Signals:** share of generic postal codes, delivery failures for address.
 

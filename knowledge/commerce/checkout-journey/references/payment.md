@@ -5,7 +5,9 @@
 **The shopper's question:** "How do I pay, and what exactly will I pay?"
 
 **Settled when:** one method is chosen and filled, the installments (if any)
-are chosen, and the final amount is on the action that places the order.
+are chosen, and the final amount is visible next to the action that places the
+order (on the action itself by default; see rule 8 of the spine for the store's
+choice to keep it off).
 
 **Carries forward:** method, installments, final total, and for methods paid
 after the order (instant payment, bank slip, redirect) what the shopper still
@@ -22,16 +24,20 @@ has to do.
 3. **The total, as it will be charged** with this method and these
    installments: interest as its own line, a method discount as its own line.
 4. **The primary action**, with the method and, when settled, the amount
-   ("Pay R$ 189,90 with Pix"). If something blocks it, it says what.
+   ("Pay R$ 189,90 with Pix") by default. *Exception:* a store may keep the
+   amount off the button, a legitimate trade, as long as the total is visible
+   next to it. If something blocks it, it says what.
 5. **Reassurance where the doubt is**: beside the card fields, not in the
    footer.
 
 ## Rules specific to payment
 
-- **Never choose a method for the shopper.** A pre-selected method is
-  compared less and paid with more friction later; an empty choice with a
-  clear prompt costs one tap. Exception: a returning shopper's last method,
-  said as such.
+- **Don't pre-select a method for a new shopper by default.** A pre-selected
+  method is compared less and paid with more friction later; an empty choice
+  with a clear prompt costs one tap. *Exceptions:* a single available method
+  is selected and said; a returning shopper's last method comes selected,
+  said as such; a store may pre-select a recommended method on purpose,
+  accepting that fewer people compare (spine rule 7).
 - **The total changes visibly with the choice.** Interest, a method discount
   or a fee appears as a line the moment the method or the installments change.
 - **A declined payment is the most expensive error in the flow.** Keep every
@@ -52,7 +58,7 @@ has to do.
 | State | What the shopper must see | Must not |
 | --- | --- | --- |
 | Loading methods | The list area in place | An empty list |
-| No method chosen | The prompt and the action disabled with that reason | A pre-selected method the shopper did not pick |
+| No method chosen | The prompt and the action disabled with that reason | A method chosen silently, outside the exceptions above |
 | Card field invalid | The field, the reason, on blur | A generic toast only |
 | Placing the order | Progress, "don't close this page" | A second press possible |
 | Declined | The reason if known, fields kept, the next-best method | Clear the form, blame the shopper |
