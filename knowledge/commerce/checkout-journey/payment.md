@@ -36,7 +36,7 @@ has to do.
 3. **The total, as it will be charged** with this method and these
    installments: interest as its own line, a method discount as its own line.
 4. **The primary action**, with the method and, when settled, the amount
-   ("Pay R$ 189,90 with Pix") by default. *Exception:* a store may keep the
+   ("Pay $189.90 with <method>") by default. *Exception:* a store may keep the
    amount off the button, a legitimate trade, as long as the total is visible
    next to it. If something blocks it, it says what.
 5. **Reassurance where the doubt is**: beside the card fields, not in the
@@ -116,9 +116,10 @@ method.
 
 **Decided per store:**
 - Where it shows (summary, fixed bar, per item) and from which stage.
-- Format ("R$ X no Pix" or "X% off").
+- Format (the amount with the method, or the percentage off).
 
-**Default:** In the summary and the phone's fixed bar, from the cart, as "R$ X no Pix".
+**Default:** In the summary and the phone's fixed bar, from the cart, as the
+amount with the method name (in Brazil, "R$ X no Pix").
 
 **Signals:** whether the store gives a method discount, share of instant
 payment in paid orders.

@@ -25,6 +25,13 @@ states, and the improvements that hang on it. General design rules are not
 repeated here: hierarchy, states and copy live in `commerce/checkout-ux-heuristics`,
 `commerce/checkout-scenarios` and `commerce/checkout-copy`, and this skill cites them by name.
 
+**Where the rules come from.** Unless a rule cites a public source, it is
+reasoning from practice across live checkouts, written to be falsified: test
+it, and replace it when data says otherwise. Examples use generic terms;
+where a rule depends on a market (instant payment methods, document numbers,
+postal-code formats, currency), it says so, and market detail belongs in a
+`commerce/locale-<market>` pack.
+
 ## The stages
 
 | Stage | The shopper's question | Settled when | Carries forward | Reference |
@@ -95,7 +102,7 @@ see why it is needed.
 
 | Stage | Pack |
 | --- | --- |
-| Cart | `commerce/checkout-journey/cart` |
+| Cart | `commerce/checkout-journey/cart`, items in `commerce/checkout-journey/cart-items` |
 | Identification | `commerce/checkout-journey/identification` |
 | Shipping | `commerce/checkout-journey/shipping` |
 | Payment | `commerce/checkout-journey/payment` |
