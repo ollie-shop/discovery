@@ -35,7 +35,7 @@ which.workspace = true
 [target.'cfg(unix)'.dependencies]
 # Same major as rmcp's own dependency: lets us spawn MCP servers as process-group
 # leaders so `npx`-style launchers don't leave orphaned grandchildren behind.
-process-wrap = { version = "10.0.2", features = ["tokio1"] }
+process-wrap = { version = "11.0.0", features = ["tokio1"] }
 
 [dev-dependencies]
 tempfile.workspace = true
