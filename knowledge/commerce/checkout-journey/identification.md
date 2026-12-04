@@ -1,3 +1,15 @@
+---
+name: commerce/checkout-journey/identification
+description: >-
+  Identification stage of the checkout journey: one contact, validation timing, recognised shoppers, optional sign-in; states and items with defaults and signals. Read when tasting, judging or prototyping the e-mail or sign-in step.
+phases: [taste, hypothesize, judge, prototype, draft]
+roles: [taster, strategist, judge, prototyper, drafter]
+industries: [commerce]
+always: false
+audience: public
+priority: 65
+tags: [checkout, journey, identification, email, sign-in, returning]
+---
 <!-- audience: public — portable stage reference, no merchant or template specifics -->
 
 # Identification

@@ -1,3 +1,15 @@
+---
+name: commerce/checkout-journey/payment
+description: >-
+  Payment stage of the checkout journey: methods and their advantage, total as charged, declines and unknown outcomes, instant payment, primary action; states and items (method order, instant-payment total, next-best method, trust) with defaults and signals. Read when tasting, judging or prototyping payment.
+phases: [taste, hypothesize, judge, prototype, draft]
+roles: [taster, strategist, judge, prototyper, drafter]
+industries: [commerce]
+always: false
+audience: public
+priority: 65
+tags: [checkout, journey, payment, installments, instant-payment, decline]
+---
 <!-- audience: public — portable stage reference, no merchant or template specifics -->
 
 # Payment

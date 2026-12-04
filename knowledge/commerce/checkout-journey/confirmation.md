@@ -1,3 +1,15 @@
+---
+name: commerce/checkout-journey/confirmation
+description: >-
+  Confirmation stage of the checkout journey: outcome first, order number, what is still owed, per-package next step, no dead end; states and items (rich confirmation, pending instant payment) with defaults and signals. Read when tasting, judging or prototyping the order page.
+phases: [taste, hypothesize, judge, prototype, draft]
+roles: [taster, strategist, judge, prototyper, drafter]
+industries: [commerce]
+always: false
+audience: public
+priority: 65
+tags: [checkout, journey, confirmation, order-page, instant-payment, status]
+---
 <!-- audience: public — portable stage reference, no merchant or template specifics -->
 
 # Confirmation

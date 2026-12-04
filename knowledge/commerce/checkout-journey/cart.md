@@ -1,3 +1,15 @@
+---
+name: commerce/checkout-journey/cart
+description: >-
+  Cart stage of the checkout journey: what it must show, cart-specific rules, states, branches, how to measure it, and items (free-shipping progress, shipping price and date, cross-sell, unavailable items, coupon wallet, installments, empty cart) with defaults and signals. Read when tasting, judging or prototyping anything on a cart.
+phases: [taste, hypothesize, judge, prototype, draft]
+roles: [taster, strategist, judge, prototyper, drafter]
+industries: [commerce]
+always: false
+audience: public
+priority: 65
+tags: [checkout, journey, cart, coupon, free-shipping, cross-sell, unavailable]
+---
 <!-- audience: public — portable stage reference, no merchant or template specifics -->
 
 # Cart

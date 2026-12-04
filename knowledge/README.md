@@ -59,7 +59,8 @@ Everything in this directory is `audience: public`. Examples use fictional store
 | `core/synthetic-shoppers` | Robot-shopper protocol |
 | `core/evidence-standards` | Evidence kinds, confidence, windows, citations |
 | `commerce/checkout-ux-heuristics` | Checkout design principles and their cost |
-| `commerce/checkout-journey` (SKILL.md folder) | The checkout journey stage by stage: what each stage settles, cross-stage rules, states and items with defaults, signals and measures |
+| `commerce/checkout-journey` | The checkout journey: stages, what each settles and carries forward, cross-stage rules, the item shape |
+| `commerce/checkout-journey/{cart,identification,shipping,payment,confirmation}` | One pack per stage: what it must show, rules, states, items with defaults, signals and measures |
 | `commerce/checkout-scenarios` | Flow-type matrix |
 | `commerce/levers-economics` | Business levers, break-even, strategy format |
 | `commerce/checkout-copy` | Microcopy craft |

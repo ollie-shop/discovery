@@ -1,3 +1,15 @@
+---
+name: commerce/checkout-journey/shipping
+description: >-
+  Shipping stage of the checkout journey: postal code first, delivery or pickup as the shopper's choice, dates and prices, address and receiver; states and items (pickup, complete address, operational notices, cut-off time) with defaults and signals. Read when tasting, judging or prototyping shipping, pickup or address.
+phases: [taste, hypothesize, judge, prototype, draft]
+roles: [taster, strategist, judge, prototyper, drafter]
+industries: [commerce]
+always: false
+audience: public
+priority: 65
+tags: [checkout, journey, shipping, pickup, address, postal-code, delivery-date]
+---
 <!-- audience: public — portable stage reference, no merchant or template specifics -->
 
 # Shipping

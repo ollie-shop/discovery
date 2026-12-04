@@ -1,7 +1,7 @@
 ---
 name: commerce/checkout-journey
 description: >-
-  The checkout journey as knowledge an agent can build or investigate from: the stages (cart, identification, shipping, payment, confirmation), what each must settle, what carries between them, rules across stages, and per-stage references with states and items (always true, default, decided per store, signals, how to measure). Read before prototyping or judging a checkout change, before building a checkout from scratch, or to place a finding on a stage and item.
+  The checkout journey stage by stage: the stages (cart, identification, shipping, payment, confirmation), what each must settle, what carries between them, rules across stages, the shape of an item, and the index of the per-stage packs (commerce/checkout-journey/<stage>) with states and items (always true, default, decided per store, signals, how to measure). Read before tasting, prototyping or judging a checkout change, or to place a finding on a stage and item.
 phases: [taste, hypothesize, judge, prototype, draft]
 roles: [taster, strategist, judge, prototyper, drafter]
 industries: [commerce]
@@ -20,7 +20,7 @@ its decision is settled and visible; it is badly designed when the shopper has
 to settle something that belongs to another stage, or learns something late
 that an earlier stage could have told them.
 
-This file is the spine. Each stage has a reference with what it must do, its
+This file is the spine. Each stage has its own pack with what it must do, its
 states, and the improvements that hang on it. General design rules are not
 repeated here: hierarchy, states and copy live in `commerce/checkout-ux-heuristics`,
 `commerce/checkout-scenarios` and `commerce/checkout-copy`, and this skill cites them by name.
@@ -29,11 +29,11 @@ repeated here: hierarchy, states and copy live in `commerce/checkout-ux-heuristi
 
 | Stage | The shopper's question | Settled when | Carries forward | Reference |
 | --- | --- | --- | --- | --- |
-| Cart | "Is this what I want, and roughly what will it cost?" | Items, quantities and coupon are final, and the shopper has seen every cost that is already knowable | Items, coupon, postal code if given, chosen shipping if given | `references/cart.md` |
-| Identification | "Who is buying?" | One contact the store can reach (email, sometimes phone or tax id) | Contact; for a returning shopper, saved addresses and cards | `references/identification.md` |
-| Shipping | "Where and when does it arrive, and for how much?" | One delivery method per package, with price and date shown | Address, method, delivery window, shipping cost in the total | `references/shipping.md` |
-| Payment | "How do I pay, and what exactly will I pay?" | One method chosen and filled, the final amount on the action | Method, installments, final total | `references/payment.md` |
-| Confirmation | "Did it work, and what happens now?" | Order number visible, next step per package stated | — | `references/confirmation.md` |
+| Cart | "Is this what I want, and roughly what will it cost?" | Items, quantities and coupon are final, and the shopper has seen every cost that is already knowable | Items, coupon, postal code if given, chosen shipping if given | `commerce/checkout-journey/cart` |
+| Identification | "Who is buying?" | One contact the store can reach (email, sometimes phone or tax id) | Contact; for a returning shopper, saved addresses and cards | `commerce/checkout-journey/identification` |
+| Shipping | "Where and when does it arrive, and for how much?" | One delivery method per package, with price and date shown | Address, method, delivery window, shipping cost in the total | `commerce/checkout-journey/shipping` |
+| Payment | "How do I pay, and what exactly will I pay?" | One method chosen and filled, the final amount on the action | Method, installments, final total | `commerce/checkout-journey/payment` |
+| Confirmation | "Did it work, and what happens now?" | Order number visible, next step per package stated | — | `commerce/checkout-journey/confirmation` |
 
 The order is a convention, not a law. Stores merge stages (identification
 inside shipping), skip one (no shipping for digital goods) or ask for a piece
@@ -66,7 +66,7 @@ see why it is needed.
    and desktop layouts too.
 6. **Every stage has its unhappy paths designed.** Empty, loading, error,
    partial and blocked states are listed in each stage reference, not left to
-   the builder. See `commerce/checkout-scenarios`.
+   whoever builds the change. See `commerce/checkout-scenarios`.
 7. **Never make a consequential choice the shopper did not make.** Typing a
    postal code does not move the cart to pickup or pick a store; a payment
    method is not pre-selected for a new shopper. *Exceptions:* a single
@@ -93,63 +93,31 @@ see why it is needed.
 
 ## References
 
-| Stage | Reference |
+| Stage | Pack |
 | --- | --- |
-| Cart | `references/cart.md` |
-| Identification | `references/identification.md` |
-| Shipping | `references/shipping.md` |
-| Payment | `references/payment.md` |
-| Confirmation | `references/confirmation.md` |
-
-Read one with `knowledge_read {id: "commerce/checkout-journey", file: "references/cart.md"}`.
+| Cart | `commerce/checkout-journey/cart` |
+| Identification | `commerce/checkout-journey/identification` |
+| Shipping | `commerce/checkout-journey/shipping` |
+| Payment | `commerce/checkout-journey/payment` |
+| Confirmation | `commerce/checkout-journey/confirmation` |
 
 ## How an item is written
 
 Each improvement or rule that belongs to a stage is written in the same shape,
-inside that stage's reference, so a builder and a judge read it the same way:
+inside that stage's reference, so a prototyper and a judge read it the same way:
 
 - **What it is for**: the shopper problem it removes, in one sentence.
 - **Always true**: rules no store may change (how a value is calculated, which
   states exist, what it must never contradict).
 - **Decided per store**: the options that exist and which one fits, with the
   signals to look at (ticket size, catalogue, delivery mix, traffic).
-- **Default**: the option a builder uses when no signal says otherwise.
+- **Default**: the option to use when no signal says otherwise.
 - **Signals**: the data that decides between the options, and where to read it.
 - **How to measure**: the number that says whether it worked, in the
   stage's terms (progression to the next stage, order value, error rates).
 
 A private profile can extend each item with how its own template implements it, where the item lives (template, configuration, generated per store), the events that measure it and the evidence behind it.
 
-## Before building or changing anything
-
-Answer four scope questions in one line and state them: what exists, whether the change touches the surface or the rule
-underneath, who pays for a mistake (a shared template = every store), who builds it
-next. Then:
-
-- **Choose containers by cost**, cheapest first: in place, inline expansion,
-  modal, new stage (`commerce/checkout-ux-heuristics` › Hierarchy and layout). On phones a modal is often
-  right for what is inline on desktop; say it is a viewport constraint.
-- **Use the item's Default** unless a signal says otherwise, and say which
-  signal moved it.
-- **A change to a shared template checks who overrides the slot** before changing it
-  (every recommendation states its cost).
-- **The same per-store component built three times is a knowledge gap.** If
-  stores keep needing it, its rules belong in this skill as an item (always
-  true, default, signals), so every store gets it generated the same way. It
-  becomes a template gap only when the item needs something the platform data
-  or the template does not provide (a calculation, a validation, a flow
-  gate). Cost of this choice: each store carries its own generated component,
-  so maintenance is per store and comparisons across stores rest on the shared
-  rules and the decision log, not on identical code.
-
-## When creating a checkout from scratch
-
-Run the research sequence first (data, shopper persona, component and style
-inventory) and write it into the store's `checkout-context.md`; the persona
-cannot be skipped. Then build the five stages from their references in order
-and walk every state before calling it done. Do not add a stage-level feature
-without the item for it: if no item covers it, say so rather than inventing a
-pattern.
 
 ## When investigating a checkout
 
