@@ -14,7 +14,7 @@ members = [
 default-members = ["crates/discovery-cli"]
 
 [workspace.package]
-version = "0.1.0-rc.1"
+version = "0.1.0-rc.2"
 edition = "2024"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -27,14 +27,14 @@ categories = ["command-line-utilities", "development-tools", "web-programming"]
 
 [workspace.dependencies]
 # internal: published as `discovery-ai-*`; the keys keep the short names used in code (ADR 0013)
-discovery-core = { package = "discovery-ai-core", version = "0.1.0-rc.1", path = "crates/discovery-core" }
-discovery-llm = { package = "discovery-ai-llm", version = "0.1.0-rc.1", path = "crates/discovery-llm" }
-discovery-integrations = { package = "discovery-ai-integrations", version = "0.1.0-rc.1", path = "crates/discovery-integrations" }
-discovery-data = { package = "discovery-ai-data", version = "0.1.0-rc.1", path = "crates/discovery-data", default-features = false }
-discovery-browser = { package = "discovery-ai-browser", version = "0.1.0-rc.1", path = "crates/discovery-browser" }
-discovery-profile = { package = "discovery-ai-profile", version = "0.1.0-rc.1", path = "crates/discovery-profile" }
-discovery-agent = { package = "discovery-ai-agent", version = "0.1.0-rc.1", path = "crates/discovery-agent" }
-discovery-tui = { package = "discovery-ai-tui", version = "0.1.0-rc.1", path = "crates/discovery-tui" }
+discovery-core = { package = "discovery-ai-core", version = "0.1.0-rc.2", path = "crates/discovery-core" }
+discovery-llm = { package = "discovery-ai-llm", version = "0.1.0-rc.2", path = "crates/discovery-llm" }
+discovery-integrations = { package = "discovery-ai-integrations", version = "0.1.0-rc.2", path = "crates/discovery-integrations" }
+discovery-data = { package = "discovery-ai-data", version = "0.1.0-rc.2", path = "crates/discovery-data", default-features = false }
+discovery-browser = { package = "discovery-ai-browser", version = "0.1.0-rc.2", path = "crates/discovery-browser" }
+discovery-profile = { package = "discovery-ai-profile", version = "0.1.0-rc.2", path = "crates/discovery-profile" }
+discovery-agent = { package = "discovery-ai-agent", version = "0.1.0-rc.2", path = "crates/discovery-agent" }
+discovery-tui = { package = "discovery-ai-tui", version = "0.1.0-rc.2", path = "crates/discovery-tui" }
 
 # async + utils
 tokio = { version = "1.54", features = ["full"] }

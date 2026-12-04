@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-rc.2](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.1...v0.1.0-rc.2) - 2026-12-04
+
+### Fixed
+
+- move the built-in profiles and knowledge packs into the profile crate ([#85](https://github.com/ollie-shop/discovery/pull/85))
+
 ## [0.1.0-rc.1](https://github.com/ollie-shop/discovery/releases/tag/v0.1.0-rc.1) - 2026-12-03
 
 First release candidate. discovery is alpha: expect breaking changes before 0.1.0.
