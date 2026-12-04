@@ -24,7 +24,7 @@ tags: [sizing, prioritization]
 
 Body: rules, checklists, formulas with units, worked fictional examples, anti-patterns. 300-1500 words per pack. Agents load packs on demand with `knowledge_search` / `knowledge_read`; only `always: true` packs are injected.
 
-SKILL.md folders (Agent Skills layout) are also accepted by profiles; a plain markdown pack is preferred for open knowledge.
+SKILL.md folders (Agent Skills layout) are accepted in private profiles, so an existing skill can be reused unchanged. Packs in this directory are plain markdown files: `knowledge_search` indexes only a skill's `SKILL.md`, not its reference files, so most of a skill-style pack can't be found by search.
 
 ## Audience markers
 

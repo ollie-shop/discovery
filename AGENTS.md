@@ -67,6 +67,10 @@ top-level ones.
 - Never put secrets, raw customer rows or PII in prompts, fixtures, snapshots or reports.
 - Nothing proprietary in this repo: merchant names, store ids, private data schemas and
   closed knowledge belong in private profiles.
+- Knowledge packs follow [`knowledge/README.md`](knowledge/README.md): one markdown file per pack,
+  with frontmatter, that passes its audience tests. `SKILL.md` folders are for private profiles
+  (`knowledge_search` doesn't index their reference files). A company's own process, such as its
+  templates, per-store files or internal workflows, belongs in its private profile.
 - Prefer small, composable modules; no `unwrap()` on I/O or user input outside tests.
 
 ## Contributing as an agent
@@ -77,8 +81,10 @@ The [AI policy](AI_POLICY.md) applies to you and to the person you work for. In 
   and let them review each one before it is submitted.
 - Every pull request links an issue. If there isn't one, stop and ask your human to open it in
   their own words.
-- Fill in every section of the pull request template, including **AI assistance**. Keep the
-  description short and factual, and let your human write or edit it.
+- Fill in every section of the pull request template, including **AI assistance**. Start the body
+  from `.github/pull_request_template.md` and pass it with `gh pr create --body-file`: a body
+  written from scratch skips the template. Keep the description short and factual, and let your
+  human write or edit it.
 - Never claim a test, run or reproduction you didn't execute. Include the real output.
 - Don't take issues labelled `good first issue`; they are for people learning the codebase.
 

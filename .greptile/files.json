@@ -4,6 +4,7 @@
     { "path": "docs/architecture.md", "description": "How the crates fit together: agent loop, tools, blackboard, events, report" },
     { "path": "docs/data-model.md", "description": "DuckDB canonical data model, sources and segmentation", "scope": ["crates/discovery-data/**"] },
     { "path": "docs/profiles.md", "description": "Profile format, extends, sources and knowledge packs", "scope": ["profiles/**", "knowledge/**", "crates/discovery-profile/**"] },
+    { "path": "knowledge/README.md", "description": "Knowledge pack format, audience tests and contribution rules", "scope": ["knowledge/**", "profiles/**/knowledge/**"] },
     { "path": "docs/methodology.md", "description": "The discovery loop the agents and playbook encode", "scope": ["crates/discovery-agent/**", "knowledge/**"] }
   ]
 }

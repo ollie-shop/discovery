@@ -35,6 +35,12 @@
       "severity": "high"
     },
     {
+      "id": "knowledge-packs",
+      "rule": "Knowledge packs follow knowledge/README.md. Packs in knowledge/ are one markdown file each, with YAML frontmatter (name, description saying when to read it, phases, roles, audience: public) and the audience comment; SKILL.md folders belong in private profiles, because knowledge_search doesn't index their reference files. Content passes the README's audience tests: fictional examples, and no merchant, store or person, and no company's own process (its templates, per-store files or internal workflows). Rules tied to one market (payment methods, address formats, currency) say so or go in a commerce/locale-<market> pack. A claim cites a public source or is labelled as reasoning, and a rule states its exception.",
+      "scope": ["knowledge/**", "profiles/**/knowledge/**"],
+      "severity": "medium"
+    },
+    {
       "id": "transaction-guard",
       "rule": "The browser must never complete a transaction on a real store: no orders, payments, sign-ups or logins. Changes to the transaction guard (allow_transactions, forbidden_patterns, draft script checks, host gating of navigation and clicks) must keep it on by default and fail closed.",
       "scope": ["crates/discovery-browser/**", "profiles/**"],

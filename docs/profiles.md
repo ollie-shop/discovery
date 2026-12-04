@@ -334,9 +334,11 @@ tags: [checkout, forms]
   description = first heading. `README.md`-style files without frontmatter are ignored.
 - A directory containing `SKILL.md` ([Agent Skills](https://agentskills.io) format) is **one** pack; its
   other files are readable references (`knowledge_read {id, file}`). Existing Claude Code skills can be dropped
-  into `knowledge/` unchanged.
+  into a private profile's `knowledge/` unchanged. The open packs in this repository are plain files
+  ([`knowledge/README.md`](../knowledge/README.md)).
 - Agents get a compact index (`- id — description`, filtered by role/phase/industry, `always` packs excluded)
-  and two read-only tools: `knowledge_search {query, limit}` (BM25-style over name, tags, description, body)
+  and two read-only tools: `knowledge_search {query, limit}` (BM25-style over name, tags, description, body;
+  for a skill, the body is `SKILL.md`, and its reference files aren't searched)
   and `knowledge_read {id, section?, file?}` (a section is a heading).
 - `audience: private` packs must never ship in an open profile or in `knowledge/`; `validate` warns when
   a public profile carries one.
