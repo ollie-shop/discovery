@@ -1,6 +1,6 @@
 # 0013 — Crate names: `discovery-ai`
 
-**Status.** Accepted (2026-12-02).
+**Status.** Accepted (2026-12-02). The note on symlinks is superseded by ADR 0014.
 
 **Context.** The binary is `discovery`, but the `discovery` crate on crates.io is an unrelated
 DNS/VLAN service-discovery library. `cargo install` needs every crate the CLI depends on to be

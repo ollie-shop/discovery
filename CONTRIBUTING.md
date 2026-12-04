@@ -48,7 +48,7 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
   source (GA4, Amplitude, Mixpanel…) or an industry (SaaS, travel, marketplaces). Start with
   `discovery profiles new <name>` and read [docs/profiles.md](docs/profiles.md).
 - **Knowledge packs:** methodology, heuristics, scenario matrices, copy guides. Markdown with
-  frontmatter; see [knowledge/README.md](knowledge/README.md). Keep them actionable for an agent:
+  frontmatter; see [knowledge/README.md](crates/discovery-profile/knowledge/README.md). Keep them actionable for an agent:
   rules, checklists, formulas with units, worked (fictional) examples.
 - **Data sources:** adapters into the [canonical data model](docs/data-model.md).
 - **Harness:** engine, tools, TUI, providers. Read [docs/architecture.md](docs/architecture.md)

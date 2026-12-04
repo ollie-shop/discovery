@@ -410,7 +410,7 @@ impl KnowledgeBase {
         Self::default()
     }
 
-    /// Only the packs embedded in the binary (`knowledge/` of the repository).
+    /// Only the packs embedded in the binary (this crate's `knowledge/`).
     pub fn builtin() -> Self {
         let mut kb = KnowledgeBase::new();
         kb.add_tree(&Tree::builtin_knowledge(), "");

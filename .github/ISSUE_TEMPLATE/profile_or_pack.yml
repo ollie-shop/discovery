@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Profiles and knowledge packs are the main way to extend discovery. Read [docs/profiles.md](https://github.com/ollie-shop/discovery/blob/main/docs/profiles.md) and [knowledge/README.md](https://github.com/ollie-shop/discovery/blob/main/knowledge/README.md) first.
+        Profiles and knowledge packs are the main way to extend discovery. Read [docs/profiles.md](https://github.com/ollie-shop/discovery/blob/main/docs/profiles.md) and [knowledge/README.md](https://github.com/ollie-shop/discovery/blob/main/crates/discovery-profile/knowledge/README.md) first.
 
         A maintainer labels the issue `accepted` before work starts. Other ideas and questions go to [Discussions](https://github.com/ollie-shop/discovery/discussions).
   - type: dropdown

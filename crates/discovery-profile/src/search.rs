@@ -225,7 +225,7 @@ fn builtin_located(name: &str) -> Option<Located> {
     })
 }
 
-/// Names of the profiles embedded in the binary (directories of the repo's `profiles/`).
+/// Names of the profiles embedded in the binary (directories of this crate's `profiles/`).
 pub fn builtin_profiles() -> Vec<&'static str> {
     let mut v: Vec<&'static str> = PROFILES
         .dirs()

@@ -48,7 +48,7 @@ jobs:
             exit 0
           fi
           # Docs-only paths: nothing here is compiled, embedded in the binary, or read by tests.
-          # (`profiles/`, `knowledge/` and `examples/` are: keep them off this list.)
+          # (`examples/` is, and so are the profiles and packs under `crates/`: keep them off this list.)
           docs='^(docs/|[^/]+\.md$|LICENSE$|\.github/ISSUE_TEMPLATE/|\.github/pull_request_template\.md$|\.github/CODEOWNERS$)'
           if ! files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename'); then
             echo "Couldn't list the changed files; running everything."
