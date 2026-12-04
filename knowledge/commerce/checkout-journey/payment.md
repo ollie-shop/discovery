@@ -90,7 +90,9 @@ why each method is worth it.
 **Always true:**
 - The advantage shown is calculated from the platform (installments, method
   discount), never typed.
-- No method comes pre-selected for a new shopper.
+- Pre-selection only in the cases spine rule 7 allows: the single available
+  method, a returning shopper's last method (labelled), or a recommendation
+  the store makes on purpose.
 
 **Decided per store:**
 - Order of methods (instant payment first, card first).
