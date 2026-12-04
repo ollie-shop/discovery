@@ -21,7 +21,7 @@ const OPEN_PROFILES: &[&str] = &[
 ];
 
 fn repo_profiles() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("profiles")
 }
 
 fn write(dir: &Path, rel: &str, content: &str) {
@@ -52,7 +52,7 @@ fn every_open_profile_dir_is_embedded_and_listed_here() {
     let embedded: Vec<&str> = builtin_profiles();
     assert_eq!(
         embedded, OPEN_PROFILES,
-        "embedded profiles must match profiles/ (rebuild?)"
+        "embedded profiles must match crates/discovery-profile/profiles/ (rebuild?)"
     );
 }
 

@@ -15,5 +15,6 @@
 | [0011](0011-knowledge-packs-markdown.md) | Knowledge packs as markdown with frontmatter, Agent-Skills compatible | Accepted |
 | [0012](0012-vocabulary.md) | Vocabulary: "hypothesis", "segment", "profile" | Accepted |
 | [0013](0013-crate-names.md) | Crate names: `discovery-ai` | Accepted |
+| [0014](0014-builtin-content-in-profile-crate.md) | The built-in profiles and knowledge packs live in the profile crate | Accepted |
 
 Template: Context → Decision → Consequences (→ Alternatives).

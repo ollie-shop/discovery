@@ -306,7 +306,8 @@ async fn kmeans_clusters_are_deterministic() {
 #[tokio::test]
 async fn commerce_profile_rules_run_on_synth() {
     use discovery_core::defs::{DimensionDef, FunnelDef, TaxonomyDef};
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
+    let root =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../discovery-profile/profiles");
     let load = |p: &str| -> serde_json::Value {
         let text = std::fs::read_to_string(root.join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
         serde_json::to_value(toml::from_str::<toml::Value>(&text).unwrap()).unwrap()

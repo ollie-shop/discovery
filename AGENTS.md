@@ -19,11 +19,11 @@ crates/discovery-integrations  MCP client, command runner, http, templating
 crates/discovery-data          DuckDB canonical data model, sources, segmentation, stats, data tools
 crates/discovery-browser       experience taster: Playwright MCP backend, browser + draft tools
 crates/discovery-profile       profiles (TOML), knowledge packs (markdown), target resolution
+  profiles/                    open profiles (generic, commerce, files, posthog, plausible, …)
+  knowledge/                   open knowledge packs (methodology, heuristics, checkout design…)
 crates/discovery-agent         agent loop + segment-first playbook engine + prompts + report
 crates/discovery-tui           ratatui UI (live + replay)
 crates/discovery-cli           `discovery` binary, app assembly, MCP server
-profiles/                      open profiles (generic, commerce, files, posthog, plausible, …)
-knowledge/                     open knowledge packs (methodology, heuristics, checkout design…)
 integrations/                  Claude Code plugin, agent skill, Codex config
 examples/                      demo shop + synthetic datasets
 docs/                          architecture, methodology, data model, profiles, ADRs
@@ -31,9 +31,9 @@ docs/                          architecture, methodology, data model, profiles, 
 
 Directories keep short names; the packages are published as `discovery-ai` (the CLI) and
 `discovery-ai-<name>` (ADR 0013), so select them with `-p discovery-ai-data` and so on. Library
-names are unchanged (`use discovery_core::…`). `crates/discovery-profile/{profiles,knowledge}`
-are symlinks to the top-level directories so they ship inside the published crate: edit the
-top-level ones.
+names are unchanged (`use discovery_core::…`). The open profiles and knowledge packs live in
+`crates/discovery-profile/{profiles,knowledge}`, inside the crate that embeds them in the binary,
+so a change to them is a change to that crate and goes out in its next release (ADR 0014).
 
 ## Workflow
 
@@ -67,10 +67,11 @@ top-level ones.
 - Never put secrets, raw customer rows or PII in prompts, fixtures, snapshots or reports.
 - Nothing proprietary in this repo: merchant names, store ids, private data schemas and
   closed knowledge belong in private profiles.
-- Knowledge packs follow [`knowledge/README.md`](knowledge/README.md): one markdown file per pack,
-  with frontmatter, that passes its audience tests. `SKILL.md` folders are for private profiles
-  (`knowledge_search` doesn't index their reference files). A company's own process, such as its
-  templates, per-store files or internal workflows, belongs in its private profile.
+- Knowledge packs follow [`knowledge/README.md`](crates/discovery-profile/knowledge/README.md):
+  one markdown file per pack, with frontmatter, that passes its audience tests. `SKILL.md` folders
+  are for private profiles (`knowledge_search` doesn't index their reference files). A company's
+  own process, such as its templates, per-store files or internal workflows, belongs in its
+  private profile.
 - Prefer small, composable modules; no `unwrap()` on I/O or user input outside tests.
 
 ## Contributing as an agent

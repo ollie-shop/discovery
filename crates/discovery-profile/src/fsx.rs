@@ -5,22 +5,12 @@ use std::path::{Component, Path, PathBuf};
 
 use include_dir::{Dir, DirEntry};
 
-/// `profiles/` of the repository, embedded at compile time. `build.rs` picks the path: the
-/// crate's own `profiles` (a symlink in the repository, a real copy in the published crate), or
-/// the top-level directory when the checkout has no symlinks.
-#[cfg(not(builtin_from_workspace))]
+/// The open profiles (this crate's `profiles/`), embedded at compile time.
 pub(crate) static PROFILES: Dir<'static> =
     include_dir::include_dir!("$CARGO_MANIFEST_DIR/profiles");
-#[cfg(builtin_from_workspace)]
-pub(crate) static PROFILES: Dir<'static> =
-    include_dir::include_dir!("$CARGO_MANIFEST_DIR/../../profiles");
-/// `knowledge/` of the repository, embedded at compile time (same rules as [`PROFILES`]).
-#[cfg(not(builtin_from_workspace))]
+/// The open knowledge packs (this crate's `knowledge/`), embedded at compile time.
 pub(crate) static KNOWLEDGE: Dir<'static> =
     include_dir::include_dir!("$CARGO_MANIFEST_DIR/knowledge");
-#[cfg(builtin_from_workspace)]
-pub(crate) static KNOWLEDGE: Dir<'static> =
-    include_dir::include_dir!("$CARGO_MANIFEST_DIR/../../knowledge");
 
 #[derive(Clone)]
 pub(crate) enum Tree {

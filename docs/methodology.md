@@ -1,6 +1,6 @@
 # Methodology: segment-first, sized, falsifiable
 
-`discovery` is a harness for one discipline: finding out where a digital experience loses conversions, for whom, how many per month, why, and what would prove us wrong. This document explains the discipline for humans. The same rules, in a form written for LLM agents, live in [`knowledge/`](../knowledge/README.md), starting with [`core/methodology`](../knowledge/core/methodology.md). The contracts that carry it are in [architecture.md](architecture.md) and `crates/discovery-core/src/model.rs`.
+`discovery` is a harness for one discipline: finding out where a digital experience loses conversions, for whom, how many per month, why, and what would prove us wrong. This document explains the discipline for humans. The same rules, in a form written for LLM agents, live in [`knowledge/`](../crates/discovery-profile/knowledge/README.md), starting with [`core/methodology`](../crates/discovery-profile/knowledge/core/methodology.md). The contracts that carry it are in [architecture.md](architecture.md) and `crates/discovery-core/src/model.rs`.
 
 ## 1. Why this way
 
@@ -130,7 +130,7 @@ The harness is open core. The *method* is open; the *data and merchant knowledge
 | Checkout heuristics, scenario matrix, lever economics, copy craft, design rubric | Closed analyses and golden eval cases; competitor intelligence |
 | Report schema, validation design, critic checks, review marks | Implementation ladders and platform-specific draft/preview integrations |
 
-Profiles add or override packs by name, bring data sources and tools through MCP servers, and can be closed source. Knowledge packs carry an `audience` marker (`public` or `internal`) so a copy cannot silently cross the line. See [`knowledge/README.md`](../knowledge/README.md) and ADR 0002 (open core profiles).
+Profiles add or override packs by name, bring data sources and tools through MCP servers, and can be closed source. Knowledge packs carry an `audience` marker (`public` or `internal`) so a copy cannot silently cross the line. See [`knowledge/README.md`](../crates/discovery-profile/knowledge/README.md) and ADR 0002 (open core profiles).
 
 ## 8. Vocabulary
 

@@ -26,7 +26,7 @@ Apache-2.0. **Data and proprietary knowledge live in profiles**, which can be op
 
 | | Open profile | Closed (private) profile |
 |---|---|---|
-| Lives in | `profiles/` of this repo, or any public repo | a private repo / your machine |
+| Lives in | `crates/discovery-profile/profiles/` in this repo, or any public repo | a private repo / your machine |
 | Ships | taxonomies, public knowledge, host patterns | plus private knowledge (`audience: private`), an MCP server serving proprietary data, internal resolvers, benchmarks, draft/experiment bindings |
 | Loaded by | embedded in the binary (works from an installed `discovery`) | `-p ./path`, `$DISCOVERY_PROFILE_PATH` or `~/.config/discovery/profiles` |
 | Rules | nothing proprietary: no merchant names, store ids, private schemas, secrets | free; set `audience = "private"` |
@@ -89,7 +89,7 @@ profiles/acme/
 2. `./profiles/<name>`;
 3. every entry of `$DISCOVERY_PROFILE_PATH` (colon-separated): `<entry>/<name>`;
 4. `~/.config/discovery/profiles/<name>` (`$XDG_CONFIG_HOME` honoured);
-5. the profiles embedded in the binary (the repo's `profiles/` at build time).
+5. the profiles embedded in the binary (`crates/discovery-profile/profiles/` at build time).
 
 `extends` entries are resolved the same way, after the sibling directories of the extending
 profile; `extends = ["../base"]` is relative to it. Embedded profiles and knowledge are read
@@ -335,12 +335,12 @@ tags: [checkout, forms]
 - A directory containing `SKILL.md` ([Agent Skills](https://agentskills.io) format) is **one** pack; its
   other files are readable references (`knowledge_read {id, file}`). Existing Claude Code skills can be dropped
   into a private profile's `knowledge/` unchanged. The open packs in this repository are plain files
-  ([`knowledge/README.md`](../knowledge/README.md)).
+  ([`knowledge/README.md`](../crates/discovery-profile/knowledge/README.md)).
 - Agents get a compact index (`- id — description`, filtered by role/phase/industry, `always` packs excluded)
   and two read-only tools: `knowledge_search {query, limit}` (BM25-style over name, tags, description, body;
   for a skill, the body is `SKILL.md`, and its reference files aren't searched)
   and `knowledge_read {id, section?, file?}` (a section is a heading).
-- `audience: private` packs must never ship in an open profile or in `knowledge/`; `validate` warns when
+- `audience: private` packs must never ship in an open profile or in `crates/discovery-profile/knowledge/`; `validate` warns when
   a public profile carries one.
 
 ## Target resolution
@@ -491,7 +491,8 @@ only. Keep such repositories private and mark every pack `audience: private`.
 | `vtex` | commerce | account/host target resolution, public checkout notes |
 | `saas` | generic | `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
 
-Each lives in `profiles/<name>/` with its own README. A CI test parses and validates every one
+Each lives in `crates/discovery-profile/profiles/<name>/` with its own README (to add one, run
+`discovery profiles new <name>` from `crates/discovery-profile/`). A CI test parses and validates every one
 and asserts that open profiles stay `audience: public`.
 
 ## CLI, validation and schema
