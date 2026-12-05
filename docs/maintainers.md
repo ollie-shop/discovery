@@ -72,8 +72,12 @@ the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret. G
 in the app's settings if one leaks. Publishing runs in the `release` environment, which only
 `main` can deploy to.
 
-`release.yml` is generated: change `dist-workspace.toml`, then run `dist generate`. Don't edit
-the workflow by hand.
+`release.yml` is generated: change `dist-workspace.toml`, then run `dist generate`. Don't edit the
+workflow by hand: every run starts by checking that it matches what dist would generate. For the
+same reason Dependabot skips it and watches `.github/actions/dist-pins/action.yml` instead, a copy
+of the pins in `[dist.github-action-commits]` that no workflow runs. When a Dependabot PR bumps an
+action there, the `check` job fails until `dist-workspace.toml` has the same commit: copy it
+there, run `dist generate` and push both files to the PR.
 
 ### Publishing to crates.io
 

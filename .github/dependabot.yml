@@ -21,7 +21,13 @@ updates:
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
-    directory: /
+    # cargo-dist generates release.yml and fails the release if the file was edited, so
+    # Dependabot skips it and bumps .github/actions/dist-pins instead: a copy of its pins that CI
+    # keeps equal to dist-workspace.toml (docs/maintainers.md). Security updates ignore
+    # exclude-paths: if one edits release.yml, move the bump to dist-workspace.toml.
+    directories: ["/", "/.github/actions/dist-pins"]
+    exclude-paths:
+      - .github/workflows/release.yml
     schedule:
       interval: weekly
       day: monday
