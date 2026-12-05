@@ -187,6 +187,8 @@ fn expand_tilde(s: &str) -> PathBuf {
 }
 
 pub(crate) fn disk_located(path: &Path) -> Option<Located> {
+    // Absolute first: the parent of a bare `profile.toml` is empty.
+    let path = &std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let root = if path.is_file()
         && path
             .file_name()

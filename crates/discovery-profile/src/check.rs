@@ -352,7 +352,7 @@ fn check_source(s: &Value, at: &str, out: &mut Vec<Diagnostic>) {
         "posthog" | "plausible" => {}
         "command" => need(&["command", "table", "format"], out),
         "mcp" => need(&["server", "tool", "table"], out),
-        "http" => need(&["url", "rows_pointer", "table"], out),
+        "http" => need(&["url", "table"], out),
         other => out.push(Diagnostic::info(
             format!(
                 "source type `{other}` is not one of {} (needs a custom adapter)",

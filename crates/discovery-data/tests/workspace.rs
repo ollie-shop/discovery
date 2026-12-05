@@ -388,3 +388,67 @@ fn segment_tree_z_scores() {
         json!(300)
     );
 }
+
+#[test]
+fn epoch_timestamps_in_any_unit_land_on_the_same_instant() {
+    let dir = tempfile::tempdir().unwrap();
+    let csv = dir.path().join("events.csv");
+    // 2025-10-01 10:05:00 UTC in seconds, milliseconds, microseconds (GA4) and nanoseconds.
+    std::fs::write(
+        &csv,
+        "event_id,session_id,name,ts\n\
+         s,a,view,1759313100\n\
+         ms,a,view,1759313100000\n\
+         us,a,view,1759313100000000\n\
+         ns,a,view,1759313100000000000\n",
+    )
+    .unwrap();
+    let ws = DataWorkspace::in_memory().unwrap();
+    ws.ingest_file("events", &csv, FileFormat::Csv, &BTreeMap::new(), "csv")
+        .unwrap();
+    for id in ["s", "ms", "us", "ns"] {
+        assert_eq!(
+            cell(
+                &ws,
+                &format!("SELECT CAST(ts AS VARCHAR) FROM events WHERE event_id = '{id}'")
+            ),
+            json!("2025-10-01 10:05:00"),
+            "{id}"
+        );
+    }
+    // The same values as strings.
+    let rows = vec![
+        json!({"event_id": "us-str", "session_id": "a", "name": "view", "ts": "1759313100000000"}),
+        json!({"event_id": "ns-str", "session_id": "a", "name": "view", "ts": "1759313100000000000"}),
+    ];
+    ws.ingest_rows("events", &rows, "rows").unwrap();
+    for id in ["us-str", "ns-str"] {
+        assert_eq!(
+            cell(
+                &ws,
+                &format!("SELECT CAST(ts AS VARCHAR) FROM events WHERE event_id = '{id}'")
+            ),
+            json!("2025-10-01 10:05:00"),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn a_backwards_columns_mapping_explains_the_direction() {
+    let dir = tempfile::tempdir().unwrap();
+    let csv = dir.path().join("orders.csv");
+    std::fs::write(&csv, "order_id,total\nA1,10\n").unwrap();
+    let ws = DataWorkspace::in_memory().unwrap();
+    let mut cols = BTreeMap::new();
+    cols.insert("order_id".to_string(), "conversion_id".to_string());
+    let err = ws
+        .ingest_file("conversions", &csv, FileFormat::Csv, &cols, "orders")
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("`order_id` is not a column of `conversions`")
+            && err.contains("conversion_id = \"order_id\""),
+        "{err}"
+    );
+}

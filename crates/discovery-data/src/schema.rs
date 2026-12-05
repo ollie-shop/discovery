@@ -256,6 +256,31 @@ pub fn table(name: &str) -> Option<&'static TableDef> {
     TABLES.iter().find(|t| t.name == name)
 }
 
+/// Problems with a source's `columns` mapping for `def`. Keys are canonical columns and values
+/// are source columns or SQL expressions; a key that isn't a column of the table fails the source.
+/// When its value is a column of the table, the mapping was probably written backwards.
+pub fn mapping_problems(
+    def: &TableDef,
+    columns: &std::collections::BTreeMap<String, String>,
+) -> Vec<String> {
+    columns
+        .iter()
+        .filter(|(k, _)| !def.has_column(k))
+        .map(|(k, v)| {
+            let hint = if def.has_column(v.trim()) {
+                format!(" Written backwards? Use `{} = \"{k}\"`.", v.trim())
+            } else {
+                String::new()
+            };
+            format!(
+                "`columns` key `{k}` is not a column of `{}`: keys are canonical columns, values \
+                 are source columns or SQL expressions.{hint}",
+                def.name
+            )
+        })
+        .collect()
+}
+
 /// Internal bookkeeping: which source fed which table.
 pub const SOURCES_DDL: &str = "CREATE TABLE IF NOT EXISTS _sources (table_name VARCHAR, source_id VARCHAR, rows BIGINT, ingested_at TIMESTAMP)";
 

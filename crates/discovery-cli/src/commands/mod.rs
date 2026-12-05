@@ -118,7 +118,8 @@ pub fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
             println!("\n{}", toml::to_string_pretty(&p.manifest)?);
         }
         ProfilesCmd::Validate { path } => {
-            let diags = discovery_profile::validate_with(&path, &search);
+            let mut diags = discovery_profile::validate_with(&path, &search);
+            diags.extend(source_mapping_diagnostics(&path, &search));
             if diags.is_empty() {
                 println!("✓ {} is valid", path.display());
             }
@@ -176,4 +177,85 @@ pub fn cmd_knowledge(cmd: KnowledgeCmd, cfg: &Config) -> anyhow::Result<()> {
         }
     }
     Ok(())
+}
+
+/// `columns` mappings whose keys aren't columns of the source's table, which fail the source at
+/// run time. The profile crate doesn't know the canonical schema, so this check lives here.
+fn source_mapping_diagnostics(
+    path: &Path,
+    search: &ProfileSearch,
+) -> Vec<discovery_profile::Diagnostic> {
+    // Absolute, so `Profile::load` reads it as a path and never as a profile name: `validate`
+    // accepts `profile.toml` or a bare directory name, which `load` would look up by name.
+    // If loading fails, `validate_with` has already reported why.
+    let Ok(abs) = std::path::absolute(path) else {
+        return vec![];
+    };
+    let Ok(profile) = Profile::load(&abs.to_string_lossy(), search) else {
+        return vec![];
+    };
+    let mut out = vec![];
+    for s in &profile.data_sources {
+        let (Some(table), Some(cols)) = (
+            s.get("table").and_then(serde_json::Value::as_str),
+            s.get("columns").and_then(serde_json::Value::as_object),
+        ) else {
+            continue;
+        };
+        let Some(def) = discovery_data::schema::table(table) else {
+            continue;
+        };
+        let cols: std::collections::BTreeMap<String, String> = cols
+            .iter()
+            .filter_map(|(k, v)| v.as_str().map(|v| (k.clone(), v.to_string())))
+            .collect();
+        let id = s
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("?");
+        for problem in discovery_data::schema::mapping_problems(def, &cols) {
+            out.push(discovery_profile::Diagnostic::error(
+                format!("data source `{id}`: {problem}"),
+                Some(path.display().to_string()),
+            ));
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_flags_a_backwards_columns_mapping() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("acme");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("profile.toml"),
+            r#"[profile]
+name = "acme"
+extends = ["commerce"]
+
+[[data.sources]]
+type = "files"
+id = "orders"
+table = "conversions"
+path = "orders.csv"
+format = "csv"
+columns = { order_id = "conversion_id", value = "total / 100.0" }
+"#,
+        )
+        .unwrap();
+        let search = ProfileSearch::builtin_only();
+        let diags = source_mapping_diagnostics(&dir, &search);
+        assert_eq!(diags.len(), 1, "{diags:?}");
+        let msg = diags[0].to_string();
+        assert!(
+            msg.contains("`order_id` is not a column of `conversions`"),
+            "{msg}"
+        );
+        assert!(msg.contains("conversion_id = \"order_id\""), "{msg}");
+    }
 }

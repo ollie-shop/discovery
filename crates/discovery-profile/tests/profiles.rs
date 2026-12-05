@@ -1191,3 +1191,25 @@ fn public_profile_extending_a_private_one_warns() {
     );
     assert!(p.warnings.is_empty());
 }
+
+#[test]
+fn http_sources_validate_without_rows_pointer() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "api/profile.toml",
+        r#"[profile]
+name = "api"
+description = "http source without rows_pointer"
+extends = ["generic"]
+
+[[data.sources]]
+type = "http"
+id = "kpis"
+url = "https://api.example.com/kpis"
+table = "metrics"
+"#,
+    );
+    let d = validate_with(tmp.path().join("api"), &search_in(tmp.path()));
+    assert!(d.iter().all(|d| !d.is_error()), "{d:?}");
+}
