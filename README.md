@@ -85,11 +85,14 @@ discovery doctor
 
 # offline demo: synthetic data + the bundled demo shop + a deterministic demo model
 python3 -m http.server 8080 -d examples/demo-shop &
-discovery -t http://localhost:8080 -p files --data examples/datasets/demo-shop -m mock/demo
+discovery -t http://localhost:8080 -p commerce --data examples/datasets/demo-shop -m mock/demo
 
 # real run with your own key
 export ANTHROPIC_API_KEY=...                  # or OPENAI_API_KEY, OPENROUTER_API_KEY, …
 discovery -t https://www.example-store.com -p commerce -g "why do mobile users drop at payment?"
+
+# add your analytics: POSTHOG_PROJECT_ID + POSTHOG_PERSONAL_API_KEY, or PLAUSIBLE_API_KEY
+discovery -t https://www.example-store.com -p vtex --source posthog
 ```
 
 No API key but you use Claude Code? `-m claude-code/claude-opus-5-5` runs the agents through
@@ -111,9 +114,9 @@ your local `claude` login (or `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token
 
 - **Your model.** `anthropic/…`, `openai/…`, `openrouter/…`, `deepseek/…`, `ollama/…`,
   `gemini/…`, `claude-code/…`, `mock/demo`.
-- **Your data.** PostHog, Plausible, files (CSV/JSON/Parquet), any warehouse via a command,
-  or any system via an MCP server — mapped into one [canonical data model](docs/data-model.md).
-  PII is scrubbed at ingestion.
+- **Your data.** PostHog and Plausible (`--source`), files (CSV/JSON/Parquet, `--data DIR`),
+  any warehouse via a command, or any system via an MCP server — mapped into one
+  [canonical data model](docs/data-model.md). PII is scrubbed at ingestion.
 - **Your experience.** A Playwright-driven browser per synthetic shopper, mobile or desktop,
   with a transaction guard: it never places orders or types payment data.
 - **Your knowledge.** Markdown knowledge packs (Agent-Skills compatible) for methodology,
@@ -130,17 +133,16 @@ A profile is a directory that plugs a platform or a company into the harness —
 name = "my-store"
 extends = ["commerce"]
 
-[[data.sources]]
+[[data.sources]]                # credentials from POSTHOG_* env vars, events from the target's hosts
 type = "posthog"
-project_id = "${POSTHOG_PROJECT_ID}"
-api_key = "${POSTHOG_PERSONAL_API_KEY}"
-filter = "properties.$host = '{{ target.hosts[0] }}'"
+id = "posthog"
 
 [mcp.servers.catalog]           # anything proprietary, in any language
 command = "./bin/catalog-mcp"
 ```
 
-Bundled: `generic`, `commerce`, `files`, `posthog`, `plausible`, `shopify`, `vtex`, `saas`.
+Bundled: `generic`, `commerce`, `saas`, `shopify`, `vtex`. A profile describes the experience;
+data comes from `--source`, `--data DIR` or the profile's own `[[data.sources]]`.
 Write your own in minutes: `discovery profiles new my-store`. See [docs/profiles.md](docs/profiles.md).
 
 **Open core.** The harness, data model, methodology and knowledge are open (Apache-2.0).

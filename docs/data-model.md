@@ -222,8 +222,8 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 | type | required keys | optional keys |
 |---|---|---|
 | `files` | `dir` *or* `path`/`paths` (globs) | `table` (else file stem), `format` (else extension), `columns` |
-| `posthog` | `project_id`, `api_key` | `host` (`https://us.posthog.com`), `filter` (HogQL predicate), `tables` (`["events","sessions"]`), `event_allowlist`, `property_allowlist`, `max_rows` (100000), `page_size` (10000), `step_property`, `conversion_events` (`["purchase"]`), `revenue_property`, `timeout_secs` |
-| `plausible` | `site_id`, `api_key` | `host`, `metrics`, `dimensions`, `timeseries` (true), `interval` (`time:day`), `filters`, `breakdown_limit`, `timeout_secs` |
+| `posthog` | none | `project_id` (`${POSTHOG_PROJECT_ID}`), `api_key` (`${POSTHOG_PERSONAL_API_KEY}`), `host` (`${POSTHOG_HOST:-https://us.posthog.com}`), `filter` (HogQL predicate; default: the target's hosts, `""` for the whole project), `tables` (`["events","sessions"]`), `event_allowlist`, `property_allowlist` (default: device, page, traffic source and checkout properties, see [profiles.md](profiles.md#data-sources)), `max_rows` (100000), `page_size` (10000), `step_property`, `conversion_events` (`["purchase"]`), `revenue_property`, `timeout_secs` |
+| `plausible` | none | `site_id` (the target's first host), `api_key` (`${PLAUSIBLE_API_KEY}`), `host` (`https://plausible.io`), `metrics`, `dimensions`, `timeseries` (true), `interval` (`time:day`), `filters`, `breakdown_limit`, `timeout_secs` |
 | `command` | `command`, `table` | `args`, `env`, `cwd`, `format` (csv), `output_path` (else stdout), `columns`, `timeout_secs` (300) |
 | `mcp` | `server`, `tool`, `table` | `args`, `rows_pointer`, `format`, `columns` |
 | `http` | `url`, `table` | `method` (GET), `headers`, `body`, `rows_pointer`, `columns`, `timeout_secs` |
@@ -231,12 +231,11 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 ```json
 [
   {"type": "files", "dir": "examples/datasets/demo-shop"},
-  {"type": "posthog", "host": "https://us.posthog.com", "project_id": "${POSTHOG_PROJECT_ID}",
-   "api_key": "${POSTHOG_API_KEY}", "filter": "properties.$host = '{{ target.hosts[0] }}'",
+  {"type": "posthog",
    "event_allowlist": ["checkout_step_viewed", "purchase", "coupon_error"],
    "property_allowlist": ["cart_total", "items_count", "payment_method", "shipping_type"],
    "step_property": "checkout_step", "revenue_property": "value"},
-  {"type": "plausible", "site_id": "{{ target.hosts[0] }}", "api_key": "${PLAUSIBLE_API_KEY}"},
+  {"type": "plausible"},
   {"type": "command", "id": "orders", "command": "bq",
    "args": ["query", "--format=csv", "--nouse_legacy_sql", "SELECT … WHERE day >= '{{ range.start }}'"],
    "table": "conversions", "columns": {"conversion_id": "order_id", "ts": "created_at"}},

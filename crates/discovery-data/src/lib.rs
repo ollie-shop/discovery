@@ -30,6 +30,8 @@ mod workspace;
 pub use funnel::{
     FunnelBreakdown, FunnelGroup, FunnelResult, FunnelStepResult, run_funnel, run_funnel_by,
 };
-pub use sources::{DateRange, McpCaller, SourceContext, SourceOutcome, ingest_all};
+pub use sources::{
+    BUILTIN_CONNECTORS, DateRange, McpCaller, SourceContext, SourceOutcome, ingest_all,
+};
 pub use tools::{DataToolsConfig, data_tools};
 pub use workspace::{DataWorkspace, FeatureSpec, FileFormat, IngestReport, QueryResult};

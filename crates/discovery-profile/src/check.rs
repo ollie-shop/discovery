@@ -347,8 +347,9 @@ fn check_source(s: &Value, at: &str, out: &mut Vec<Diagnostic>) {
                 ));
             }
         }
-        "posthog" => need(&["project_id", "api_key"], out),
-        "plausible" => need(&["site_id", "api_key"], out),
+        // Built-in connectors: every key has a default (credentials from the environment,
+        // the site from the target).
+        "posthog" | "plausible" => {}
         "command" => need(&["command", "table", "format"], out),
         "mcp" => need(&["server", "tool", "table"], out),
         "http" => need(&["url", "rows_pointer", "table"], out),

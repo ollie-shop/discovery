@@ -12,6 +12,9 @@ discovery -t http://localhost:8765 -p files --data /tmp/synth \
   -g "Find where mobile shoppers lose orders in checkout"
 ```
 
+The `files` profile has since been removed (#92): it was `commerce` plus a description, so
+`-p commerce` reproduces this run.
+
 37 minutes, 48 LLM calls, ~$0.70. Screenshots and query results referenced as `evidence/…`
 are not committed. `events.jsonl` is the run's full event log (the report path in it is made
 relative), so you can watch the whole run in the TUI:

@@ -134,6 +134,10 @@ impl SourceContext<'_> {
     }
 }
 
+/// Connectors that work with no settings beyond `type`: credentials come from the environment
+/// and the site from the target. `--source <name>` adds one to any profile.
+pub const BUILTIN_CONNECTORS: &[&str] = &["posthog", "plausible"];
+
 /// What happened to one source.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SourceOutcome {

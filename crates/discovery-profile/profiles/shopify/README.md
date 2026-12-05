@@ -14,5 +14,5 @@ discovery -t https://www.mystore.com -p shopify
 discovery -t acme -p shopify --data ./export
 ```
 
-Add data with `--data DIR` (see the `files` profile) or extend this profile with your analytics
-source.
+Add data with `--data DIR`, `--source posthog` or `--source plausible`, or extend this profile
+with your own `[[data.sources]]`.

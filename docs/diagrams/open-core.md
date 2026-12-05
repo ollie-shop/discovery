@@ -7,7 +7,7 @@ graph LR
     M[Methodology + knowledge packs]
     DM[Canonical data model + adapters]
     SDK[Profile SDK: TOML, MCP, command, http]
-    OP[Open profiles: generic, commerce, posthog, plausible, files, shopify, vtex, saas]
+    OP[Open profiles: generic, commerce, saas, shopify, vtex]
   end
   subgraph Private profiles
     OL[ollie profile]

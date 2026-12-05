@@ -35,6 +35,10 @@ pub struct RunRequest {
     /// Directory with exported data files (events/sessions/orders CSV/Parquet/JSON).
     #[serde(default)]
     pub data_dir: Option<String>,
+    /// Data connectors to add with their defaults: `posthog`, `plausible`. Credentials come from
+    /// the server's environment.
+    #[serde(default)]
+    pub sources: Vec<String>,
     /// Data window, e.g. `30d`, `2026-10-01..2026-10-31`.
     #[serde(default)]
     pub range: Option<String>,
