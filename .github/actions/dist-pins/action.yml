@@ -1,0 +1,19 @@
+# Not run by any workflow. This is the copy of the action pins in dist-workspace.toml
+# ([dist.github-action-commits]) that Dependabot can read: it skips the generated release.yml.
+# When Dependabot bumps an action here, CI fails until dist-workspace.toml has the same commit;
+# copy it there and run `dist generate` (docs/maintainers.md).
+name: dist pins
+description: Pins of the actions in the generated release workflow, for Dependabot. Never run.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        persist-credentials: false
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: dist-pins
+        path: dist-pins
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: dist-pins

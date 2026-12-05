@@ -74,8 +74,10 @@ in the app's settings if one leaks. Publishing runs in the `release` environment
 
 `release.yml` is generated: change `dist-workspace.toml`, then run `dist generate`. Don't edit the
 workflow by hand: every run starts by checking that it matches what dist would generate. For the
-same reason Dependabot skips it, so bump its actions (checkout, upload-artifact, download-artifact)
-in `[dist.github-action-commits]` when Dependabot bumps them elsewhere.
+same reason Dependabot skips it and watches `.github/actions/dist-pins/action.yml` instead, a copy
+of the pins in `[dist.github-action-commits]` that no workflow runs. When a Dependabot PR bumps an
+action there, the `check` job fails until `dist-workspace.toml` has the same commit: copy it
+there, run `dist generate` and push both files to the PR.
 
 ### Publishing to crates.io
 

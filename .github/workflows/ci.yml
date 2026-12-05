@@ -73,6 +73,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # Dependabot bumps the release workflow's actions in .github/actions/dist-pins, a copy of
+      # the pins in dist-workspace.toml (docs/maintainers.md). Fail until both say the same.
+      - name: release workflow pins match dist-pins
+        run: |
+          toml=$(sed -nE 's/^"([^"]+)" *= *"([0-9a-f]{40})".*/\1@\2/p' dist-workspace.toml | sort)
+          pins=$(grep -oE 'uses: *[^ ]+@[0-9a-f]{40}' .github/actions/dist-pins/action.yml \
+            | sed -E 's/uses: *//' | sort)
+          if [ -z "$toml" ] || [ "$toml" != "$pins" ]; then
+            echo "::error::.github/actions/dist-pins/action.yml and [dist.github-action-commits] in dist-workspace.toml differ: copy the new commits to dist-workspace.toml and run \`dist generate\`."
+            diff <(echo "$toml") <(echo "$pins") || true
+            exit 1
+          fi
       # Pinned: a new stable can add clippy lints the local toolchain doesn't have, and changes
       # the cache key. Bump deliberately.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
