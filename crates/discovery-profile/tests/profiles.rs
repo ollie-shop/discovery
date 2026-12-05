@@ -811,6 +811,70 @@ fn extends_cycles_and_missing_parents_are_errors() {
     );
 }
 
+fn funnel_ids(p: &Profile) -> Vec<&str> {
+    p.funnels.iter().map(|f| f.id.as_str()).collect()
+}
+
+#[test]
+fn each_open_profile_puts_its_primary_funnel_first() {
+    for (name, primary) in [
+        ("generic", "web"),
+        ("commerce", "checkout"),
+        ("shopify", "checkout"),
+        ("vtex", "checkout"),
+        ("saas", "signup"),
+    ] {
+        let p = Profile::load(name, &ProfileSearch::builtin_only()).unwrap();
+        assert_eq!(p.funnels[0].id, primary, "{name}: {:?}", funnel_ids(&p));
+        assert_eq!(p.brief().funnels[0].id, primary, "{name}");
+    }
+    let commerce = Profile::load("commerce", &ProfileSearch::builtin_only()).unwrap();
+    assert_eq!(funnel_ids(&commerce), ["checkout", "web", "ga4"]);
+    assert_eq!(
+        commerce.manifest.segmentation.primary_funnel.as_deref(),
+        Some("checkout")
+    );
+}
+
+#[test]
+fn a_child_profile_can_change_the_primary_funnel() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "child/profile.toml",
+        "[profile]\nname=\"child\"\nextends=[\"commerce\"]\n[segmentation]\nprimary_funnel=\"ga4\"\n",
+    );
+    let p = Profile::load("child", &search_in(tmp.path())).unwrap();
+    assert_eq!(funnel_ids(&p), ["ga4", "web", "checkout"]);
+}
+
+#[test]
+fn an_unknown_primary_funnel_fails_loading_and_validation() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "typo/profile.toml",
+        "[profile]\nname=\"typo\"\ndescription=\"d\"\nextends=[\"commerce\"]\n[segmentation]\nprimary_funnel=\"chekout\"\n",
+    );
+    let search = search_in(tmp.path());
+    let err = format!("{:#}", Profile::load("typo", &search).unwrap_err());
+    assert!(
+        err.contains("primary_funnel `chekout`") && err.contains("web, checkout, ga4"),
+        "{err}"
+    );
+    let errors: Vec<String> = validate_with(tmp.path().join("typo"), &search)
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.to_string())
+        .collect();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("primary_funnel `chekout`")),
+        "{errors:?}"
+    );
+}
+
 #[test]
 fn diamond_extends_includes_each_profile_once() {
     let tmp = tempfile::tempdir().unwrap();

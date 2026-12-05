@@ -170,6 +170,7 @@ dimensions = ["taxonomies/dimensions.toml"]
 personas   = ["taxonomies/personas.toml"]
 flows      = ["taxonomies/flows.toml"]
 funnels    = ["taxonomies/funnels.toml"]
+primary_funnel = "checkout"              # optional: the funnel the data tools use by default
 shoppers   = ["taxonomies/shoppers.toml"]
 features_sql = "sql/features.sql"        # optional: replaces the session_features view
 ```
@@ -301,14 +302,16 @@ included once). Merge rules, base then child:
 |---|---|
 | dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
-| scalars (`industry`, `currency`, `range`, `allow_transactions`, caps...) | child wins when set |
+| scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
 | `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
 | `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |
 | capabilities | per capability, child wins (`none` disables) |
 | knowledge | builtin packs first, then every profile's paths in chain order; later packs override earlier ones **by name** |
 
-Items from the base appear first: the `generic` funnel `web` precedes `commerce`'s `checkout`,
-so select funnels by id. **Secrets are never expanded while loading**: `${VAR}` stays raw in data
+Items from the base appear first, so `generic`'s `web` funnel would come before `commerce`'s
+`checkout`. `primary_funnel` moves one funnel to the front, and the data tools use it when no
+funnel is named: `commerce` sets `checkout`, `saas` sets `signup`. An id that isn't a funnel of
+the profile is an error. **Secrets are never expanded while loading**: `${VAR}` stays raw in data
 sources, MCP `env` and resolver headers until the moment of use.
 
 ## Knowledge packs
@@ -508,10 +511,10 @@ A profile describes the experience; none of the open ones brings data. Add it wi
 | Profile | Extends | What it adds |
 |---|---|---|
 | `generic` | n/a | device / visitor type / browser (fixed), channel, landing path; `web` funnel; three shoppers; forbidden patterns and analytics block list; builtin prototype + draft |
-| `commerce` | generic | ticket band, payment, shipping, coupon, user type; six personas and nine flow types with SQL rules and falsifiers; `checkout` and `ga4` funnels; ladder `config → theme → component → backend → platform`; commerce shoppers |
+| `commerce` | generic | ticket band, payment, shipping, coupon, user type; six personas and nine flow types with SQL rules and falsifiers; `checkout` (primary) and `ga4` funnels; ladder `config → theme → component → backend → platform`; commerce shoppers |
 | `shopify` | commerce | handle/host target resolution, public checkout notes |
 | `vtex` | commerce | account/host target resolution, public checkout notes |
-| `saas` | generic | `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
+| `saas` | generic | primary `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
 
 Each lives in `crates/discovery-profile/profiles/<name>/` with its own README (to add one, run
 `discovery profiles new <name>` from `crates/discovery-profile/`). A CI test parses and validates every one

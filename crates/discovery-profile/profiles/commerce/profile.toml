@@ -12,6 +12,7 @@ dimensions = ["taxonomies/dimensions.toml"]
 personas = ["taxonomies/personas.toml"]
 flows = ["taxonomies/flows.toml"]
 funnels = ["taxonomies/funnels.toml"]
+primary_funnel = "checkout"
 shoppers = ["taxonomies/shoppers.toml"]
 
 [browser]

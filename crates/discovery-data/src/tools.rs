@@ -191,7 +191,7 @@ pub fn data_tools(ws: Arc<DataWorkspace>, cfg: DataToolsConfig) -> Vec<Arc<dyn T
              the conversion gap to steps.",
             obj(
                 json!({
-                    "funnel": {"type": "string", "description": "Configured funnel id (default: first configured, else detected steps)."},
+                    "funnel": {"type": "string", "description": "Configured funnel id (default: the profile's primary funnel, else the first configured, else detected steps)."},
                     "steps": {"type": "array", "items": {"type": "object"}, "description": "Inline steps: {key, label, events[], steps[], path_regex, from_conversions}."},
                     "unit": {"type": "string", "enum": ["session", "visitor"]},
                     "segment_filter": {"type": "string", "description": filter_desc},
