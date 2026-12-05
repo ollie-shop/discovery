@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0-rc.2](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.1...v0.1.0-rc.2) - 2026-12-04
 
+### Added
+
+- add the checkout journey knowledge pack ([#80](https://github.com/ollie-shop/discovery/pull/80))
+
 ### Fixed
 
 - move the built-in profiles and knowledge packs into the profile crate ([#85](https://github.com/ollie-shop/discovery/pull/85))
