@@ -737,7 +737,32 @@ fn looks_like_pii(s: &str) -> bool {
         .map(|chunk| chunk.chars().filter(|c| c.is_ascii_digit()).count())
         .max()
         .unwrap_or(0);
-    (s.contains('@') && s.contains('.')) || digits_run >= 9
+    let email_like = s.contains('@') && s.contains('.');
+    (email_like && !only_reserved_emails(s)) || digits_run >= 9
+}
+
+/// Every `@` in `s` belongs to an address on a domain reserved for examples and tests
+/// (RFC 2606, RFC 6761): `example.com`, `example.org`, `example.net` or a `.test`, `.example`,
+/// `.invalid` or `.localhost` name. Operators put such addresses in goals for test checkouts.
+fn only_reserved_emails(s: &str) -> bool {
+    let mut any = false;
+    for token in s.split(|c: char| !(c.is_ascii_alphanumeric() || "@._%+-".contains(c))) {
+        let Some((_, domain)) = token.rsplit_once('@') else {
+            continue;
+        };
+        any = true;
+        let domain = domain.trim_end_matches('.').to_ascii_lowercase();
+        let reserved = ["example.com", "example.org", "example.net"]
+            .iter()
+            .any(|d| domain == *d || domain.ends_with(&format!(".{d}")))
+            || ["test", "example", "invalid", "localhost"]
+                .iter()
+                .any(|tld| domain == *tld || domain.ends_with(&format!(".{tld}")));
+        if !reserved {
+            return false;
+        }
+    }
+    any
 }
 
 impl SyncTool for RecordShopper {
@@ -824,8 +849,16 @@ mod tests {
 
     #[test]
     fn pii_detection() {
-        assert!(looks_like_pii("ana@example.com"));
+        assert!(looks_like_pii("ana@shop.com.br"));
+        assert!(looks_like_pii("write to ana @ shop.com.br"));
         assert!(looks_like_pii("123.456.789-00"));
+        // Addresses on reserved example and test domains (RFC 2606, RFC 6761) are not personal.
+        assert!(!looks_like_pii("checkout as qa+1@example.com"));
+        assert!(!looks_like_pii(
+            "use buyer@shop.example.org or x@checkout.test."
+        ));
+        assert!(looks_like_pii("qa@example.com, then ana@shop.com.br"));
+        assert!(looks_like_pii("ana@example.com.br"));
         assert!(!looks_like_pii("cart band 100-200"));
         assert!(!looks_like_pii("pix"));
     }

@@ -377,7 +377,7 @@ async fn taster_findings_are_capped() {
 async fn shoppers_are_collected_and_pii_is_rejected() {
     let f = fixture(BoardConfig::default());
     let err = f
-        .call("record_shopper", json!({"label": "x", "device": "mobile", "mission": "buy", "context": {"email": "ana@example.com"}}))
+        .call("record_shopper", json!({"label": "x", "device": "mobile", "mission": "buy", "context": {"email": "ana@shop.com.br"}}))
         .await
         .unwrap_err();
     assert!(matches!(err, ToolError::Denied(_)));
@@ -396,6 +396,11 @@ async fn shoppers_are_collected_and_pii_is_rejected() {
     assert_eq!(shoppers.len(), 1);
     assert_eq!(shoppers[0].id, "shopper-1");
     assert_eq!(shoppers[0].device, "mobile");
+    // A test address on a reserved example domain, as an operator writes it in the goal, passes.
+    f.call("record_shopper", json!({"id": "test-buyer", "label": "Test buyer", "device": "desktop", "mission": "check out as qa+1@example.com"}))
+        .await
+        .unwrap();
+    assert_eq!(f.kit.shoppers().len(), 2);
 }
 
 #[tokio::test]

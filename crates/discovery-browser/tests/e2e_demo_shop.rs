@@ -19,7 +19,8 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 const WEBMCP_PAGE: &str = r#"<!doctype html><html><head><meta charset="utf-8"><title>WebMCP test</title></head>
-<body><h1 id="banner">Banner</h1><h2 id="qs"></h2><script>
+<body><h1 id="banner">Banner</h1><h2 id="qs"></h2>
+<script src="https://www.google-analytics.com/analytics.js"></script><script>
 document.getElementById('qs').textContent = 'query ' + location.search;
 const tools = new Map();
 const mc = { registerTool(t) { tools.set(t.name, t); }, tools };
@@ -479,6 +480,19 @@ async fn demo_shop_end_to_end() {
     assert!(
         snap.contains("draft=on"),
         "url params must be appended:\n{snap}"
+    );
+    // The page loads a script from a default blocked host: the harness aborts it, and the
+    // console tool leaves that failure out instead of reporting it as a page error.
+    let console = w.ok("browser_console", json!({"level": "error"})).await;
+    assert!(
+        !console.contains("ERR_BLOCKED_BY_CLIENT")
+            && console.contains("Errors: 0")
+            && console.contains("left out"),
+        "{console}"
+    );
+    assert!(
+        snap.contains("may include requests the harness blocked"),
+        "{snap}"
     );
     let list = w.ok("draft_list_page_tools", json!({})).await;
     assert!(
