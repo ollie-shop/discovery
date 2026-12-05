@@ -22,6 +22,11 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    # cargo-dist generates release.yml and fails the release if the file was edited, so its
+    # actions are bumped in dist-workspace.toml instead (docs/maintainers.md). Security updates
+    # ignore this list: if one edits release.yml, move the bump to dist-workspace.toml.
+    exclude-paths:
+      - .github/workflows/release.yml
     schedule:
       interval: weekly
       day: monday
