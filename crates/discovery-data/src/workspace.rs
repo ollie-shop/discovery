@@ -411,10 +411,11 @@ impl DataWorkspace {
         if !path.exists() {
             bail!("file not found: {}", path.display());
         }
+        let problems = schema::mapping_problems(def, columns);
+        if !problems.is_empty() {
+            bail!("{}", problems.join(" "));
+        }
         for (k, expr) in columns {
-            if !def.has_column(k) {
-                bail!("column mapping `{k}` is not a column of `{table}`");
-            }
             guard::check_expr(expr).map_err(|e| anyhow!("mapping for `{k}`: {e}"))?;
         }
         let p = sql_str(&path.to_string_lossy());
@@ -990,13 +991,26 @@ fn is_numeric_type(t: &str) -> bool {
     .any(|p| t.starts_with(p))
 }
 
+/// Epoch number to TIMESTAMP, with the unit read from the magnitude: seconds below 1e11,
+/// milliseconds below 1e14, microseconds (GA4) below 1e17, nanoseconds above. Each range starts
+/// in 1973.
+fn epoch_ts(x: &str) -> String {
+    format!(
+        "(CASE WHEN abs({x}) >= 100000000000000000 THEN make_timestamp(CAST({x} / 1000 AS BIGINT)) \
+         WHEN abs({x}) >= 100000000000000 THEN make_timestamp(CAST({x} AS BIGINT)) \
+         WHEN abs({x}) >= 100000000000 THEN make_timestamp(CAST({x} * 1000 AS BIGINT)) \
+         ELSE make_timestamp(CAST({x} * 1000000 AS BIGINT)) END)"
+    )
+}
+
 fn cast_expr(col: &str, src: &str, target: &str, name: &str) -> String {
     let src_u = src.to_ascii_uppercase();
     match target {
         "TIMESTAMP" => {
             if is_numeric_type(&src_u) {
                 format!(
-                    "CASE WHEN {col} IS NULL THEN NULL WHEN abs({col}) >= 100000000000 THEN make_timestamp(CAST({col} * 1000 AS BIGINT)) ELSE make_timestamp(CAST({col} * 1000000 AS BIGINT)) END"
+                    "CASE WHEN {col} IS NULL THEN NULL ELSE {} END",
+                    epoch_ts(col)
                 )
             } else if src_u.starts_with("TIMESTAMP") || src_u == "DATE" {
                 format!("CAST({col} AS TIMESTAMP)")
@@ -1005,8 +1019,8 @@ fn cast_expr(col: &str, src: &str, target: &str, name: &str) -> String {
                 let d = format!("TRY_CAST({v} AS DOUBLE)");
                 format!(
                     "coalesce(TRY_CAST({v} AS TIMESTAMP), TRY_CAST(TRY_CAST({v} AS TIMESTAMPTZ) AS TIMESTAMP), \
-                     CASE WHEN regexp_full_match({v}, '[0-9]{{9,13}}(\\.[0-9]+)?') THEN \
-                     (CASE WHEN {d} >= 100000000000 THEN make_timestamp(CAST({d} * 1000 AS BIGINT)) ELSE make_timestamp(CAST({d} * 1000000 AS BIGINT)) END) END)"
+                     CASE WHEN regexp_full_match({v}, '[0-9]{{9,19}}(\\.[0-9]+)?') THEN {} END)",
+                    epoch_ts(&d)
                 )
             }
         }

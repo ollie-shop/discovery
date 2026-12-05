@@ -398,9 +398,10 @@ A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `at
 `[[data.sources]]` entries are raw tables parsed by the data crate. Shapes:
 
 ```toml
-# files: local exports (csv | json | ndjson | parquet); `columns` maps source -> canonical column names
+# files: local exports (csv | json | ndjson | parquet); `columns` maps canonical column = "source
+# column or SQL expression" (unmapped columns keep their name if canonical, else go to `props`)
 { type = "files", id = "orders", table = "conversions", path = "data/orders.csv", format = "csv",
-  columns = { order_id = "conversion_id" } }
+  columns = { conversion_id = "order_id", value = "total_cents / 100.0" } }
 
 # command: runs a program that writes rows (stdout, or the file at output_path)
 { type = "command", id = "bq", command = "bq", args = ["query", "--format=json", "..."], table = "events",
@@ -449,6 +450,13 @@ sources, MCP `env` and headers: always use `${VAR}`.
 (`sessions`, `events`, `conversions`, `conversion_items`, `errors`, `metrics`, `breakdowns`,
 `experiments`, `exposures`, `feedback`, each as `.parquet`, `.ndjson`/`.jsonl`, `.json` or `.csv`;
 parquet preferred): `{"type":"files","id":"local:<table>","table":"<table>","path":"<abs>","format":"..."}`.
+
+**Known limits.**
+- `http` makes one request and doesn't paginate yet (#30), so APIs that page, such as WooCommerce,
+  VTEX OMS or the Shopify Admin API, load only the first page.
+- Numeric timestamps, and strings of digits, are read as epoch seconds, milliseconds,
+  microseconds (GA4's `event_timestamp`) or nanoseconds, depending on their size: below 10^11,
+  10^14, 10^17, or above. Other strings must parse as ISO 8601, with or without an offset.
 
 ## Shipping proprietary data from a closed profile (MCP)
 

@@ -8,8 +8,9 @@ funnels and agent SQL only ever see these tables — never a vendor schema.
   compile; `coverage()` reports which tables carry data and the resulting **data level**.
 * Source columns that are not canonical go into the table's `props` JSON column (after PII
   scrubbing).
-* Timestamps are `TIMESTAMP` in **UTC**. Epoch seconds/milliseconds, ISO-8601 strings with
-  or without offsets and dates are converted at ingestion.
+* Timestamps are `TIMESTAMP` in **UTC**. Epoch seconds, milliseconds, microseconds and
+  nanoseconds (told apart by size), ISO-8601 strings with or without offsets and dates are
+  converted at ingestion.
 * Money is a plain `DOUBLE` in the target's currency (`conversions.currency` says which).
 * Ids are opaque strings. Never put emails or names in id columns (emails are masked anyway).
 
