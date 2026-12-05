@@ -185,7 +185,13 @@ fn source_mapping_diagnostics(
     path: &Path,
     search: &ProfileSearch,
 ) -> Vec<discovery_profile::Diagnostic> {
-    let Ok(profile) = Profile::load(&path.to_string_lossy(), search) else {
+    // Absolute, so `Profile::load` reads it as a path and never as a profile name: `validate`
+    // accepts `profile.toml` or a bare directory name, which `load` would look up by name.
+    // If loading fails, `validate_with` has already reported why.
+    let Ok(abs) = std::path::absolute(path) else {
+        return vec![];
+    };
+    let Ok(profile) = Profile::load(&abs.to_string_lossy(), search) else {
         return vec![];
     };
     let mut out = vec![];
