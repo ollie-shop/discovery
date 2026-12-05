@@ -15,7 +15,7 @@ The harness runs its own agents (recon → data → synthetic shoppers → hypot
 prototype/draft) with whatever LLM it is configured for.
 
 - MCP (if the `discovery` server is connected): `discovery_run {target, profile?, goal?,
-  phases?, data_dir?}` → `discovery_status {run_id}` until finished → `discovery_report
+  phases?, data_dir?, sources?}` → `discovery_status {run_id}` until finished → `discovery_report
   {run_id, format: "json"|"md"}`. Other tools: `discovery_runs`, `discovery_profiles`,
   `discovery_knowledge_search`, `discovery_knowledge_read`, `discovery_data_query`,
   `discovery_schema`, `discovery_review`.
@@ -24,8 +24,9 @@ prototype/draft) with whatever LLM it is configured for.
   human report. `discovery doctor` diagnoses setup (LLM key, browser, node).
 
 Targets: a URL, a host (`www.store.com`), an id a profile can resolve, or a local app
-(`http://localhost:3000`). Profiles: `generic`, `commerce`, `files` (with `--data DIR`),
-`posthog`, `plausible`, `shopify`, `vtex`, `saas`, or private ones.
+(`http://localhost:3000`). Profiles: `generic`, `commerce`, `saas`, `shopify`, `vtex`, or private
+ones. Data: `--source posthog` / `--source plausible` (credentials from the environment) or
+`--data DIR` with exported files, with any profile.
 
 ## Mode B — pilot the methodology yourself
 

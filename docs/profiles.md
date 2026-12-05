@@ -64,7 +64,8 @@ discovery profiles new acme --extends commerce      # writes ./profiles/acme
    path = "data/orders.csv"
    format = "csv"
    ```
-   (or skip it and pass `--data DIR`: see the `files` profile).
+   (or skip it and pass `--data DIR` or `--source posthog` when you run it: see
+   [Data sources](#data-sources)).
 4. **Segments**: add the personas that matter to you in `taxonomies/personas.toml` (a rule is a
    SQL predicate over the `session_features` view, and every persona needs a falsifier) and list
    the file under `[segmentation] personas = [...]`.
@@ -413,13 +414,33 @@ A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `at
 { type = "http", id = "api", url = "https://api.example.com/orders", method = "GET",
   headers = { Authorization = "Bearer ${API_TOKEN}" }, rows_pointer = "/data/items", table = "conversions" }
 
-# built-in connectors
-{ type = "posthog", id = "posthog", host = "${POSTHOG_HOST:-https://us.posthog.com}",
-  project_id = "${POSTHOG_PROJECT_ID}", api_key = "${POSTHOG_PERSONAL_API_KEY}",
-  filter = "properties.$host = '{{ target.hosts[0] }}'", tables = ["events", "sessions"],
-  property_allowlist = ["$device_type", "step", "cart_value"] }
-{ type = "plausible", id = "plausible", site_id = "{{ target.hosts[0] }}", api_key = "${PLAUSIBLE_API_KEY}" }
+# built-in connectors: every other key has a default (below)
+{ type = "posthog", id = "posthog" }
+{ type = "plausible", id = "plausible" }
 ```
+
+**Built-in connectors.** Credentials default to environment variables, expanded only when the
+source is read, and the site defaults to the target. Set a key to override its default; the
+other keys are listed in [data-model.md](data-model.md).
+
+- **`posthog`** reads events and sessions through the HogQL API.
+  - `project_id` and `api_key` default to `${POSTHOG_PROJECT_ID}` and
+    `${POSTHOG_PERSONAL_API_KEY}` (a personal API key with read access).
+  - `host` defaults to `${POSTHOG_HOST:-https://us.posthog.com}`; EU projects set
+    `POSTHOG_HOST=https://eu.posthog.com`.
+  - `filter` defaults to the target's hosts (`properties.$host IN (...)`). Set a HogQL predicate
+    to scope by another property, or `filter = ""` to read the whole project.
+  - `property_allowlist` defaults to device, page, traffic source and common checkout properties
+    (`step`, `shipping_type`, `payment_method`, `cart_value`...). Only listed properties leave
+    PostHog; a list of your own replaces the default, so copy the ones you still need.
+- **`plausible`** reads aggregates through the Stats API v2. `api_key` defaults to
+  `${PLAUSIBLE_API_KEY}` and `site_id` to the target's first host. The data lands in `metrics`
+  and `breakdowns`, so segment contributions are available per dimension, but personas and
+  flows, which need sessions, can't be evaluated; the run reports its coverage level.
+
+**`--source <connector>`** (repeat it, or separate with commas) adds a built-in connector with
+its defaults to whatever profile the run uses: `-p vtex --source posthog`, `-p saas --source
+posthog,plausible`. If the profile already declares a source of that type, the profile's wins.
 
 `discovery profiles validate` warns about literal secrets (`api_key`, `token`, `password`...) in
 sources, MCP `env` and headers: always use `${VAR}`.
@@ -480,13 +501,14 @@ only. Keep such repositories private and mark every pack `audience: private`.
 
 ## Open profiles
 
+A profile describes the experience; none of the open ones brings data. Add it with `--source`,
+`--data DIR` or the profile's own `[[data.sources]]`
+([ADR 0015](adr/0015-connectors-are-sources-not-profiles.md)).
+
 | Profile | Extends | What it adds |
 |---|---|---|
 | `generic` | n/a | device / visitor type / browser (fixed), channel, landing path; `web` funnel; three shoppers; forbidden patterns and analytics block list; builtin prototype + draft |
 | `commerce` | generic | ticket band, payment, shipping, coupon, user type; six personas and nine flow types with SQL rules and falsifiers; `checkout` and `ga4` funnels; ladder `config → theme → component → backend → platform`; commerce shoppers |
-| `files` | commerce | for `--data DIR` exports |
-| `posthog` | commerce | PostHog source with an allow-list of properties |
-| `plausible` | generic | Plausible aggregates source |
 | `shopify` | commerce | handle/host target resolution, public checkout notes |
 | `vtex` | commerce | account/host target resolution, public checkout notes |
 | `saas` | generic | `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |

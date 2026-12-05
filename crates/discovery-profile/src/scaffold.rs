@@ -32,7 +32,7 @@ pub fn scaffold_profile(
     };
     let industry = if extends
         .iter()
-        .any(|e| ["commerce", "files", "posthog", "shopify", "vtex"].contains(&e.as_str()))
+        .any(|e| ["commerce", "shopify", "vtex"].contains(&e.as_str()))
     {
         "commerce"
     } else {

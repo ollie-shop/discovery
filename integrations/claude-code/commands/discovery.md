@@ -11,9 +11,11 @@ answer.
 Parse the arguments: the first token is the **target** (a URL, a host like `www.store.com`, an
 id the profile knows how to resolve, or a local app like `http://localhost:3000`). An
 optional second token without spaces that matches a profile name (`generic`, `commerce`,
-`posthog`, `files`, `shopify`, `vtex`, `saas`, or a private one such as `ollie`) is the
-**profile**; the rest is the **goal** (free text, e.g. "why do mobile returning users drop
-at payment?"). If no profile is given, use `commerce` for stores and `generic` otherwise.
+`saas`, `shopify`, `vtex`, or a private one such as `ollie`) is the **profile**; the rest is the
+**goal** (free text, e.g. "why do mobile returning users drop at payment?"). If no profile is
+given, use `commerce` for stores and `generic` otherwise. If the user mentions PostHog or
+Plausible, add `--source posthog` or `--source plausible` (credentials come from the
+environment).
 
 ## Steps
 

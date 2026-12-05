@@ -9,16 +9,7 @@ use discovery_core::{KnowledgeProvider, Phase};
 use discovery_profile::*;
 use serde_json::json;
 
-const OPEN_PROFILES: &[&str] = &[
-    "commerce",
-    "files",
-    "generic",
-    "plausible",
-    "posthog",
-    "saas",
-    "shopify",
-    "vtex",
-];
+const OPEN_PROFILES: &[&str] = &["commerce", "generic", "saas", "shopify", "vtex"];
 
 fn repo_profiles() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("profiles")
@@ -251,27 +242,63 @@ fn generic_profile_defaults() {
 }
 
 #[test]
-fn posthog_secrets_are_not_expanded_at_load() {
-    // SAFETY: test-only env mutation with a unique variable name.
-    unsafe { std::env::set_var("POSTHOG_PROJECT_ID", "should-not-appear") };
-    let p = Profile::load("posthog", &ProfileSearch::builtin_only()).unwrap();
-    let src = &p.data_sources[0];
-    assert_eq!(src["type"], "posthog");
-    assert_eq!(src["project_id"], "${POSTHOG_PROJECT_ID}");
-    assert_eq!(src["api_key"], "${POSTHOG_PERSONAL_API_KEY}");
-    assert_eq!(src["host"], "${POSTHOG_HOST:-https://us.posthog.com}");
-    assert!(
-        src["filter"]
-            .as_str()
-            .unwrap()
-            .contains("{{ target.hosts[0] }}")
-    );
-    let plausible = Profile::load("plausible", &ProfileSearch::builtin_only()).unwrap();
+fn with_connector_adds_a_bare_source_unless_one_is_declared() {
+    let p = Profile::load("vtex", &ProfileSearch::builtin_only())
+        .unwrap()
+        .with_connector("posthog");
     assert_eq!(
-        plausible.data_sources[0]["site_id"],
-        "{{ target.hosts[0] }}"
+        p.data_sources,
+        vec![json!({"type": "posthog", "id": "posthog"})]
     );
-    assert_eq!(plausible.chain, vec!["generic", "plausible"]);
+    assert_eq!(p.manifest.data.sources, p.data_sources);
+
+    // Connectors with only `type` and `id` validate: every other key has a default.
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "bare/profile.toml",
+        r#"[profile]
+name = "bare"
+extends = ["generic"]
+
+[[data.sources]]
+type = "posthog"
+id = "posthog"
+
+[[data.sources]]
+type = "plausible"
+id = "plausible"
+"#,
+    );
+    let d = validate_with(tmp.path().join("bare"), &search_in(tmp.path()));
+    assert!(d.iter().all(|d| !d.is_error()), "{d:?}");
+
+    // A source of the same type declared by the profile wins, whatever its id.
+    write(
+        tmp.path(),
+        "acme/profile.toml",
+        r#"[profile]
+name = "acme"
+extends = ["commerce"]
+
+[[data.sources]]
+type = "posthog"
+id = "ph"
+project_id = "${ACME_POSTHOG_PROJECT}"
+"#,
+    );
+    let p = Profile::load("acme", &search_in(tmp.path()))
+        .unwrap()
+        .with_connector("posthog");
+    assert_eq!(p.data_sources.len(), 1);
+    assert_eq!(p.data_sources[0]["id"], "ph");
+    assert!(
+        p.warnings
+            .iter()
+            .any(|w| w.to_string().contains("already declares a posthog source")),
+        "{:?}",
+        p.warnings
+    );
 }
 
 #[test]
@@ -946,7 +973,7 @@ fn with_data_dir_appends_canonical_files_sources() {
     }
     fs::create_dir(tmp.path().join("nested")).unwrap();
     fs::write(tmp.path().join("nested/metrics.csv"), "").unwrap();
-    let p = Profile::load("files", &ProfileSearch::builtin_only()).unwrap();
+    let p = Profile::load("commerce", &ProfileSearch::builtin_only()).unwrap();
     assert!(p.data_sources.is_empty());
     let p = p.with_data_dir(tmp.path());
     let by_id = |id: &str| p.data_sources.iter().find(|s| s["id"] == id).cloned();

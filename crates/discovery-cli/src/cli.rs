@@ -24,7 +24,7 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Run a discovery on a target.
-    Run(RunArgs),
+    Run(Box<RunArgs>),
     /// Replay a finished run in the TUI.
     Replay {
         /// Run directory, run id, or `latest`.
@@ -123,6 +123,12 @@ pub struct RunArgs {
     /// Directory with canonical data files (sessions.csv, events.parquet, …).
     #[arg(long)]
     pub data: Option<PathBuf>,
+
+    /// Data connector to add, with its defaults: posthog, plausible. Repeat or comma-separate.
+    /// Credentials come from the environment (POSTHOG_PROJECT_ID, POSTHOG_PERSONAL_API_KEY,
+    /// PLAUSIBLE_API_KEY); see docs/profiles.md.
+    #[arg(long = "source", value_name = "CONNECTOR", value_delimiter = ',')]
+    pub sources: Vec<String>,
 
     /// Data window, e.g. 30d, 14d, 90d.
     #[arg(long)]

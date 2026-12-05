@@ -1,4 +1,4 @@
-//! Source adapters: posthog against a local mock server, http, mcp, command.
+//! Source adapters: posthog and plausible against a local mock server, http, mcp, command.
 
 mod common;
 
@@ -117,6 +117,86 @@ async fn posthog_adapter_against_mock_server() {
         )
         .unwrap();
     assert_eq!(r.rows[0], vec![json!("mobile"), json!(true), json!(120.5)]);
+}
+
+/// The HogQL queries a PostHog source sent, for a config with an empty mock project.
+async fn posthog_queries(source: Value, target: &TargetContext) -> (Vec<String>, Option<String>) {
+    let (base, log) = common::mock_server(|_| {
+        json!({"columns": [], "results": [], "hasMore": false}).to_string()
+    })
+    .await;
+    let mut source = source;
+    source["host"] = json!(base);
+    source["project_id"] = json!("1");
+    source["api_key"] = json!("${DISCOVERY_TEST_UNSET_PH_KEY:-phx_test_key}");
+    let dir = tempfile::tempdir().unwrap();
+    let ws = DataWorkspace::in_memory().unwrap();
+    let out = ingest_all(&[source], &ctx(target, dir.path(), None), &ws).await;
+    let queries = log
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(_, body)| {
+            let v: Value = serde_json::from_str(body).unwrap();
+            v["query"]["query"].as_str().unwrap().to_string()
+        })
+        .collect();
+    (queries, out[0].error.clone())
+}
+
+#[tokio::test]
+async fn posthog_defaults_to_the_target_hosts_and_the_default_properties() {
+    let target = TargetContext::from_input("shop.test");
+    let (queries, error) = posthog_queries(json!({"type": "posthog"}), &target).await;
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(queries.len(), 2);
+    assert!(
+        queries
+            .iter()
+            .all(|q| q.contains("properties.$host IN ('shop.test')")),
+        "{queries:?}"
+    );
+    assert!(
+        queries
+            .iter()
+            .any(|q| q.contains("properties.cart_value AS p__cart_value")),
+        "{queries:?}"
+    );
+
+    // An empty filter reads the whole project.
+    let (queries, error) = posthog_queries(json!({"type": "posthog", "filter": ""}), &target).await;
+    assert!(error.is_none(), "{error:?}");
+    assert!(
+        queries.iter().all(|q| !q.contains("$host IN")),
+        "{queries:?}"
+    );
+
+    // No filter and no host to filter on: the source fails instead of reading everything.
+    let mut no_host = TargetContext::from_input("shop.test");
+    no_host.hosts.clear();
+    let (queries, error) = posthog_queries(json!({"type": "posthog"}), &no_host).await;
+    assert!(queries.is_empty());
+    assert!(error.unwrap().contains("no host to filter on"));
+}
+
+#[tokio::test]
+async fn plausible_site_defaults_to_the_target_host() {
+    let (base, log) = common::mock_server(|_| json!({"results": []}).to_string()).await;
+    let target = TargetContext::from_input("shop.test");
+    let dir = tempfile::tempdir().unwrap();
+    let ws = DataWorkspace::in_memory().unwrap();
+    let source = json!({
+        "type": "plausible", "host": base,
+        "api_key": "${DISCOVERY_TEST_UNSET_PLAUSIBLE_KEY:-test_key}"
+    });
+    let out = ingest_all(&[source], &ctx(&target, dir.path(), None), &ws).await;
+    assert!(out[0].ok(), "{:?}", out[0]);
+    let reqs = log.lock().unwrap().clone();
+    assert!(!reqs.is_empty());
+    for (_, body) in &reqs {
+        let v: Value = serde_json::from_str(body).unwrap();
+        assert_eq!(v["site_id"], "shop.test");
+    }
 }
 
 #[tokio::test]

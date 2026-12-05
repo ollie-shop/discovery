@@ -19,7 +19,7 @@ crates/discovery-integrations  MCP client, command runner, http, templating
 crates/discovery-data          DuckDB canonical data model, sources, segmentation, stats, data tools
 crates/discovery-browser       experience taster: Playwright MCP backend, browser + draft tools
 crates/discovery-profile       profiles (TOML), knowledge packs (markdown), target resolution
-  profiles/                    open profiles (generic, commerce, files, posthog, plausible, …)
+  profiles/                    open profiles (generic, commerce, saas, shopify, vtex)
   knowledge/                   open knowledge packs (methodology, heuristics, checkout design…)
 crates/discovery-agent         agent loop + segment-first playbook engine + prompts + report
 crates/discovery-tui           ratatui UI (live + replay)

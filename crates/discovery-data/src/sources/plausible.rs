@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::bail;
+use anyhow::{anyhow, bail};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -12,8 +12,13 @@ use crate::template;
 use crate::value::as_f64;
 use crate::workspace::DataWorkspace;
 
+// Defaults let a bare `{ type = "plausible" }` work: the site is the target's host and the key
+// comes from the environment (expanded when the source is used, never at load).
 fn default_host() -> String {
     "https://plausible.io".into()
+}
+fn default_api_key() -> String {
+    "${PLAUSIBLE_API_KEY}".into()
 }
 fn default_metrics() -> Vec<String> {
     [
@@ -56,7 +61,10 @@ fn default_timeout() -> u64 {
 struct PlausibleCfg {
     #[serde(default = "default_host")]
     host: String,
-    site_id: String,
+    /// Missing: the target's first host.
+    #[serde(default)]
+    site_id: Option<String>,
+    #[serde(default = "default_api_key")]
     api_key: String,
     #[serde(default = "default_metrics")]
     metrics: Vec<String>,
@@ -84,7 +92,12 @@ pub(super) async fn ingest(
     let c: PlausibleCfg = parse_cfg(cfg, "plausible")?;
     let tctx = ctx.template_ctx(id, "plausible");
     let host = template::resolve(&c.host, &tctx)?;
-    let site = template::resolve(&c.site_id, &tctx)?;
+    let site = match &c.site_id {
+        Some(s) => template::resolve(s, &tctx)?,
+        None => ctx.target.hosts.first().cloned().ok_or_else(|| {
+            anyhow!("plausible source has no `site_id` and the target has no host: set `site_id`")
+        })?,
+    };
     let key = template::resolve(&c.api_key, &tctx)?;
     if key.trim().is_empty() {
         bail!("plausible api_key is empty");
@@ -185,4 +198,16 @@ pub(super) async fn ingest(
         out.add(&rep);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bare_config_reads_the_key_from_the_environment() {
+        let c: PlausibleCfg = parse_cfg(&json!({"type": "plausible"}), "plausible").unwrap();
+        assert_eq!(c.api_key, "${PLAUSIBLE_API_KEY}");
+        assert!(c.site_id.is_none());
+    }
 }

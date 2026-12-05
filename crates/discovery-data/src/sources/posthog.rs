@@ -16,8 +16,50 @@ use super::{SourceContext, SourceOutcome, http_json, parse_cfg};
 use crate::template;
 use crate::workspace::DataWorkspace;
 
+// Defaults let a bare `{ type = "posthog" }` work: credentials come from the environment
+// (expanded when the source is used, never at load) and the events are filtered to the
+// target's hosts.
 fn default_host() -> String {
-    "https://us.posthog.com".into()
+    "${POSTHOG_HOST:-https://us.posthog.com}".into()
+}
+fn default_project_id() -> String {
+    "${POSTHOG_PROJECT_ID}".into()
+}
+fn default_api_key() -> String {
+    "${POSTHOG_PERSONAL_API_KEY}".into()
+}
+/// Event properties fetched when the source lists none: device, page, traffic source and common
+/// checkout properties. Everything else (URLs with query strings, emails, free text) never
+/// leaves PostHog.
+fn default_properties() -> Vec<String> {
+    [
+        "$device_type",
+        "$browser",
+        "$os",
+        "$host",
+        "$pathname",
+        "$referring_domain",
+        "$session_id",
+        "$initial_utm_source",
+        "$initial_utm_medium",
+        "$initial_utm_campaign",
+        "step",
+        "previous_step",
+        "shipping_type",
+        "payment_method",
+        "cart_value",
+        "cart_total",
+        "items_count",
+        "max_item_price",
+        "value",
+        "currency",
+        "coupon",
+        "error_code",
+        "error_kind",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect()
 }
 fn default_tables() -> Vec<String> {
     vec!["events".into(), "sessions".into()]
@@ -39,15 +81,18 @@ fn default_timeout() -> u64 {
 struct PosthogCfg {
     #[serde(default = "default_host")]
     host: String,
+    #[serde(default = "default_project_id")]
     project_id: String,
+    #[serde(default = "default_api_key")]
     api_key: String,
+    /// HogQL predicate. Missing: the target's hosts. Empty: the whole project.
     #[serde(default)]
     filter: Option<String>,
     #[serde(default = "default_tables")]
     tables: Vec<String>,
     #[serde(default)]
     event_allowlist: Vec<String>,
-    #[serde(default)]
+    #[serde(default = "default_properties")]
     property_allowlist: Vec<String>,
     #[serde(default = "default_max_rows")]
     max_rows: usize,
@@ -85,6 +130,18 @@ fn prop(name: &str) -> anyhow::Result<String> {
     })
 }
 
+/// The default filter: events from the target's hosts only.
+fn host_filter(hosts: &[String]) -> anyhow::Result<String> {
+    if hosts.is_empty() {
+        bail!(
+            "posthog source has no `filter` and the target has no host to filter on: set `filter`, \
+             or `filter = \"\"` to read the whole project"
+        );
+    }
+    let hosts: Vec<String> = hosts.iter().map(|h| q(h)).collect();
+    Ok(format!("properties.$host IN ({})", hosts.join(", ")))
+}
+
 fn alias(name: &str) -> String {
     let a: String = name
         .chars()
@@ -109,8 +166,8 @@ pub(super) async fn ingest(
         bail!("posthog api_key is empty");
     }
     let filter = match &c.filter {
-        Some(f) => Some(template::render(f, &tctx)?),
-        None => None,
+        Some(f) => Some(template::render(f, &tctx)?).filter(|f| !f.trim().is_empty()),
+        None => Some(host_filter(&ctx.target.hosts)?),
     };
     let url = format!(
         "{}/api/projects/{}/query/",
@@ -263,4 +320,22 @@ pub(super) async fn ingest(
         out.add(&rep);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bare_config_reads_credentials_from_the_environment() {
+        let c: PosthogCfg = parse_cfg(&json!({"type": "posthog"}), "posthog").unwrap();
+        assert_eq!(c.host, "${POSTHOG_HOST:-https://us.posthog.com}");
+        assert_eq!(c.project_id, "${POSTHOG_PROJECT_ID}");
+        assert_eq!(c.api_key, "${POSTHOG_PERSONAL_API_KEY}");
+        assert!(c.filter.is_none());
+        assert_eq!(c.property_allowlist, default_properties());
+        // A source's own list replaces the default.
+        let c: PosthogCfg = parse_cfg(&json!({"property_allowlist": ["plan"]}), "posthog").unwrap();
+        assert_eq!(c.property_allowlist, vec!["plan".to_string()]);
+    }
 }

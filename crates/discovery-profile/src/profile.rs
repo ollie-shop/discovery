@@ -210,6 +210,27 @@ impl Profile {
         self.manifest.data.sources = self.data_sources.clone();
         self
     }
+
+    /// Add a built-in connector (`posthog`, `plausible`) with its default settings, as
+    /// `--source <kind>` does. If the profile already declares a source of that type, its
+    /// settings win and nothing is added.
+    pub fn with_connector(mut self, kind: &str) -> Self {
+        let declared = self
+            .data_sources
+            .iter()
+            .find(|s| s.get("type").and_then(Value::as_str) == Some(kind));
+        if let Some(existing) = declared {
+            let id = source_key(existing);
+            self.warnings.push(Diagnostic::info(
+                format!("--source {kind}: the profile already declares a {kind} source (`{id}`); using it"),
+                None,
+            ));
+            return self;
+        }
+        self.data_sources.push(json!({ "type": kind, "id": kind }));
+        self.manifest.data.sources = self.data_sources.clone();
+        self
+    }
 }
 
 // -- data dir -----------------------------------------------------------------------------

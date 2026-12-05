@@ -47,7 +47,7 @@ async fn dispatch(cli: Cli) -> anyhow::Result<i32> {
         return run::cmd_run(cli.run, cfg).await;
     };
     match command {
-        Command::Run(args) => run::cmd_run(args, cfg).await,
+        Command::Run(args) => run::cmd_run(*args, cfg).await,
         Command::Replay { run, speed, out } => {
             let dir = discovery_cli::config::resolve_run(&run, &commands::out_dir(out, &cfg))?;
             let events = discovery_core::event::read_jsonl(&dir.join("events.jsonl"))?;

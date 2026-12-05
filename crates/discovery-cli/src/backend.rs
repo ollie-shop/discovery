@@ -50,6 +50,7 @@ impl HarnessBackend for Backend {
             phases: req.phases.clone(),
             model: req.model.clone(),
             data: req.data_dir.as_ref().map(PathBuf::from),
+            sources: req.sources.clone(),
             range: req.range.clone(),
             tasters: req.tasters,
             non_interactive: true,

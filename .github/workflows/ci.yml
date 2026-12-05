@@ -88,7 +88,7 @@ jobs:
       - run: cargo test --workspace --no-default-features
       - name: offline demo run (mock model, no browser)
         run: |
-          cargo run -q --no-default-features -- -t http://localhost:9 -p files \
+          cargo run -q --no-default-features -- -t http://localhost:9 -p commerce \
             --data examples/datasets/demo-shop -m mock/demo -n \
             --phases recon,data,hypothesize,judge --out /tmp/runs
           test -f /tmp/runs/*/report.json

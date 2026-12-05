@@ -201,6 +201,17 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
     if let Some(dir) = &args.data {
         profile = profile.with_data_dir(dir);
     }
+    for kind in &args.sources {
+        let kind = kind.trim();
+        if !discovery_data::BUILTIN_CONNECTORS.contains(&kind) {
+            anyhow::bail!(
+                "unknown --source `{kind}` (expected {}). For exports use --data DIR; declare \
+                 other sources in a profile (docs/profiles.md)",
+                discovery_data::BUILTIN_CONNECTORS.join(", ")
+            );
+        }
+        profile = profile.with_connector(kind);
+    }
     for w in &profile.warnings {
         warnings.push(format!("profile: {w}"));
     }

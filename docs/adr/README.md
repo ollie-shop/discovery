@@ -16,5 +16,6 @@
 | [0012](0012-vocabulary.md) | Vocabulary: "hypothesis", "segment", "profile" | Accepted |
 | [0013](0013-crate-names.md) | Crate names: `discovery-ai` | Accepted |
 | [0014](0014-builtin-content-in-profile-crate.md) | The built-in profiles and knowledge packs live in the profile crate | Accepted |
+| [0015](0015-connectors-are-sources-not-profiles.md) | Built-in connectors are data sources, not profiles | Accepted |
 
 Template: Context → Decision → Consequences (→ Alternatives).

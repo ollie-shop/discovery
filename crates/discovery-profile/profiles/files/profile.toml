@@ -1,9 +1,0 @@
-# files — analyse your own exports. No data sources are declared here: pass `--data DIR` and the
-# harness adds one `files` source per canonical table found in DIR (see README.md).
-[profile]
-name = "files"
-version = "0.1.0"
-description = "Commerce profile for local exports: point --data at a directory of sessions/events/conversions files (csv, json, ndjson, parquet)."
-extends = ["commerce"]
-industry = "commerce"
-audience = "public"
