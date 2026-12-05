@@ -120,6 +120,7 @@ range = "30d"
 # flows = ["taxonomies/flows.toml"]
 # dimensions = ["taxonomies/dimensions.toml"]
 # funnels = ["taxonomies/funnels.toml"]
+# primary_funnel = "checkout"   # the funnel the data tools use by default
 # shoppers = ["taxonomies/shoppers.toml"]
 
 # [browser]

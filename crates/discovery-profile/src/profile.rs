@@ -551,6 +551,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
     let mut funnels: Vec<FunnelDef> = vec![];
     let mut shoppers: Vec<ShopperProfile> = vec![];
     let mut features_sql: Option<String> = None;
+    let mut primary_funnel: Option<String> = None;
     let mut servers: BTreeMap<String, McpServerDecl> = BTreeMap::new();
     let mut browser_allow: Option<bool> = None;
     let mut chain = vec![];
@@ -653,6 +654,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
             &lvl.iter().map(|d| d.id.clone()).collect::<Vec<_>>(),
         );
         merge_by(&mut funnels, lvl, |f| f.id.clone());
+        primary_funnel = c.segmentation.primary_funnel.clone().or(primary_funnel);
 
         let lvl = read_entries(&c.segmentation.shoppers, level, "shoppers", "shopper")?;
         warn_dups(
@@ -703,6 +705,10 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
     }
     m.browser.allow_transactions = browser_allow;
     m.segmentation.features_sql = features_sql.clone();
+    if let Some(id) = &primary_funnel {
+        put_first(&mut funnels, id)?;
+    }
+    m.segmentation.primary_funnel = primary_funnel;
 
     // knowledge: builtin first, then each level in chain order
     let mut kb = KnowledgeBase::new();
@@ -797,6 +803,24 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         manifest: m,
         warnings,
     })
+}
+
+/// Move the primary funnel to the front: the data tools, the brief and the prompts take the first
+/// funnel as the default.
+fn put_first(funnels: &mut [FunnelDef], id: &str) -> anyhow::Result<()> {
+    let Some(i) = funnels.iter().position(|f| f.id == id) else {
+        let known: Vec<&str> = funnels.iter().map(|f| f.id.as_str()).collect();
+        anyhow::bail!(
+            "[segmentation] primary_funnel `{id}` is not a funnel of this profile (funnels: {})",
+            if known.is_empty() {
+                "none".into()
+            } else {
+                known.join(", ")
+            }
+        );
+    };
+    funnels[..=i].rotate_right(1);
+    Ok(())
 }
 
 fn warn_dups(warnings: &mut Vec<Diagnostic>, level: &Level, what: &str, ids: &[String]) {

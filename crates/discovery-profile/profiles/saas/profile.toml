@@ -10,6 +10,7 @@ audience = "public"
 [segmentation]
 personas = ["taxonomies/personas.toml"]
 funnels = ["taxonomies/funnels.toml"]
+primary_funnel = "signup"
 shoppers = ["taxonomies/shoppers.toml"]
 
 [methodology]

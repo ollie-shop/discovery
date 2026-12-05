@@ -322,6 +322,9 @@ pub struct SegmentationSection {
     pub personas: EntryList<TaxonomyEntry>,
     pub flows: EntryList<TaxonomyEntry>,
     pub funnels: EntryList<FunnelDef>,
+    /// Funnel id the data tools use when none is named (child wins). Without it, the first
+    /// funnel of the chain, which is usually the base profile's.
+    pub primary_funnel: Option<String>,
     pub shoppers: EntryList<ShopperProfile>,
     /// Optional SQL overriding the `session_features` view, or a path to a `.sql` file.
     pub features_sql: Option<String>,
