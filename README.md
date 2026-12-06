@@ -74,16 +74,37 @@ readable `report.md`:
 See a real one: [`examples/reports/demo-shop-haiku/report.md`](examples/reports/demo-shop-haiku/report.md)
 (the cheapest Claude model, through Claude Code, on the bundled demo shop).
 
+## Install
+
+macOS and Linux:
+
+```bash
+curl -LsSf https://github.com/ollie-shop/discovery/releases/download/v0.1.0-rc.2/discovery-ai-installer.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ollie-shop/discovery/releases/download/v0.1.0-rc.2/discovery-ai-installer.ps1 | iex"
+```
+
+The installers put `discovery` in `~/.local/bin`. With Rust, `cargo install discovery-ai
+--version 0.1.0-rc.2 --locked` works too, but compiles DuckDB from source (a few minutes).
+Binaries and checksums for every release are on the
+[releases page](https://github.com/ollie-shop/discovery/releases).
+
+The synthetic shoppers drive a browser through Playwright MCP, so they also need
+[Node.js](https://nodejs.org) and Google Chrome, which don't come with the binary.
+`discovery doctor` checks both.
+
 ## Quick start
 
 ```bash
-# build
-cargo install --path crates/discovery-cli     # installs the `discovery` binary
-
 # check your setup (LLM, browser, node)
 discovery doctor
 
-# offline demo: synthetic data + the bundled demo shop + a deterministic demo model
+# offline demo: the demo shop and synthetic data from this repo + a deterministic demo model
+git clone --depth 1 https://github.com/ollie-shop/discovery && cd discovery
 python3 -m http.server 8080 -d examples/demo-shop &
 discovery -t http://localhost:8080 -p commerce --data examples/datasets/demo-shop -m mock/demo
 
@@ -97,6 +118,9 @@ discovery -t https://www.example-store.com -p vtex --source posthog
 
 No API key but you use Claude Code? `-m claude-code/claude-opus-5-5` runs the agents through
 your local `claude` login (or `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`).
+
+Working on discovery itself? Build from source with the
+[development quick start](CONTRIBUTING.md#development-quick-start).
 
 ## How it works
 
