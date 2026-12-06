@@ -95,14 +95,16 @@ stored anywhere.
 
 ### Before launch
 
-`0.1.0-rc.1` is out (crates.io and a GitHub pre-release). `cargo install discovery-ai` and
-Homebrew skip pre-releases, so testers install it with `--version 0.1.0-rc.1` or the installers on
-the pre-release.
+Only release candidates are out (crates.io and GitHub pre-releases). `cargo install discovery-ai`,
+Homebrew and GitHub's `releases/latest` URLs skip pre-releases, so the README "Install" section
+names the rc: bump its three version strings after each rc release.
 
 - [ ] Add the Homebrew tap (`ollie-shop/homebrew-tap`, `installers` and `publish-jobs` in
       `dist-workspace.toml`).
-- [ ] Write the README "Install" section.
+- [x] Write the README "Install" section.
 - [ ] Ship `0.1.0` by committing it on `main`, as below.
+- [ ] Point the README installers at `releases/latest/download/…`, drop `--version` from the
+      `cargo install` line, and add Homebrew.
 
 ### Release candidates
 
