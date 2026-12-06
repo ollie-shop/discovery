@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-rc.3](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.2...v0.1.0-rc.3) - 2026-12-06
+
+### Added
+
+- [**breaking**] replace the posthog, plausible and files profiles with --source ([#93](https://github.com/ollie-shop/discovery/pull/93))
+- *(profile)* add [segmentation] primary_funnel ([#103](https://github.com/ollie-shop/discovery/pull/103))
+
+### Documentation
+
+- lead the README with the release installers ([#104](https://github.com/ollie-shop/discovery/pull/104))
+
+### Fixed
+
+- stop misleading profile authors: columns docs, rows_pointer check, epoch units ([#102](https://github.com/ollie-shop/discovery/pull/102))
+
 ## [0.1.0-rc.2](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.1...v0.1.0-rc.2) - 2026-12-04
 
 ### Added
