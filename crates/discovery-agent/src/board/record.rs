@@ -744,9 +744,11 @@ fn looks_like_pii(s: &str) -> bool {
 /// Every `@` in `s` belongs to an address on a domain reserved for examples and tests
 /// (RFC 2606, RFC 6761): `example.com`, `example.org`, `example.net` or a `.test`, `.example`,
 /// `.invalid` or `.localhost` name. Operators put such addresses in goals for test checkouts.
+/// Doubtful tokens count as personal: words split only where an address can't continue, so
+/// `buyer@testé.fr` keeps its whole domain instead of passing as `buyer@test`.
 fn only_reserved_emails(s: &str) -> bool {
     let mut any = false;
-    for token in s.split(|c: char| !(c.is_ascii_alphanumeric() || "@._%+-".contains(c))) {
+    for token in s.split(|c: char| c.is_whitespace() || ",;()<>[]{}\"'`".contains(c)) {
         let Some((_, domain)) = token.rsplit_once('@') else {
             continue;
         };
@@ -755,7 +757,15 @@ fn only_reserved_emails(s: &str) -> bool {
         if token.matches('@').count() > 1 {
             return false;
         }
-        let domain = domain.trim_end_matches('.').to_ascii_lowercase();
+        let domain = domain
+            .trim_end_matches(['.', ':', '!', '?'])
+            .to_ascii_lowercase();
+        if !domain
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        {
+            return false;
+        }
         let reserved = ["example.com", "example.org", "example.net"]
             .iter()
             .any(|d| domain == *d || domain.ends_with(&format!(".{d}")))
@@ -865,6 +875,10 @@ mod tests {
         assert!(looks_like_pii("ana@example.com.br"));
         assert!(looks_like_pii("ana@shop.com.br+qa@example.com"));
         assert!(looks_like_pii("ana@@example.com"));
+        assert!(looks_like_pii("buyer@testé.fr"));
+        assert!(looks_like_pii("buyer@test/x.fr"));
+        assert!(!looks_like_pii("pay as (qa@example.com): done!"));
+        assert!(!looks_like_pii("buyers <a@example.net>; b@shop.test?"));
         assert!(!looks_like_pii("cart band 100-200"));
         assert!(!looks_like_pii("pix"));
     }
