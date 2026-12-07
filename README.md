@@ -76,20 +76,27 @@ See a real one: [`examples/reports/demo-shop-haiku/report.md`](examples/reports/
 
 ## Install
 
+> [!WARNING]
+> **Alpha: there's no stable release yet.** Until `0.1.0`, every release is a release candidate,
+> and GitHub's `latest` links below skip those (they return 404). Copy the install command from
+> the newest release candidate on the [releases page](https://github.com/ollie-shop/discovery/releases)
+> instead, or use the `cargo install` line, which already picks release candidates.
+
 macOS and Linux:
 
 ```bash
-curl -LsSf https://github.com/ollie-shop/discovery/releases/download/v0.1.0-rc.2/discovery-ai-installer.sh | sh
+curl -LsSf https://github.com/ollie-shop/discovery/releases/latest/download/discovery-ai-installer.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/ollie-shop/discovery/releases/download/v0.1.0-rc.2/discovery-ai-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/ollie-shop/discovery/releases/latest/download/discovery-ai-installer.ps1 | iex"
 ```
 
-The installers put `discovery` in `~/.local/bin`. With Rust, `cargo install discovery-ai
---version 0.1.0-rc.2 --locked` works too, but compiles DuckDB from source (a few minutes).
+The installers put `discovery` in `~/.local/bin`. With Rust, `cargo install discovery-ai --locked
+--version '^0.1.0-rc'` works too: the version range takes the newest release candidate, which
+cargo skips otherwise. It compiles DuckDB from source (a few minutes).
 Binaries and checksums for every release are on the
 [releases page](https://github.com/ollie-shop/discovery/releases).
 
