@@ -336,8 +336,10 @@ pub struct SegmentationSection {
 pub struct BrowserSection {
     /// Let the browser complete real transactions (default `false`).
     pub allow_transactions: Option<bool>,
-    /// Case-insensitive regexes over button / link text, field labels and URLs that the
-    /// transaction guard refuses to click or type into. Accumulates along `extends`.
+    /// Case- and accent-insensitive regexes over the text of what is clicked or submitted
+    /// (element text, aria-label, the agent's description, submit buttons, draft tool names).
+    /// The transaction guard refuses those clicks. Field labels and URLs are not checked.
+    /// Accumulates along `extends`.
     pub forbidden: Vec<String>,
     /// Hosts whose requests are blocked while tasting (analytics, ads). Accumulates.
     pub block_hosts: Vec<String>,

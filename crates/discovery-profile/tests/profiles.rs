@@ -876,6 +876,41 @@ fn an_unknown_primary_funnel_fails_loading_and_validation() {
 }
 
 #[test]
+fn forbidden_patterns_the_guard_cannot_use_fail_loading_and_validation() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "g/profile.toml",
+        r#"[profile]
+name = "g"
+description = "d"
+extends = ["commerce"]
+
+[browser]
+forbidden = ["finalizar (a )?compra", "pagar (agora", "(compra)?", "re:\\bcpf\\b"]
+"#,
+    );
+    let search = search_in(tmp.path());
+    let err = format!("{:#}", Profile::load("g", &search).unwrap_err());
+    assert!(
+        err.contains("\"pagar (agora\" is not a valid regex")
+            && err.contains("\"(compra)?\" matches empty text")
+            && !err.contains("finalizar")
+            && !err.contains("cpf"),
+        "{err}"
+    );
+    let errors: Vec<String> = validate_with(tmp.path().join("g"), &search)
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.to_string())
+        .collect();
+    assert!(
+        errors.iter().any(|e| e.contains("[browser] forbidden")),
+        "{errors:?}"
+    );
+}
+
+#[test]
 fn diamond_extends_includes_each_profile_once() {
     let tmp = tempfile::tempdir().unwrap();
     write(

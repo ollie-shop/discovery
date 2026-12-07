@@ -4,6 +4,10 @@
 //! Texts are normalized (lowercase, accents stripped, punctuation → spaces) and plain
 //! patterns match on word boundaries, so `"Finalizar Compra"`, `"FINALIZAR-COMPRA"` and
 //! `"finalizar compra →"` all match `finalizar compra`, while `"PayPal"` does not match `pay`.
+//!
+//! `re:` patterns are regexes, case- and accent-insensitive, tried against the normalized text
+//! and against the text with its punctuation kept (lowercased, accents stripped), so
+//! `re:gerar (código|qr)` matches "Gerar codigo" and `re:pagar r\$` matches "Pagar R$ 10".
 
 use regex::Regex;
 
@@ -17,7 +21,7 @@ enum Matcher {
 impl Matcher {
     fn parse(p: &str) -> Option<Matcher> {
         if let Some(re) = p.strip_prefix("re:") {
-            match Regex::new(re) {
+            match compile_pattern(re) {
                 Ok(re) => Some(Matcher::Regex {
                     raw: p.to_string(),
                     re,
@@ -36,10 +40,12 @@ impl Matcher {
         }
     }
 
-    fn matches(&self, normalized: &str) -> bool {
+    fn matches(&self, text: &Haystack) -> bool {
         match self {
-            Matcher::Words { norm, .. } => format!(" {normalized} ").contains(&format!(" {norm} ")),
-            Matcher::Regex { re, .. } => re.is_match(normalized),
+            Matcher::Words { norm, .. } => {
+                format!(" {} ", text.normalized).contains(&format!(" {norm} "))
+            }
+            Matcher::Regex { re, .. } => re.is_match(&text.normalized) || re.is_match(&text.folded),
         }
     }
 
@@ -142,17 +148,51 @@ impl TransactionGuard {
     }
 }
 
+/// One text in the two forms the matchers read.
+struct Haystack {
+    /// [`normalize`]d: punctuation runs become one space.
+    normalized: String,
+    /// Lowercased, accents stripped, trimmed, punctuation kept (`r$`, `create_order`).
+    folded: String,
+}
+
+impl Haystack {
+    fn new(text: &str) -> Self {
+        Haystack {
+            normalized: normalize(text),
+            folded: fold(text.trim()),
+        }
+    }
+}
+
 fn first_match<'a>(matchers: &[Matcher], texts: &[&'a str]) -> Option<(String, &'a str)> {
     for text in texts {
         if text.trim().is_empty() {
             continue;
         }
-        let norm = normalize(text);
-        if let Some(m) = matchers.iter().find(|m| m.matches(&norm)) {
+        let hay = Haystack::new(text);
+        if let Some(m) = matchers.iter().find(|m| m.matches(&hay)) {
             return Some((m.raw().to_string(), *text));
         }
     }
     None
+}
+
+/// Compile a guard regex (the part after `re:`) the way the guard runs it: case-insensitive,
+/// with accented letters folded so `código` also matches "codigo".
+pub fn compile_pattern(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(&format!(
+        "(?i){}",
+        pattern.chars().map(fold_accent).collect::<String>()
+    ))
+}
+
+/// Lowercase and strip common Latin accents, keeping everything else.
+fn fold(s: &str) -> String {
+    s.chars()
+        .flat_map(|c| c.to_lowercase())
+        .map(fold_accent)
+        .collect()
 }
 
 fn clip(s: &str, max: usize) -> String {
@@ -168,8 +208,7 @@ fn clip(s: &str, max: usize) -> String {
 pub fn normalize(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut last_space = true;
-    for c in s.chars().flat_map(|c| c.to_lowercase()) {
-        let c = fold_accent(c);
+    for c in fold(s).chars() {
         if c.is_alphanumeric() {
             out.push(c);
             last_space = false;
@@ -326,5 +365,39 @@ mod tests {
         let g = TransactionGuard::new(&cfg);
         assert!(g.check_click(&["Buy it now"]).is_err());
         assert!(g.check_click(&["Place order"]).is_ok());
+    }
+
+    #[test]
+    fn regex_patterns_ignore_case_and_accents_and_see_punctuation() {
+        let cfg = BrowserConfig {
+            forbidden_patterns: vec![
+                r"re:\bpagar r\$".into(),
+                "re:gerar código".into(),
+                "re:N[UÚ]MERO".into(),
+            ],
+            ..Default::default()
+        };
+        let g = TransactionGuard::new(&cfg);
+        for t in ["Pagar R$ 10,00", "Gerar codigo", "GERAR CÓDIGO", "número"] {
+            assert!(g.check_click(&[t]).is_err(), "should block {t:?}");
+        }
+        for t in ["Pagar 10,00", "Gerar QR"] {
+            assert!(g.check_click(&[t]).is_ok(), "should allow {t:?}");
+        }
+    }
+
+    #[test]
+    fn profile_entries_become_regexes() {
+        let mut cfg = BrowserConfig {
+            forbidden_patterns: vec![],
+            ..Default::default()
+        };
+        cfg.add_profile_forbidden(&["finalizar (a )?compra".into(), "re:x".into(), "re:x".into()]);
+        assert_eq!(cfg.forbidden_patterns, ["re:finalizar (a )?compra", "re:x"]);
+        assert!(
+            TransactionGuard::new(&cfg)
+                .check_click(&["Finalizar a compra"])
+                .is_err()
+        );
     }
 }

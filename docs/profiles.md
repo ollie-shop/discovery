@@ -233,7 +233,7 @@ expression.
 ```toml
 [browser]
 allow_transactions = false          # never complete a real transaction (default)
-forbidden = ["place (your )?order", "\\bcvv\\b"]   # case-insensitive regexes over button/link text, field labels, URLs
+forbidden = ["place (your )?order", "\\bcvv\\b"]   # regexes the transaction guard refuses to click (see below)
 block_hosts = ["google-analytics.com"]             # blocked while tasting
 devices = ["mobile", "desktop", "tablet"]
 url_params = { synthetic = "1" }    # appended to every navigated URL
@@ -241,6 +241,21 @@ url_params = { synthetic = "1" }    # appended to every navigated URL
 [browser.headers]                   # sent only to the target's hosts
 x-vercel-protection-bypass = "${VERCEL_AUTOMATION_BYPASS_SECRET}"
 ```
+
+`forbidden` entries are regexes, matched case- and accent-insensitively (`c[oó]digo` and
+`código` both match "Codigo"), against the text both with its punctuation and with punctuation
+runs turned into spaces, so `\bpagar (r\$|agora)` matches "Pagar R$ 10". They add to the
+built-in list and are checked against:
+
+- what is clicked, or pressed with Enter or Space: the agent's description of the element, its
+  visible text, aria-label and value, and its line in the page snapshot;
+- the submit buttons of a form typed into with `submit`;
+- the names of draft tools a page exposes.
+
+They are not checked against the labels of fields typed into (payment fields have their own
+built-in list) or against URLs. A profile fails to load, so a run stops before browsing and
+`discovery profiles validate` reports it, when an entry does not compile (the guard would skip it)
+or matches empty text (it would block every click). A leading `re:` is accepted and ignored.
 
 `headers` reach only the target's hosts, never third parties. Write a secret as a whole-value
 `${VAR}` (or `${VAR:-}`): the browser process reads it from the environment at request time, so it

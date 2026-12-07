@@ -17,5 +17,6 @@
 | [0013](0013-crate-names.md) | Crate names: `discovery-ai` | Accepted |
 | [0014](0014-builtin-content-in-profile-crate.md) | The built-in profiles and knowledge packs live in the profile crate | Accepted |
 | [0015](0015-connectors-are-sources-not-profiles.md) | Built-in connectors are data sources, not profiles | Accepted |
+| [0016](0016-profile-forbidden-entries-are-regexes.md) | Profile `forbidden` entries are regexes, matched without regard to case or accents | Proposed |
 
 Template: Context → Decision → Consequences (→ Alternatives).
