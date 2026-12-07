@@ -135,12 +135,18 @@ impl RunPaths {
         Ok(())
     }
 
-    /// Path relative to the run root (for storing in evidence records).
+    /// Path relative to the run root (for storing in evidence records), with `/` separators on
+    /// every OS so `report.json` and the notes the model reads look the same everywhere. A path
+    /// outside the run root is returned as is.
     pub fn relative(&self, p: &Path) -> String {
-        p.strip_prefix(&self.root)
-            .unwrap_or(p)
-            .to_string_lossy()
-            .into_owned()
+        match p.strip_prefix(&self.root) {
+            Ok(rel) => rel
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/"),
+            Err(_) => p.to_string_lossy().into_owned(),
+        }
     }
 }
 
@@ -185,5 +191,20 @@ pub struct RunContext {
 impl RunContext {
     pub fn is_cancelled(&self) -> bool {
         self.cancel.is_cancelled()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relative_paths_use_forward_slashes() {
+        let root = std::env::temp_dir().join("run-1");
+        let paths = RunPaths::new(&root);
+        let file = paths.transcripts_dir().join("tester-1").join("call-1.txt");
+        assert_eq!(paths.relative(&file), "transcripts/tester-1/call-1.txt");
+        let outside = std::env::temp_dir().join("elsewhere.txt");
+        assert_eq!(paths.relative(&outside), outside.to_string_lossy());
     }
 }

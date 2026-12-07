@@ -684,13 +684,10 @@ fn extends_merges_by_id_maps_and_scalars() {
         .map(|s| s["id"].as_str().unwrap())
         .collect();
     assert_eq!(ids, vec!["a", "ph", "pl"]);
-    assert!(
-        p.data_sources[0]["path"]
-            .as_str()
-            .unwrap()
-            .ends_with("child/data/child.csv")
-    );
-    assert!(Path::new(p.data_sources[0]["path"].as_str().unwrap()).is_absolute());
+    // Compare path components, not strings: on Windows the path is `\\?\C:\…\child\data\child.csv`.
+    let data_path = Path::new(p.data_sources[0]["path"].as_str().unwrap());
+    assert!(data_path.ends_with("child/data/child.csv"), "{data_path:?}");
+    assert!(data_path.is_absolute());
     assert_eq!(
         p.data_sources[1]["project_id"], "${PID}",
         "secrets stay raw"
@@ -719,9 +716,10 @@ fn extends_merges_by_id_maps_and_scalars() {
     }
     match &p.manifest.target.resolvers[1] {
         ResolverDecl::Command(c) => {
+            let script = Path::new(&c.command[0]);
             assert!(
-                c.command[0].ends_with("child/resolve.sh")
-                    && Path::new(&c.command[0]).is_absolute()
+                script.ends_with("child/resolve.sh") && script.is_absolute(),
+                "{script:?}"
             );
             assert!(c.cwd.as_deref().unwrap().ends_with("child"));
         }
