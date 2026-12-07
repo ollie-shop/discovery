@@ -67,7 +67,9 @@ pub struct BrowserConfig {
     /// Lift the transaction guard (test stores only).
     pub allow_transactions: bool,
     /// Button/element texts that would complete a transaction. Plain text matches whole words
-    /// case- and accent-insensitively; prefix with `re:` for a regex over the normalized text.
+    /// case- and accent-insensitively; prefix with `re:` for a case- and accent-insensitive
+    /// regex, tried against the normalized text and the text with its punctuation kept.
+    /// Profile entries are always regexes: see [`BrowserConfig::add_profile_forbidden`].
     pub forbidden_patterns: Vec<String>,
     /// Field descriptors (name, id, label, autocomplete, placeholder) of payment inputs.
     pub payment_field_patterns: Vec<String>,
@@ -127,6 +129,21 @@ impl Default for BrowserConfig {
 }
 
 impl BrowserConfig {
+    /// Add a profile's `[browser].forbidden` entries. Profiles write regexes, so each entry
+    /// becomes a `re:` pattern (an entry that already starts with `re:` is kept as is).
+    pub fn add_profile_forbidden(&mut self, patterns: &[String]) {
+        for p in patterns {
+            let p = if p.starts_with("re:") {
+                p.clone()
+            } else {
+                format!("re:{p}")
+            };
+            if !self.forbidden_patterns.contains(&p) {
+                self.forbidden_patterns.push(p);
+            }
+        }
+    }
+
     /// Resolve a device spec (`desktop`, `mobile`, `tablet`, or a device name) into a
     /// Playwright device name (`None` = desktop viewport).
     pub fn resolve_device(&self, spec: &str) -> Option<String> {

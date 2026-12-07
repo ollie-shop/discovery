@@ -141,13 +141,7 @@ fn browser_config(
     let prefs = &profile.browser;
     cfg.headless = !args.headed;
     cfg.allow_transactions = args.allow_transactions || prefs.allow_transactions;
-    if !prefs.forbidden.is_empty() {
-        for f in &prefs.forbidden {
-            if !cfg.forbidden_patterns.contains(f) {
-                cfg.forbidden_patterns.push(f.clone());
-            }
-        }
-    }
+    cfg.add_profile_forbidden(&prefs.forbidden);
     for h in &prefs.block_hosts {
         if !cfg.block_hosts.contains(h) {
             cfg.block_hosts.push(h.clone());

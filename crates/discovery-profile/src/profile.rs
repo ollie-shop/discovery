@@ -704,6 +704,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         m.prompts.extend(c.prompts.clone());
     }
     m.browser.allow_transactions = browser_allow;
+    check_forbidden(&m.browser.forbidden)?;
     m.segmentation.features_sql = features_sql.clone();
     if let Some(id) = &primary_funnel {
         put_first(&mut funnels, id)?;
@@ -803,6 +804,29 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         manifest: m,
         warnings,
     })
+}
+
+/// `[browser].forbidden` entries are regexes the transaction guard runs case-insensitively
+/// (ADR 0016). The guard drops one that doesn't compile, and one that matches empty text blocks
+/// every click, so either fails loading instead of a run browsing with a weaker guard. This
+/// compiles the same string as the guard (`discovery_browser::guard::compile_pattern`); the
+/// guard's accent-folded copy only adds matches, so it is not checked here.
+fn check_forbidden(patterns: &[String]) -> anyhow::Result<()> {
+    let mut problems = vec![];
+    for p in patterns {
+        let re = p.strip_prefix("re:").unwrap_or(p);
+        match regex::Regex::new(&format!("(?i){re}")) {
+            Err(e) => problems.push(format!("{p:?} is not a valid regex ({e})")),
+            Ok(r) if r.is_match("") => problems.push(format!(
+                "{p:?} matches empty text and would block every click"
+            )),
+            Ok(_) => {}
+        }
+    }
+    if !problems.is_empty() {
+        anyhow::bail!("[browser] forbidden: {}", problems.join("; "));
+    }
+    Ok(())
 }
 
 /// Move the primary funnel to the front: the data tools, the brief and the prompts take the first

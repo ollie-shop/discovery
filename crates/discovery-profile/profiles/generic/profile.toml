@@ -19,8 +19,9 @@ shoppers = ["taxonomies/shoppers.toml"]
 [browser]
 allow_transactions = false
 devices = ["mobile", "desktop"]
-# Case-insensitive regexes over button/link text, field labels and URLs. The transaction guard
-# refuses to click or type into anything that matches (English, Portuguese, Spanish).
+# Case- and accent-insensitive regexes over the text of what is clicked or submitted (English,
+# Portuguese, Spanish). The transaction guard refuses those clicks. Field labels and URLs are
+# not checked; see docs/profiles.md.
 forbidden = [
   "place (your )?order",
   "pay now",
