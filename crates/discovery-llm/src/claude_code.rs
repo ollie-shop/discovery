@@ -14,6 +14,11 @@
 //!   `user` if your auth depends on user settings such as `apiKeyHelper`).
 //!   `--bare` is deliberately **not** used: it disables OAuth/keychain auth.
 //! * The `result` text is parsed with the text tool protocol into `Text` / `ToolUse` blocks.
+//! * A safety stop (`safety_stops > 0`, or the model saying a safety classifier stopped it when
+//!   the CLI does not report the count) is a [`StopReason::Refusal`]: the CLI already continued
+//!   once after the stop, so the reply is not retried and its tool calls are dropped.
+//! * [`LlmResponse::raw`] keeps the CLI result JSON (without the reply text, the login's expiry
+//!   or denied tool calls), the wall-clock time of the call and `claude --version`.
 //!
 //! Images cannot be passed and are rendered as `[image omitted]`. Timeout: `timeout_secs`
 //! from [`LlmConfig`] (`DISCOVERY_CLAUDE_CODE_TIMEOUT`, default 900s). Binary:
@@ -21,12 +26,14 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use discovery_core::Usage;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
+use tokio::sync::OnceCell;
 
 use crate::config::LlmConfig;
 use crate::http_util::truncate;
@@ -43,6 +50,8 @@ pub struct ClaudeCodeProvider {
     bin: PathBuf,
     timeout: Duration,
     setting_sources: String,
+    /// `claude --version`, read once (shared by clones); `None` when it could not be read.
+    version: Arc<OnceCell<Option<String>>>,
 }
 
 impl ClaudeCodeProvider {
@@ -57,13 +66,38 @@ impl ClaudeCodeProvider {
                 .unwrap_or_else(|| "claude".into()),
             timeout: Duration::from_secs(cfg.timeout_secs.max(1)),
             setting_sources: env("DISCOVERY_CLAUDE_CODE_SETTING_SOURCES").unwrap_or_default(),
+            version: Arc::default(),
         }
     }
 
     /// Use a specific `claude` binary.
     pub fn with_binary(mut self, bin: impl Into<PathBuf>) -> Self {
         self.bin = bin.into();
+        self.version = Arc::default();
         self
+    }
+
+    /// The CLI's `--version` line, read on the first call and kept for the run.
+    async fn cli_version(&self) -> Option<String> {
+        self.version
+            .get_or_init(|| async {
+                let run = tokio::process::Command::new(&self.bin)
+                    .arg("--version")
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .kill_on_drop(true)
+                    .output();
+                match tokio::time::timeout(self.timeout.min(Duration::from_secs(20)), run).await {
+                    Ok(Ok(o)) if o.status.success() => {
+                        let v = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                        (!v.is_empty()).then_some(v)
+                    }
+                    _ => None,
+                }
+            })
+            .await
+            .clone()
     }
 
     /// Override the per-call timeout.
@@ -146,7 +180,9 @@ impl LlmProvider for ClaudeCodeProvider {
             .await
             .map_err(|e| LlmError::Config(format!("cannot write system prompt file: {e}")))?;
         let prompt = text_tools::render_transcript(&request.messages);
+        let cli_version = self.cli_version().await;
 
+        let started = Instant::now();
         let mut child = tokio::process::Command::new(&self.bin)
             .args(self.build_args(&request, &system_file))
             .current_dir(dir.path())
@@ -186,14 +222,21 @@ impl LlmProvider for ClaudeCodeProvider {
         };
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
+        let wall_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let next_id = text_tools::count_tool_uses(&request.messages) + 1;
-        parse_cli_output(
+        let mut resp = parse_cli_output(
             &stdout,
             &stderr,
             output.status.success(),
             &request.model,
             next_id,
-        )
+        )?;
+        // Measured here, not reported by the CLI: its `duration_ms` can leave time out.
+        if let Some(Value::Object(raw)) = resp.raw.as_mut() {
+            raw.insert("wall_ms".into(), json!(wall_ms));
+            raw.insert("cli_version".into(), json!(cli_version));
+        }
+        Ok(resp)
     }
 }
 
@@ -263,6 +306,21 @@ fn classify_error(status: Option<u64>, text: &str) -> LlmError {
     }
 }
 
+/// What the model writes after the CLI's own note on a safety stop ("Tell the person that an
+/// automated safety check stopped the response"). Lowercase.
+const SAFETY_STOP_TEXT: &str = "safety classifier stopped";
+
+/// Did a safety stop happen during this call? When the API refuses, the CLI withholds the reply,
+/// continues once with a note, and returns the model's answer to that note as a normal `end_turn`
+/// result. It counts the stop in `safety_stops`; a CLI that does not report the count is judged
+/// by the model's answer.
+fn safety_stopped(v: &Value, result: &str) -> bool {
+    match v.get("safety_stops").and_then(Value::as_u64) {
+        Some(n) => n > 0,
+        None => result.to_lowercase().contains(SAFETY_STOP_TEXT),
+    }
+}
+
 /// Parse the CLI's `--output-format json` output into a response.
 pub fn parse_cli_output(
     stdout: &str,
@@ -309,6 +367,7 @@ pub fn parse_cli_output(
         .any(|b| matches!(b, ContentBlock::ToolUse { .. }));
     let stop = match v.get("stop_reason").and_then(Value::as_str) {
         Some("refusal") => StopReason::Refusal,
+        _ if safety_stopped(&v, result) => StopReason::Refusal,
         _ if has_tools => StopReason::ToolUse,
         Some("max_tokens") => StopReason::MaxTokens,
         _ => StopReason::EndTurn,
@@ -341,7 +400,24 @@ pub fn parse_cli_output(
         stop_reason: stop,
         usage,
         model,
+        raw: Some(json!({ "cli_result": cli_metadata(&v) })),
     })
+}
+
+/// Fields of the CLI result that are not kept: the reply text (already in the transcript), the
+/// login's expiry, and denied tool calls (their input could hold anything).
+const DROPPED_CLI_FIELDS: [&str; 3] = ["result", "credential_expires_at", "permission_denials"];
+
+/// The CLI result minus [`DROPPED_CLI_FIELDS`]. Every other field is kept, including ones this
+/// version of discovery does not read: that is how `safety_stops` would have been found.
+fn cli_metadata(v: &Value) -> Value {
+    let mut kept = v.clone();
+    if let Some(o) = kept.as_object_mut() {
+        for k in DROPPED_CLI_FIELDS {
+            o.remove(k);
+        }
+    }
+    kept
 }
 
 #[cfg(test)]
@@ -408,6 +484,62 @@ mod tests {
         let r = parse_cli_output(&out.to_string(), "", true, "m", 1).unwrap();
         assert_eq!(r.stop_reason, StopReason::Refusal);
         assert!(r.message().tool_uses().is_empty());
+    }
+
+    /// After an API refusal the CLI (2.1.337) withholds the reply, counts it in `safety_stops`,
+    /// continues once with a note, and returns the model's answer to that note as a normal
+    /// `end_turn` result: here a taster that says it was stopped and calls `finish`.
+    #[test]
+    fn safety_stop_is_a_refusal() {
+        let stopped = "A safety classifier stopped my previous reply, and I won't recreate it.\n\
+                       <tool_call>{\"name\": \"finish\", \"input\": {\"summary\": \"done\"}}</tool_call>";
+        let out = |safety_stops: Option<u64>, result: &str| {
+            let mut v = json!({"type":"result","subtype":"success","is_error":false,"stop_reason":"end_turn",
+                "num_turns":2,"terminal_reason":"completed","result":result});
+            if let Some(n) = safety_stops {
+                v["safety_stops"] = json!(n);
+            }
+            parse_cli_output(&v.to_string(), "", true, "m", 1).unwrap()
+        };
+
+        let r = out(Some(1), stopped);
+        assert_eq!(r.stop_reason, StopReason::Refusal);
+        assert!(
+            r.message().tool_uses().is_empty(),
+            "finish from a stopped call never runs"
+        );
+        // The count alone is enough, whatever the model wrote.
+        assert_eq!(
+            out(
+                Some(1),
+                "<tool_call>{\"name\": \"finish\", \"input\": {}}</tool_call>"
+            )
+            .stop_reason,
+            StopReason::Refusal
+        );
+        // A CLI that does not report the count: the model's sentence is the fallback.
+        assert_eq!(out(None, stopped).stop_reason, StopReason::Refusal);
+        // A CLI that reports zero stops: the count wins over the text.
+        assert_eq!(out(Some(0), stopped).stop_reason, StopReason::ToolUse);
+    }
+
+    #[test]
+    fn keeps_the_cli_result_without_text_or_credentials() {
+        let out = json!({"type":"result","subtype":"success","is_error":false,"stop_reason":"end_turn",
+            "num_turns":1,"terminal_reason":"completed","safety_stops":0,"duration_ms":1200,
+            "result":"PONG","session_id":"s-1","credential_expires_at":1796500000,
+            "permission_denials":[{"tool_name":"Bash","tool_input":{"command":"ls"}}],
+            "usage":{"input_tokens":3,"output_tokens":7,"output_tokens_details":{"thinking_tokens":5}}});
+        let r = parse_cli_output(&out.to_string(), "", true, "m", 1).unwrap();
+        let raw = r.raw.expect("raw CLI metadata kept");
+        let cli = &raw["cli_result"];
+        assert_eq!(cli["num_turns"], 1);
+        assert_eq!(cli["stop_reason"], "end_turn");
+        assert_eq!(cli["safety_stops"], 0);
+        assert_eq!(cli["usage"]["output_tokens_details"]["thinking_tokens"], 5);
+        for dropped in ["result", "credential_expires_at", "permission_denials"] {
+            assert!(cli.get(dropped).is_none(), "{dropped} must not be kept");
+        }
     }
 
     #[test]
@@ -495,7 +627,8 @@ mod tests {
         let out = dir.path().join("out.json");
         std::fs::write(&out, OK).unwrap();
         let script = format!(
-            "cat > '{}'\ntest -f system-prompt.md || exit 3\ncat '{}'",
+            "if [ \"$1\" = --version ]; then echo '9.9.9 (Claude Code)'; exit 0; fi\n\
+             cat > '{}'\ntest -f system-prompt.md || exit 3\ncat '{}'",
             log.display(),
             out.display()
         );
@@ -533,6 +666,11 @@ mod tests {
         let sent = std::fs::read_to_string(&log).unwrap();
         assert!(sent.contains("<conversation>") && sent.contains("[image omitted (image/png)]"));
         assert!(!sent.contains("AAAA"));
+        // Measured by the provider, not reported by the CLI.
+        let raw = resp.raw.expect("raw metadata");
+        assert_eq!(raw["cli_version"], "9.9.9 (Claude Code)");
+        assert!(raw["wall_ms"].is_u64(), "{raw}");
+        assert_eq!(raw["cli_result"]["subtype"], "success");
     }
 
     #[cfg(unix)]

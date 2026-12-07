@@ -3,12 +3,18 @@ mod common;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
+use async_trait::async_trait;
 use common::*;
 use discovery_agent::engine::EngineDeps;
 use discovery_agent::{AgentRuntime, DemoProvider, EngineConfig, run_engine};
 use discovery_core::{
-    DataCoverage, DataLevel, HypothesisStatus, Phase, Report, RunEvent, RunStatus,
+    CoverageStatus, DataCoverage, DataLevel, HypothesisStatus, Phase, Report, RunEvent, RunStatus,
 };
+use discovery_llm::{
+    ContentBlock, LlmError, LlmProvider, LlmRequest, LlmResponse, ProviderCapabilities, StopReason,
+    StreamSink,
+};
+use serde_json::json;
 
 #[tokio::test]
 async fn demo_run_produces_a_complete_report() {
@@ -147,6 +153,88 @@ async fn demo_run_produces_a_complete_report() {
     }
     assert!(started && finished);
     assert_eq!(phases, 8);
+}
+
+/// The demo provider, except that every call of `taster-2` is stopped by the provider (a
+/// safety stop): the reply says so and calls `finish`, as seen in a real `claude-code` run.
+struct StopTaster2(DemoProvider);
+
+#[async_trait]
+impl LlmProvider for StopTaster2 {
+    fn id(&self) -> &str {
+        self.0.id()
+    }
+    fn capabilities(&self) -> ProviderCapabilities {
+        self.0.capabilities()
+    }
+    async fn complete(
+        &self,
+        req: LlmRequest,
+        on: Option<StreamSink<'_>>,
+    ) -> Result<LlmResponse, LlmError> {
+        if req.agent_id != "taster-2" {
+            return self.0.complete(req, on).await;
+        }
+        resp(
+            vec![
+                ContentBlock::text(
+                    "A safety classifier stopped my previous reply, and I won't recreate it.",
+                ),
+                tool_use("fin", "finish", json!({"summary": "stopped"})),
+            ],
+            StopReason::Refusal,
+        )
+    }
+}
+
+#[tokio::test]
+async fn taster_stopped_by_the_provider_is_skipped_not_completed() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = run_context(dir.path());
+    let mut rx = run.events.subscribe();
+    let rt = AgentRuntime::new(
+        Arc::new(StopTaster2(DemoProvider::new())),
+        "mock/demo",
+        run.clone(),
+    );
+    let mut deps = EngineDeps::new(rt);
+    deps.data = Some(fake_data_tools());
+    deps.browser = Some(Arc::new(FakeBrowser::default()));
+    let cfg = EngineConfig {
+        tasters: 2,
+        top_k: 1,
+        ..Default::default()
+    };
+
+    let report = run_engine(cfg, deps).await.unwrap();
+
+    let mut taste = None;
+    while let Ok(env) = rx.try_recv() {
+        if let RunEvent::PhaseFinished {
+            phase: Phase::Taste,
+            summary,
+        } = env.event
+        {
+            taste = Some(summary);
+        }
+    }
+    assert_eq!(
+        taste.as_deref(),
+        Some("1/2 synthetic shoppers completed, 1 stopped by the provider")
+    );
+    let skipped: Vec<_> = report
+        .coverage
+        .iter()
+        .filter(|c| c.status == CoverageStatus::Skipped && c.area.starts_with("taste: "))
+        .collect();
+    assert_eq!(skipped.len(), 1, "coverage: {:?}", report.coverage);
+    assert!(
+        skipped[0].conclusion.contains("provider stopped")
+            && skipped[0].conclusion.contains("transcripts/taster-2.jsonl"),
+        "{}",
+        skipped[0].conclusion
+    );
+    assert_eq!(report.run.status, RunStatus::Partial);
 }
 
 #[tokio::test]

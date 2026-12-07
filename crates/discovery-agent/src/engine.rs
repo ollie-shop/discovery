@@ -646,13 +646,20 @@ impl Engine {
                 .collect()
                 .await;
         let mut done = 0;
+        let mut stopped = 0;
         for o in outcomes.iter().flatten() {
             self.absorb(o);
             if o.status.is_success() {
                 done += 1;
+            } else if o.status == OutcomeStatus::Refused {
+                stopped += 1;
             }
         }
-        format!("{done}/{n} synthetic shoppers completed")
+        let mut summary = format!("{done}/{n} synthetic shoppers completed");
+        if stopped > 0 {
+            summary.push_str(&format!(", {stopped} stopped by the provider"));
+        }
+        summary
     }
 
     async fn taster(
@@ -713,6 +720,26 @@ impl Engine {
         let spec = self.spec("taster", name, Phase::Taste, tools, task, self.turns(40));
         let o = run_agent(spec, &self.rt).await;
         toolset.close().await;
+        if o.status == OutcomeStatus::Refused {
+            // Its findings are missing, not absent: say so in the coverage ledger.
+            let paths = &self.rt.run.paths;
+            let transcript = paths.relative(
+                &paths
+                    .transcripts_dir()
+                    .join(format!("{}.jsonl", o.agent_id)),
+            );
+            self.rt.run.blackboard.add_coverage(CoverageEntry {
+                area: format!("taste: {}", shopper.label),
+                status: CoverageStatus::Skipped,
+                conclusion: format!(
+                    "provider stopped this shopper after {} turn(s) (a refusal or safety stop); \
+                     its last tool calls were not run. Transcript: {transcript}",
+                    o.turns
+                ),
+                number: None,
+                created_by: "engine".into(),
+            });
+        }
         Some(o)
     }
 

@@ -184,6 +184,10 @@ pub struct LlmResponse {
     pub usage: Usage,
     /// Model that actually served the request.
     pub model: String,
+    /// Provider metadata about the call, written to the agent's transcript as is (never the
+    /// prompt or the reply text). The `claude-code` provider keeps the CLI's result JSON here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw: Option<Value>,
 }
 
 impl LlmResponse {
@@ -205,6 +209,7 @@ impl LlmResponse {
                 ..Usage::default()
             },
             model: "mock".into(),
+            raw: None,
         }
     }
 
@@ -222,6 +227,7 @@ impl LlmResponse {
                 ..Usage::default()
             },
             model: "mock".into(),
+            raw: None,
         }
     }
 }

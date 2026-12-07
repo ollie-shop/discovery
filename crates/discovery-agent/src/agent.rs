@@ -213,6 +213,9 @@ pub async fn run_agent(spec: AgentSpec, rt: &AgentRuntime) -> AgentOutcome {
             }
         };
         turns += 1;
+        if let Some(raw) = &resp.raw {
+            transcript.write("llm_raw", json!({ "turn": turns, "raw": raw }));
+        }
 
         let mut call_usage = resp.usage.clone();
         if call_usage.llm_calls == 0 {

@@ -90,6 +90,29 @@ async fn finish_ends_the_agent_and_writes_transcript() {
 }
 
 #[tokio::test]
+async fn provider_metadata_goes_to_the_transcript() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = run_context(dir.path());
+    let mut stopped = resp(vec![ContentBlock::text("stopped")], StopReason::Refusal);
+    if let Ok(r) = stopped.as_mut() {
+        r.raw = Some(json!({"cli_result": {"safety_stops": 1, "num_turns": 2}, "wall_ms": 40}));
+    }
+    let rt = runtime(Scripted::new(vec![stopped]), run.clone());
+    let out = run_agent(spec(Default::default()), &rt).await;
+    assert_eq!(out.status, OutcomeStatus::Refused);
+    let lines =
+        std::fs::read_to_string(run.paths.transcripts_dir().join("tester-1.jsonl")).unwrap();
+    let raw: Vec<serde_json::Value> = lines
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter(|v| v["kind"] == "llm_raw")
+        .collect();
+    assert_eq!(raw.len(), 1, "one line per call: {lines}");
+    assert_eq!(raw[0]["turn"], 1);
+    assert_eq!(raw[0]["raw"]["cli_result"]["safety_stops"], 1);
+}
+
+#[tokio::test]
 async fn plain_text_gets_one_nudge_then_ends() {
     let dir = tempfile::tempdir().unwrap();
     let llm = Scripted::new(vec![text("thinking out loud"), text("still talking")]);
