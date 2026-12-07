@@ -340,7 +340,7 @@ pub fn detail_lines(st: &RunState, h: &Hypothesis, w: usize) -> Vec<Line<'static
                 .into_iter()
                 .map(|(name, ok)| {
                     let (icon, style) = if ok {
-                        ("✔ ", theme::accent())
+                        ("✔ ", theme::ok())
                     } else {
                         ("✗ ", theme::red())
                     };
