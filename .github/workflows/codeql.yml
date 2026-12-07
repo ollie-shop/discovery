@@ -35,6 +35,9 @@ jobs:
     permissions:
       contents: read
       security-events: write
+    env:
+      CODEQL_EXTRACTOR_RUST_OPTION_CARGO_FEATURES: duckdb/json,duckdb/parquet # not bundled-duckdb
+      DUCKDB_DOWNLOAD_LIB: "1" # don't compile DuckDB's C++, as in ci.yml
     strategy:
       fail-fast: false
       matrix:
