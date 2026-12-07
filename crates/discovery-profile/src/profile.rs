@@ -808,7 +808,9 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
 
 /// `[browser].forbidden` entries are regexes the transaction guard runs case-insensitively
 /// (ADR 0016). The guard drops one that doesn't compile, and one that matches empty text blocks
-/// every click, so either fails loading: a run stops before browsing with a weaker guard.
+/// every click, so either fails loading instead of a run browsing with a weaker guard. This
+/// compiles the same string as the guard (`discovery_browser::guard::compile_pattern`); the
+/// guard's accent-folded copy only adds matches, so it is not checked here.
 fn check_forbidden(patterns: &[String]) -> anyhow::Result<()> {
     let mut problems = vec![];
     for p in patterns {

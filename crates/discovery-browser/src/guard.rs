@@ -5,26 +5,36 @@
 //! patterns match on word boundaries, so `"Finalizar Compra"`, `"FINALIZAR-COMPRA"` and
 //! `"finalizar compra →"` all match `finalizar compra`, while `"PayPal"` does not match `pay`.
 //!
-//! `re:` patterns are regexes, case- and accent-insensitive, tried against the normalized text
-//! and against the text with its punctuation kept (lowercased, accents stripped), so
-//! `re:gerar (código|qr)` matches "Gerar codigo" and `re:pagar r\$` matches "Pagar R$ 10".
+//! `re:` patterns are case-insensitive regexes. The pattern as written runs against the text in
+//! three forms (lowercased, accents folded, normalized), and a copy with its accented letters
+//! folded outside `[...]` runs against the folded forms, so `re:gerar (código|qr)` matches
+//! "Gerar codigo" and `re:pagar r\$` matches "Pagar R$ 10". The pattern as written is what
+//! must compile; the folded copy only adds matches, and is skipped if folding breaks it.
 
 use regex::Regex;
 
 use crate::config::BrowserConfig;
 
 enum Matcher {
-    Words { raw: String, norm: String },
-    Regex { raw: String, re: Regex },
+    Words {
+        raw: String,
+        norm: String,
+    },
+    Regex {
+        raw: String,
+        re: Regex,
+        folded: Option<Regex>,
+    },
 }
 
 impl Matcher {
     fn parse(p: &str) -> Option<Matcher> {
         if let Some(re) = p.strip_prefix("re:") {
             match compile_pattern(re) {
-                Ok(re) => Some(Matcher::Regex {
+                Ok(compiled) => Some(Matcher::Regex {
                     raw: p.to_string(),
-                    re,
+                    re: compiled,
+                    folded: Regex::new(&format!("(?i){}", fold_pattern(re))).ok(),
                 }),
                 Err(e) => {
                     tracing::warn!("ignoring invalid guard pattern `{p}`: {e}");
@@ -45,7 +55,14 @@ impl Matcher {
             Matcher::Words { norm, .. } => {
                 format!(" {} ", text.normalized).contains(&format!(" {norm} "))
             }
-            Matcher::Regex { re, .. } => re.is_match(&text.normalized) || re.is_match(&text.folded),
+            Matcher::Regex { re, folded, .. } => {
+                [&text.lower, &text.folded, &text.normalized]
+                    .iter()
+                    .any(|t| re.is_match(t))
+                    || folded
+                        .as_ref()
+                        .is_some_and(|f| f.is_match(&text.folded) || f.is_match(&text.normalized))
+            }
         }
     }
 
@@ -148,19 +165,22 @@ impl TransactionGuard {
     }
 }
 
-/// One text in the two forms the matchers read.
+/// One text in the three forms the matchers read.
 struct Haystack {
-    /// [`normalize`]d: punctuation runs become one space.
-    normalized: String,
+    /// Lowercased and trimmed; accents and punctuation kept ("código", `r$`).
+    lower: String,
     /// Lowercased, accents stripped, trimmed, punctuation kept (`r$`, `create_order`).
     folded: String,
+    /// [`normalize`]d: punctuation runs become one space.
+    normalized: String,
 }
 
 impl Haystack {
     fn new(text: &str) -> Self {
         Haystack {
-            normalized: normalize(text),
+            lower: text.trim().to_lowercase(),
             folded: fold(text.trim()),
+            normalized: normalize(text),
         }
     }
 }
@@ -178,13 +198,41 @@ fn first_match<'a>(matchers: &[Matcher], texts: &[&'a str]) -> Option<(String, &
     None
 }
 
-/// Compile a guard regex (the part after `re:`) the way the guard runs it: case-insensitive,
-/// with accented letters folded so `código` also matches "codigo".
+/// Compile a guard regex (the part after `re:`) as written, case-insensitive. This is the regex
+/// that must compile: profile loading checks the same string (`discovery-profile`,
+/// `check_forbidden`).
 pub fn compile_pattern(pattern: &str) -> Result<Regex, regex::Error> {
-    Regex::new(&format!(
-        "(?i){}",
-        pattern.chars().map(fold_accent).collect::<String>()
-    ))
+    Regex::new(&format!("(?i){pattern}"))
+}
+
+/// Fold the accented letters of a regex outside character classes, so `código` also matches
+/// "codigo". Classes are left alone: folding a range's ends can break it (`[Ü-ç]` → `[u-c]`),
+/// and a class like `[oó]` already lists the plain letter. Escapes are copied untouched.
+fn fold_pattern(pattern: &str) -> String {
+    let mut out = String::with_capacity(pattern.len());
+    let mut depth = 0usize;
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                out.push(c);
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+            }
+            '[' => {
+                depth += 1;
+                out.push(c);
+            }
+            ']' if depth > 0 => {
+                depth -= 1;
+                out.push(c);
+            }
+            _ if depth == 0 => out.push(fold_accent(c)),
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 /// Lowercase and strip common Latin accents, keeping everything else.
@@ -220,15 +268,17 @@ pub fn normalize(s: &str) -> String {
     out.trim_end().to_string()
 }
 
+/// Strip common Latin accents. Uppercase letters fold too, to lowercase: texts are lowercased
+/// first anyway, and patterns are case-insensitive.
 fn fold_accent(c: char) -> char {
     match c {
-        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => 'a',
-        'é' | 'è' | 'ê' | 'ë' => 'e',
-        'í' | 'ì' | 'î' | 'ï' => 'i',
-        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
-        'ú' | 'ù' | 'û' | 'ü' => 'u',
-        'ç' => 'c',
-        'ñ' => 'n',
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ä' | 'Å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
+        'ç' | 'Ç' => 'c',
+        'ñ' | 'Ñ' => 'n',
         other => other,
     }
 }
@@ -399,5 +449,28 @@ mod tests {
                 .check_click(&["Finalizar a compra"])
                 .is_err()
         );
+    }
+
+    fn only(patterns: &[&str]) -> TransactionGuard {
+        TransactionGuard::new(&BrowserConfig {
+            forbidden_patterns: patterns.iter().map(|p| p.to_string()).collect(),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn uppercase_accents_in_a_pattern_match_with_or_without_accents() {
+        let g = only(&["re:GERAR CÓDIGO PIX"]);
+        for t in ["Gerar código Pix", "Gerar codigo Pix", "GERAR CÓDIGO PIX"] {
+            assert!(g.check_click(&[t]).is_err(), "should block {t:?}");
+        }
+    }
+
+    #[test]
+    fn a_class_that_folding_would_break_is_kept() {
+        // `[Ü-ç]` is a valid range (U+00DC..U+00E7); folding its ends naively gives `[u-c]`.
+        let g = only(&[r"re:\bx[Ü-ç]"]);
+        assert!(g.check_click(&["xä"]).is_err());
+        assert!(g.check_click(&["xb"]).is_ok());
     }
 }

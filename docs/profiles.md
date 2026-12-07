@@ -243,8 +243,9 @@ x-vercel-protection-bypass = "${VERCEL_AUTOMATION_BYPASS_SECRET}"
 ```
 
 `forbidden` entries are regexes, matched case- and accent-insensitively (`c[oó]digo` and
-`código` both match "Codigo"), against the text both with its punctuation and with punctuation
-runs turned into spaces, so `\bpagar (r\$|agora)` matches "Pagar R$ 10". They add to the
+`código` both match "Codigo"; accents inside `[...]` are not folded, so list the plain letter
+too), against the text both with its punctuation and with punctuation runs turned into spaces,
+so `\bpagar (r\$|agora)` matches "Pagar R$ 10". They add to the
 built-in list and are checked against:
 
 - what is clicked, or pressed with Enter or Space: the agent's description of the element, its

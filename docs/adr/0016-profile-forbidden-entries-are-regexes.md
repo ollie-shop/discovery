@@ -17,9 +17,11 @@ would miss "Pagar R$ 10" and `gerar código` would miss "Gerar codigo".
 - Every profile entry is a regex. A leading `re:` is accepted and ignored.
   `BrowserConfig::forbidden_patterns` keeps its two forms for callers of the browser crate:
   plain text matches whole words, `re:` is a regex.
-- Regexes are case-insensitive and accent-insensitive: accented letters in the pattern are folded
-  as the text is. Each is tried against the normalized text and against the text with its
-  punctuation kept (lowercased, accents folded); a match on either blocks.
+- Regexes are case-insensitive and accent-insensitive. The pattern as written runs against the
+  text lowercased, lowercased with accents folded, and normalized; a copy of the pattern with its
+  accented letters folded outside `[...]` runs against the two folded forms. A match on any
+  blocks. The pattern as written is the one that must compile, so profile loading checks exactly
+  what the guard runs; the folded copy only adds matches and is skipped if folding breaks it.
 - The entries are checked against what is clicked or pressed with Enter or Space (the agent's
   description of the element, its visible text, aria-label and value, its snapshot line), the
   submit buttons of a form typed into with `submit`, and draft tool names. They are not checked
@@ -33,6 +35,8 @@ would miss "Pagar R$ 10" and `gerar código` would miss "Gerar codigo".
 - The `generic` entries with groups or accents start blocking, among them `confirm (the
   )?purchase`, `complete (the )?purchase`, `n[uú]mero do cart[aã]o` and `c[oó]digo de
   seguran[cç]a`. Entries made only of words block what they blocked before.
+- Character classes are not folded, so a class lists the plain letter itself: `[oó]` matches
+  "codigo", `[ó]` alone does not.
 - A regex matches inside words, so `buy` also blocks "Buyer reviews". Profile authors write `\b`
   where they mean a whole word, as `\bcvv\b` already does.
 - Profiles that already prefixed their entries with `re:` keep working.
@@ -48,6 +52,9 @@ would miss "Pagar R$ 10" and `gerar código` would miss "Gerar codigo".
   signs, underscores and accented patterns, shown above.
 - Normalize the pattern the way the text is normalized: turning punctuation into spaces breaks
   regex syntax (`\$`, `[_ -]`, `(?:`).
+- Fold the accents of the whole pattern and run only that: folding a range's ends can make it
+  invalid (`[Ü-ç]` becomes `[u-c]`), so a pattern that loads could still be dropped by the
+  guard, and uppercase accented letters were missed (found in review).
 - Have `profiles validate` check each entry against an example label: the TOML has no field for
   examples, so this needs a format change; the two checks above need none.
 - Report a bad entry only in `profiles validate` and let the run go on without it: a run started
