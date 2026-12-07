@@ -12,8 +12,8 @@
 //!   `knowledge_read`.
 //! * [`resolve_target`] — `--target` → [`discovery_core::TargetContext`] via the profile's
 //!   resolvers (pattern, command, MCP, HTTP).
-//! * [`validate`], [`scaffold_profile`], [`profile_json_schema`], [`list_profiles`],
-//!   [`builtin_profiles`].
+//! * [`validate`], [`validate_profile`], [`scaffold_profile`], [`profile_json_schema`],
+//!   [`list_profiles`], [`builtin_profiles`].
 
 mod check;
 mod diag;
@@ -26,7 +26,7 @@ mod resolve;
 mod scaffold;
 mod search;
 
-pub use check::{validate, validate_with};
+pub use check::{Validation, validate, validate_profile, validate_with};
 pub use diag::{Diagnostic, Severity};
 pub use knowledge::{Heading, KnowledgeBase, Pack, PackKind, PackSummary, knowledge_tools};
 pub use manifest::{

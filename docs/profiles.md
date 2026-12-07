@@ -549,7 +549,7 @@ and asserts that open profiles stay `audience: public`.
 ```bash
 discovery profiles list                 # every visible profile, search order, shadowed ones marked
 discovery profiles show vtex            # the merged result
-discovery profiles validate ./profiles/acme
+discovery profiles validate acme        # by name, as `-p acme` finds it, or a path (./profiles/acme)
 discovery profiles new acme --extends commerce
 discovery schema profile                # JSON Schema of profile.toml
 ```
