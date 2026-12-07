@@ -251,7 +251,9 @@ pub async fn ingest_all(
         outcome.duration_ms = started.elapsed().as_millis() as u64;
         if let Err(e) = res {
             let msg = format!("{e:#}");
-            tracing::warn!(source = %id, kind = %kind, "data source failed: {msg}");
+            // `ws.warn` reaches the run's event stream (the `!` line); a tracing warning would
+            // print the same failure again as a raw log line.
+            tracing::debug!(source = %id, kind = %kind, "data source failed: {msg}");
             ws.warn(format!("source {id} ({kind}) failed: {msg}"));
             outcome.error = Some(msg);
         } else {
