@@ -63,6 +63,7 @@ pub fn run_info(status: RunStatus) -> RunInfo {
         ],
         status,
         usage: Usage::default(),
+        phase_stats: vec![],
     }
 }
 

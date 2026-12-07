@@ -784,6 +784,15 @@ impl RunState {
         slices
     }
 
+    /// LLM usage of the agents that ran in `phase`.
+    pub fn phase_usage(&self, phase: Phase) -> Usage {
+        let mut u = Usage::default();
+        for a in self.agents.iter().filter(|a| a.info.phase == phase) {
+            u.add(&a.usage);
+        }
+        u
+    }
+
     pub fn warn_count(&self) -> usize {
         self.logs
             .iter()

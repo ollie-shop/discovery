@@ -14,8 +14,8 @@ use discovery_core::brief::{KnowledgeProvider, NoKnowledge, ProfileBrief};
 use discovery_core::defs::ShopperProfile;
 use discovery_core::model::*;
 use discovery_core::{
-    DataCoverage, HARNESS_VERSION, Phase, Report, RunEvent, RunInfo, RunStatus, ToolRegistry,
-    Toolset, ToolsetFactory,
+    DataCoverage, HARNESS_VERSION, Phase, PhaseStats, Report, RunEvent, RunInfo, RunStatus,
+    ToolRegistry, Toolset, ToolsetFactory, Usage,
 };
 use discovery_llm::Effort;
 use futures::StreamExt;
@@ -187,6 +187,7 @@ struct Engine {
     board: BoardToolkit,
     started_at: DateTime<Utc>,
     executed: Vec<Phase>,
+    phase_stats: Vec<PhaseStats>,
     partial: bool,
     budget_hit: bool,
     fatal: Option<String>,
@@ -219,6 +220,7 @@ impl Engine {
             board,
             started_at: Utc::now(),
             executed: vec![],
+            phase_stats: vec![],
             partial: false,
             budget_hit: false,
             fatal: None,
@@ -246,7 +248,27 @@ impl Engine {
             phases: self.executed.clone(),
             status,
             usage: self.rt.usage.total(),
+            phase_stats: self.phase_stats.clone(),
         }
+    }
+
+    /// Records a finished phase; `before` is the run's usage when it started.
+    fn record_phase(
+        &mut self,
+        phase: Phase,
+        started_at: DateTime<Utc>,
+        before: &Usage,
+        skipped: bool,
+    ) {
+        let finished_at = Utc::now();
+        self.phase_stats.push(PhaseStats {
+            phase,
+            started_at,
+            finished_at,
+            duration_ms: u64::try_from((finished_at - started_at).num_milliseconds()).unwrap_or(0),
+            skipped,
+            usage: self.rt.usage.total().since(before),
+        });
     }
 
     fn stop_reason(&self) -> Option<RunStatus> {
@@ -280,6 +302,7 @@ impl Engine {
             if self.stop_reason().is_some() {
                 break;
             }
+            let (started_at, before) = (Utc::now(), self.rt.usage.total());
             events.emit(RunEvent::PhaseStarted { phase });
             let summary = match phase {
                 Phase::Recon => self.recon().await,
@@ -292,9 +315,11 @@ impl Engine {
                 Phase::Test => "skipped: experiments are not supported yet".to_string(),
                 Phase::Report => unreachable!(),
             };
-            if !summary.starts_with("skipped") {
+            let skipped = summary.starts_with("skipped");
+            if !skipped {
                 self.executed.push(phase);
             }
+            self.record_phase(phase, started_at, &before, skipped);
             self.save_board();
             events.emit(RunEvent::PhaseFinished { phase, summary });
         }
@@ -304,11 +329,13 @@ impl Engine {
         let wants_reporter =
             phases.contains(&Phase::Report) || phases.contains(&Phase::Hypothesize);
         if wants_reporter && self.stop_reason().is_none() {
+            let (started_at, before) = (Utc::now(), self.rt.usage.total());
             events.emit(RunEvent::PhaseStarted {
                 phase: Phase::Report,
             });
             let summary = self.reporter().await;
             self.executed.push(Phase::Report);
+            self.record_phase(Phase::Report, started_at, &before, false);
             events.emit(RunEvent::PhaseFinished {
                 phase: Phase::Report,
                 summary,

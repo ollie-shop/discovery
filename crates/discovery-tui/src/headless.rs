@@ -329,6 +329,33 @@ pub fn summary_text(state: &RunState) -> String {
         );
     }
 
+    let ran: Vec<_> = state
+        .phases
+        .iter()
+        .filter(|p| p.started_ts.is_some())
+        .collect();
+    if !ran.is_empty() {
+        let _ = writeln!(out, "\nPhases");
+        for p in ran {
+            let time = match (p.started_ts, p.finished_ts) {
+                _ if p.summary.starts_with("skipped") => "skipped".to_string(),
+                (Some(a), Some(b)) => {
+                    fmt_duration_ms(u64::try_from((b - a).num_milliseconds()).unwrap_or(0))
+                }
+                _ => "running".to_string(),
+            };
+            let u = state.phase_usage(p.phase);
+            let _ = writeln!(
+                out,
+                "  {:<12} {time:>8} · {:>3} calls · {:>6} tokens · {}",
+                p.phase.as_str(),
+                u.llm_calls,
+                fmt_tokens(u.total_tokens()),
+                fmt_cost(u.cost_usd)
+            );
+        }
+    }
+
     if let Some(id) = state.recommended_id()
         && let Some(h) = state.hypothesis(id)
     {
@@ -575,6 +602,7 @@ mod tests {
             "Gap         N = 412 orders/month",
             "bug 31%",
             "Board       9 segments",
+            "\nPhases\n  recon ",
             "Recommended first",
             "★ H-003 [loss]",
             "410–880–1.2k orders/mo · estimate · cost M",
