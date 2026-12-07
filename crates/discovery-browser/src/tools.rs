@@ -235,6 +235,7 @@ fn playwright_only_syntax(selector: &str) -> Option<&'static str> {
     let engine = ["text=", "xpath=", "internal:", "//"]
         .into_iter()
         .find(|prefix| selector.trim_start().starts_with(prefix));
+    let code = outside_strings(selector);
     engine.or_else(|| {
         [
             ":has-text(",
@@ -246,8 +247,28 @@ fn playwright_only_syntax(selector: &str) -> Option<&'static str> {
             ">>",
         ]
         .into_iter()
-        .find(|syntax| selector.contains(syntax))
+        .find(|syntax| code.contains(syntax))
     })
+}
+
+/// `selector` without its quoted strings and escaped characters, which are data in CSS
+/// (`[aria-label="Next >>"]`, `.a\:visible`), not syntax.
+fn outside_strings(selector: &str) -> String {
+    let mut code = String::with_capacity(selector.len());
+    let mut quote = None;
+    let mut chars = selector.chars();
+    while let Some(c) = chars.next() {
+        match (quote, c) {
+            (_, '\\') => {
+                chars.next();
+            }
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(q), _) if c == q => quote = None,
+            (None, _) => code.push(c),
+            (Some(_), _) => {}
+        }
+    }
+    code
 }
 
 #[derive(Deserialize)]
@@ -904,6 +925,10 @@ mod tests {
             "a[href*=\"text=\"]",
             ".cart > .total",
             "button:not(:disabled)",
+            "[aria-label=\"Next >>\"]",
+            "[title='shown when :visible']",
+            "[data-x=\"a\\\" >> b\"]",
+            ".a\\:visible",
         ] {
             assert_eq!(playwright_only_syntax(sel), None, "{sel}");
         }

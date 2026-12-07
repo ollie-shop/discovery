@@ -751,6 +751,10 @@ fn only_reserved_emails(s: &str) -> bool {
             continue;
         };
         any = true;
+        // `ana@shop.com.br+qa@example.com` hides a real address before the reserved one.
+        if token.matches('@').count() > 1 {
+            return false;
+        }
         let domain = domain.trim_end_matches('.').to_ascii_lowercase();
         let reserved = ["example.com", "example.org", "example.net"]
             .iter()
@@ -859,6 +863,8 @@ mod tests {
         ));
         assert!(looks_like_pii("qa@example.com, then ana@shop.com.br"));
         assert!(looks_like_pii("ana@example.com.br"));
+        assert!(looks_like_pii("ana@shop.com.br+qa@example.com"));
+        assert!(looks_like_pii("ana@@example.com"));
         assert!(!looks_like_pii("cart band 100-200"));
         assert!(!looks_like_pii("pix"));
     }

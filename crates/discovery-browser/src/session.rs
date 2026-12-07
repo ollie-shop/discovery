@@ -689,20 +689,19 @@ pub fn clean_response(text: &str) -> String {
     mask_emails(out.join("\n").trim())
 }
 
-/// How Chrome reports a request the harness aborted itself (`block_hosts`).
-const BLOCKED_BY_HARNESS: &str = "ERR_BLOCKED_BY_CLIENT";
+/// The console error Chrome logs for a request the harness aborted itself (`block_hosts`).
+const BLOCKED_BY_HARNESS: &str = "[ERROR] Failed to load resource: net::ERR_BLOCKED_BY_CLIENT";
 
 /// Console messages without the failed requests the harness caused by blocking analytics and
 /// tracking hosts (they are not page errors), and how many it dropped. Playwright's
-/// "Total messages: N (Errors: E, …)" line is recounted without them.
+/// "Total messages: N (Errors: E, …)" line is recounted without them. Only Chrome's own error
+/// entry counts: a warning or log that mentions the same reason stays.
 pub fn drop_blocked_requests(console: &str) -> (String, usize) {
-    let dropped = console
-        .lines()
-        .filter(|l| l.contains(BLOCKED_BY_HARNESS))
-        .count();
+    let blocked = |l: &str| l.trim_start().starts_with(BLOCKED_BY_HARNESS);
+    let dropped = console.lines().filter(|l| blocked(l)).count();
     let kept: Vec<String> = console
         .lines()
-        .filter(|l| !l.contains(BLOCKED_BY_HARNESS))
+        .filter(|l| !blocked(l))
         .map(|l| match TOTAL_MESSAGES.captures(l) {
             Some(c) if dropped > 0 => {
                 let less = |i: usize| {
@@ -812,6 +811,11 @@ mod tests {
         );
         let clean = "Total messages: 1 (Errors: 1, Warnings: 0)\n[ERROR] TypeError";
         assert_eq!(drop_blocked_requests(clean), (clean.to_string(), 0));
+        // A warning that mentions the reason is the page's own message, not a blocked request.
+        let warning = "Total messages: 2 (Errors: 1, Warnings: 1)\n\
+                       [WARNING] Ad script failed: net::ERR_BLOCKED_BY_CLIENT @ http://shop/app.js:3\n\
+                       [ERROR] TypeError: x is undefined @ http://shop/app.js:10";
+        assert_eq!(drop_blocked_requests(warning), (warning.to_string(), 0));
     }
 
     #[test]
