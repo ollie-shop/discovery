@@ -57,8 +57,10 @@ tags: [vtex, data, orders, oms, simulation, ga4]
   reshape) is tracked in ollie-shop/discovery#30. Until then, a GA4 or BigQuery export loads through `files` or
   `command` with a mapping that keeps the full `page_location` (with its `#/` fragment) in `path`
   (`vtex/tracking`).
-- **PostHog** (`--source posthog`) keeps `$current_url`; map `path` from it, not from `$pathname`, or the
-  hash steps are lost.
+- **PostHog**: `--source posthog` maps `path` from `$pathname`, which drops the `#/` fragment, so the
+  hash-step funnel stays empty with it (the source has no `columns`). For the funnel, export page views
+  with `properties.$current_url AS path` and load the file through `files` or `command`. Say which one the
+  run used: an empty funnel on `--source posthog` is the mapping, not 0 % conversion.
 
 ## Not data sources
 VTEX's Developer MCP searches VTEX documentation and the API reference

@@ -1,5 +1,5 @@
-# VTEX tasting missions, added to the commerce shoppers (pickup is covered by the commerce
-# `pickup_mobile_planner`). `context` is never real PII: tasters never type a real CPF, email or
+# VTEX tasting missions. They come before the inherited commerce shoppers, so the default three
+# tasters are the first three here (pickup is covered by the commerce `pickup_mobile_planner`). `context` is never real PII: tasters never type a real CPF, email or
 # address, and use only CEPs recon verified with the cart simulation.
 
 [[shoppers]]

@@ -42,6 +42,46 @@ async fn synth_ws(sessions: usize) -> (tempfile::TempDir, Arc<DataWorkspace>) {
     (dir, Arc::new(ws))
 }
 
+#[tokio::test]
+async fn a_dir_source_refuses_a_mapping_it_cannot_apply() {
+    let dir = tempfile::tempdir().unwrap();
+    synth::generate(
+        SynthSpec {
+            sessions: 20,
+            ..SynthSpec::default()
+        },
+        &dir.path().join("data"),
+    )
+    .unwrap();
+    let target = TargetContext::from_input("http://localhost:8080");
+    let ctx = SourceContext {
+        target: &target,
+        range: DateRange::parse("2026-10-01..2026-10-30").unwrap(),
+        mcp: None,
+        cache_dir: dir.path().join("cache"),
+        settings: json!({"base_dir": dir.path().to_string_lossy()}),
+    };
+    for extra in [
+        json!({"unmapped": "drop"}),
+        json!({"distinct_on": "conversion_id"}),
+        json!({"columns": {"value": "total"}}),
+    ] {
+        let mut src = json!({"type": "files", "dir": "data"});
+        src.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let ws = DataWorkspace::in_memory().unwrap();
+        let out = ingest_all(&[src], &ctx, &ws).await;
+        let err = out[0].error.clone().unwrap_or_default();
+        assert!(err.contains("need `path` or `paths`"), "{extra}: {err}");
+        assert_eq!(
+            ws.coverage().unwrap().tables.len(),
+            0,
+            "{extra}: nothing loads"
+        );
+    }
+}
+
 #[test]
 fn synth_is_deterministic() {
     let a = tempfile::tempdir().unwrap();

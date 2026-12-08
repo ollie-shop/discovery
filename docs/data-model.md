@@ -257,7 +257,8 @@ every line. Example: [`examples/profiles/vtex-orders`](../examples/profiles/vtex
 * **PostHog**: events come from the HogQL `events` table with only allowlisted properties
   (stored in `events.props`; `$device_type`, `$browser`, `$os`, `$geoip_country_code` are
   always kept for session derivation). `distinct_id` is never selected (`person_id` is the
-  visitor). Sessions are aggregated server-side by `$session_id`.
+  visitor). Sessions are aggregated server-side by `$session_id`. `events.path` is `$pathname`,
+  so a URL fragment (`#/…`) is lost; the source takes no `columns`.
 * **MCP** tools may return an array of rows, `{rows: […]}`, `{columns, rows|results}`,
   `{path, format}` (a file to ingest) or MCP text content holding such JSON.
 

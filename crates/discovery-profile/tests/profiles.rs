@@ -852,6 +852,42 @@ fn each_open_profile_puts_its_primary_funnel_first() {
 }
 
 #[test]
+fn a_profile_own_shoppers_come_before_inherited_ones() {
+    let first3 = |name: &str| -> Vec<String> {
+        Profile::load(name, &ProfileSearch::builtin_only())
+            .unwrap()
+            .shoppers
+            .iter()
+            .take(3)
+            .map(|s| s.id.clone())
+            .collect()
+    };
+    // commerce redefines the generic ids at the top of its file: same order as before
+    assert_eq!(
+        first3("commerce"),
+        [
+            "new_mobile_hurried",
+            "returning_desktop_detail_checker",
+            "price_sensitive_mobile_distrustful"
+        ]
+    );
+    assert_eq!(
+        first3("vtex"),
+        [
+            "pix_mobile_new",
+            "boleto_desktop_price_sensitive",
+            "installments_high_ticket"
+        ]
+    );
+    assert_eq!(first3("saas")[0], "trial_desktop_evaluator");
+    // inherited shoppers are kept once, after the child's
+    let vtex = Profile::load("vtex", &ProfileSearch::builtin_only()).unwrap();
+    let ids: Vec<&str> = vtex.shoppers.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids.len(), 10, "{ids:?}");
+    assert_eq!(ids[4], "new_mobile_hurried", "{ids:?}");
+}
+
+#[test]
 fn a_child_profile_can_change_the_primary_funnel() {
     let tmp = tempfile::tempdir().unwrap();
     write(

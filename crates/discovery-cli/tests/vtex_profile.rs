@@ -18,7 +18,8 @@ fn vtex() -> Profile {
 }
 
 /// Sessions walking the VTEX checkout, with page views whose path keeps the `#/` fragment the
-/// way a mapping from GA4 `page_location` or PostHog `$current_url` leaves it.
+/// way a mapping from GA4 `page_location` or an exported PostHog `$current_url` leaves it: full
+/// URLs or bare paths.
 fn checkout_ws(p: &Profile) -> DataWorkspace {
     let ws = DataWorkspace::in_memory().unwrap();
     let sessions: Vec<Value> = [
@@ -43,26 +44,36 @@ fn checkout_ws(p: &Profile) -> DataWorkspace {
                "name": "page_view", "path": path})
     };
     let events = vec![
-        // s1: the whole journey, with a trailing slash, a query string and a repeated step
+        // s1: the whole journey as bare paths, with a query string, a repeated step and one step
+        // without the slash before the fragment (its only shipping view, so it must match)
         pv("s1", "/checkout/#/cart", 1),
         pv("s1", "/checkout/?utm_source=x#/email", 2),
         pv("s1", "/checkout/#/profile", 3),
-        pv("s1", "/checkout#/shipping", 4),
-        pv("s1", "/checkout/#/shipping", 5),
+        pv("s1", "/checkout/#/profile", 4),
+        pv("s1", "/checkout#/shipping", 5),
         pv("s1", "/checkout/#/payment", 6),
-        // s2: stops at shipping
-        pv("s2", "/checkout/#/cart", 1),
-        pv("s2", "/checkout/#/email", 2),
-        pv("s2", "/checkout/#/profile", 3),
-        pv("s2", "/checkout/#/shipping", 4),
+        // s2: full URLs, as GA4 `page_location` gives them; stops at shipping
+        pv("s2", "https://www.mystore.example/checkout/#/cart", 1),
+        pv("s2", "https://www.mystore.example/checkout/#/email", 2),
+        pv(
+            "s2",
+            "https://secure.mystore.example/checkout/?sc=1#/profile",
+            3,
+        ),
+        pv(
+            "s2",
+            "https://secure.mystore.example/checkout/#/shipping",
+            4,
+        ),
         // s3: stops at email
         pv("s3", "/checkout/#/cart", 1),
         pv("s3", "/checkout/#/email", 2),
         // s4: a fragment-less path (the source dropped it): never matches
         pv("s4", "/checkout/", 1),
-        // s5: the order-placed page and a product page are not steps
+        // s5: the order-placed page, a product page and a `#/cart` outside the checkout are not steps
         pv("s5", "/checkout/orderPlaced/", 1),
         pv("s5", "/product/p", 2),
+        pv("s5", "https://www.mystore.example/blog/#/cart", 3),
     ];
     ws.ingest_rows("events", &events, "fx").unwrap();
     ws.ingest_rows(

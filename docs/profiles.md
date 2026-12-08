@@ -316,7 +316,8 @@ included once). Merge rules, base then child:
 
 | Item | Rule |
 |---|---|
-| dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
+| dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
+| shoppers (by `id`) | the child's shoppers come first, in its file order (redefined ids move up with them), then the inherited ones: the taste phase samples the first `--tasters` |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
 | scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
 | `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |

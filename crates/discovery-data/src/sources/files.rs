@@ -50,6 +50,16 @@ pub(super) fn ingest(
         None => None,
     };
     let mut any = false;
+    if c.dir.is_some()
+        && (!mapping.columns.is_empty() || mapping.drop_unmapped || mapping.distinct_on.is_some())
+    {
+        // A mapping is written for one table; `dir` loads several canonical files as they are.
+        // Ignoring it would keep the columns `unmapped = "drop"` was meant to remove.
+        bail!(
+            "`columns`, `unmapped` and `distinct_on` need `path` or `paths` with one `table`; \
+             a `dir` source loads canonical files as they are"
+        );
+    }
     if let Some(dir) = &c.dir {
         let dir = ctx.resolve_path(&template::resolve(dir, &tctx)?);
         if !dir.is_dir() {

@@ -13,9 +13,11 @@ discovery -t acme -p vtex            # a bare account resolves to acme.myvtex.co
 ```
 
 Recon identifies the storefront and checkout customisations, reads the `orderForm` and checks test
-CEPs with the public cart simulation. Synthetic shoppers walk the checkout (Pix, boleto,
-installments, pickup, a recognised email) and stop before the final action: the labels VTEX uses
-for it are in `[browser].forbidden`. Findings are sized by reasoning only.
+CEPs with the public cart simulation. Synthetic shoppers walk the checkout and stop before the
+final action: the labels VTEX uses for it are in `[browser].forbidden`. The default three are the
+profile's Pix, boleto and installments shoppers; `--tasters 4` adds the recognised email. Recon is
+asked to keep those missions when it defines its own shoppers. Findings are sized by reasoning
+only.
 
 **2. + orders.** Export orders from the All Orders admin (CSV) and copy
 [`examples/profiles/vtex-orders`](../../../../examples/profiles/vtex-orders/profile.toml) into a
@@ -31,9 +33,10 @@ digits, transaction ids and addresses never load. The rules are in the `vtex/dat
 An export has no sessions, so the run reaches `aggregates` coverage.
 
 **3. + analytics.** Add page views whose `path` keeps the `#/` fragment (GA4 `page_location`, or
-PostHog `$current_url`) and the primary funnel, `vtex_checkout_pageviews`, fills in. PostHog works
-now (`--source posthog`, mapping `path` from the full URL). GA4 through the official MCP waits on
-ollie-shop/discovery#30; until then load a GA4 or BigQuery export with `files` or `command`.
+PostHog `$current_url`) and the primary funnel, `vtex_checkout_pageviews`, fills in. Load them as
+an export with `files` or `command`, mapping `path` from the full URL. `--source posthog` doesn't
+fill this funnel yet: it maps `path` from `$pathname`, which drops the fragment. GA4 through the
+official MCP waits on ollie-shop/discovery#30.
 
 ## What's in it
 
@@ -50,7 +53,8 @@ ollie-shop/discovery#30; until then load a GA4 or BigQuery export with `files` o
   and the last two flows read session `props` keys your mapping writes (`sc` or `sales_channel`,
   `installments`, `packages_count`).
 - **Shoppers.** `pix_mobile_new`, `boleto_desktop_price_sensitive`, `installments_high_ticket`
-  and `returning_email_masked`, plus the commerce shoppers (pickup included).
+  and `returning_email_masked`, listed before the inherited commerce shoppers (pickup included),
+  so they are the ones the taste phase samples first.
 - **Prompts.** Recon, taster, prototyper (builtin CSS/JS maps to `checkout6-custom.css/js`, the
   theme rung) and drafter.
 - **Knowledge** (public; every platform fact links VTEX's documentation):
