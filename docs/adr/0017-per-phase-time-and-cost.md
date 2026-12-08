@@ -24,10 +24,11 @@ needs time, tokens and cost per run in a form it can read.
 
 **Consequences.**
 - A run's cost profile is in the report itself; comparing two runs no longer needs their events.
-- Durations cover the phases only. Setup before the first phase (data ingestion, profile
-  resolution) shows up as the gap between `run.started_at` and the first phase's `started_at`.
+- Durations cover the phases only. Data ingestion and profile resolution finish before
+  `run.started_at`, so their time is excluded from the report.
 - The TUI and the headless summary sum the usage of each phase's agents from the event stream, so
-  they match the report without a new event field.
+  they need no new event field. A view that lags can drop events; the TUI then takes the phase rows
+  from the report's `phase_stats` once it reads the report.
 
 **Alternatives.**
 - *Carry the stats on the `phase_finished` event.* It would change the event contract for data

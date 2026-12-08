@@ -288,6 +288,9 @@ pub struct RunState {
     pub evidence: Vec<Evidence>,
     pub logs: Vec<LogEntry>,
     pub usage: Usage,
+    /// Per-phase usage from the final report. Once set it replaces the event sums, which miss
+    /// whatever a lagging view dropped.
+    pub report_phase_usage: Vec<(Phase, Usage)>,
     pub status: RunStatus,
     pub finished: bool,
     pub report_path: Option<String>,
@@ -321,6 +324,7 @@ impl Default for RunState {
             evidence: Vec::new(),
             logs: Vec::new(),
             usage: Usage::default(),
+            report_phase_usage: Vec::new(),
             status: RunStatus::Running,
             finished: false,
             report_path: None,
@@ -556,6 +560,14 @@ impl RunState {
         if !report.next_steps.is_empty() {
             self.next_steps = report.next_steps.clone();
         }
+        if !report.run.phase_stats.is_empty() {
+            self.report_phase_usage = report
+                .run
+                .phase_stats
+                .iter()
+                .map(|p| (p.phase, p.usage.clone()))
+                .collect();
+        }
         if !report.measurement.kpis.is_empty() || !report.measurement.checks.is_empty() {
             self.ruler = report.measurement.clone();
             self.has_ruler = true;
@@ -784,8 +796,11 @@ impl RunState {
         slices
     }
 
-    /// LLM usage of the agents that ran in `phase`.
+    /// LLM usage of `phase`: the final report's figures once read, else the sum of its agents.
     pub fn phase_usage(&self, phase: Phase) -> Usage {
+        if let Some((_, u)) = self.report_phase_usage.iter().find(|(p, _)| *p == phase) {
+            return u.clone();
+        }
         let mut u = Usage::default();
         for a in self.agents.iter().filter(|a| a.info.phase == phase) {
             u.add(&a.usage);
@@ -1545,5 +1560,38 @@ mod tests {
         assert_eq!(s.hypotheses[0].id, "H-9");
         assert_eq!(s.recommended_id(), Some("H-9"));
         assert_eq!(s.summary, "Fix the shipping bug first.");
+    }
+
+    #[test]
+    fn phase_usage_comes_from_the_report_once_it_is_read() {
+        let mut s = RunState::new();
+        s.apply(&env(0, 0, spawn("a", Phase::Data, None)));
+        let usage = |calls, cost| Usage {
+            llm_calls: calls,
+            cost_usd: Some(cost),
+            ..Default::default()
+        };
+        // A lagging view saw only one of the agent's usage events.
+        s.apply(&env(
+            1,
+            1,
+            RunEvent::Usage {
+                agent_id: "a".into(),
+                usage: usage(1, 0.10),
+            },
+        ));
+        assert_eq!(s.phase_usage(Phase::Data).llm_calls, 1);
+        let at = "2026-12-01T00:00:00Z".parse().unwrap();
+        let mut report = fixtures::sample_report();
+        report.run.phase_stats = vec![discovery_core::PhaseStats {
+            phase: Phase::Data,
+            started_at: at,
+            finished_at: at,
+            duration_ms: 60_000,
+            skipped: false,
+            usage: usage(3, 0.30),
+        }];
+        s.apply_report(&report);
+        assert_eq!(s.phase_usage(Phase::Data), usage(3, 0.30));
     }
 }
