@@ -312,10 +312,11 @@ fn brief_reflects_the_profile() {
         b.journey_steps,
         vec![
             "cart",
-            "identification",
+            "email",
+            "profile",
             "shipping",
             "payment",
-            "confirmation"
+            "orderPlaced"
         ]
     );
     assert!(
@@ -375,20 +376,36 @@ async fn vtex_and_shopify_resolve_targets() {
 #[test]
 fn embedded_knowledge_is_available_and_profile_packs_are_indexed() {
     let p = Profile::load("vtex", &ProfileSearch::builtin_only()).unwrap();
-    let pack = p
-        .knowledge
-        .get("vtex-checkout-structure")
-        .expect("profile-local pack");
-    assert_eq!(pack.audience, Audience::Public);
+    for id in [
+        "vtex/checkout",
+        "vtex/tracking",
+        "vtex/data-access",
+        "vtex/traps",
+    ] {
+        let pack = p.knowledge.get(id).expect("profile-local pack");
+        assert_eq!(pack.audience, Audience::Public, "{id}");
+    }
     let kp: &dyn KnowledgeProvider = &p.knowledge;
     assert!(
         kp.index_for("taster", Phase::Taste)
-            .contains("vtex-checkout-structure")
+            .contains("vtex/checkout")
     );
-    // the shopify pack is not part of the vtex profile
+    // the traps reach the data analyst and the judge, not only browsing roles
+    for (role, phase) in [("data_analyst", Phase::Data), ("judge", Phase::Judge)] {
+        let index = kp.index_for(role, phase);
+        for id in ["vtex/tracking", "vtex/data-access", "vtex/traps"] {
+            assert!(index.contains(id), "{id} missing from the {role} index");
+        }
+    }
+    assert!(
+        kp.index_for("drafter", Phase::Draft)
+            .contains("vtex/checkout")
+    );
+    // the old single pack is gone, and the shopify pack is not part of the vtex profile
+    assert!(p.knowledge.get("vtex-checkout-structure").is_none());
     assert!(p.knowledge.get("shopify-checkout-structure").is_none());
     let hits = p.knowledge.search("orderForm checkout steps", 3);
-    assert_eq!(hits[0].id, "vtex-checkout-structure");
+    assert_eq!(hits[0].id, "vtex/checkout");
     // builtin packs (written by the knowledge agent) must at least parse cleanly
     let builtin = KnowledgeBase::builtin();
     assert!(
@@ -819,7 +836,7 @@ fn each_open_profile_puts_its_primary_funnel_first() {
         ("generic", "web"),
         ("commerce", "checkout"),
         ("shopify", "checkout"),
-        ("vtex", "checkout"),
+        ("vtex", "vtex_checkout_pageviews"),
         ("saas", "signup"),
     ] {
         let p = Profile::load(name, &ProfileSearch::builtin_only()).unwrap();
@@ -1012,7 +1029,7 @@ fn a_disk_profile_can_extend_an_embedded_one() {
     );
     assert!(p.knowledge.get("acme-notes").is_some());
     assert!(
-        p.knowledge.get("vtex-checkout-structure").is_some(),
+        p.knowledge.get("vtex/checkout").is_some(),
         "embedded parent knowledge is inherited"
     );
     assert!(
