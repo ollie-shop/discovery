@@ -162,10 +162,12 @@ Providers:
   models), retries with backoff on 429/5xx/overloaded.
 - **openai** — Chat Completions compatible (`/v1/chat/completions`), presets for `openai`,
   `openrouter`, `deepseek`, `ollama`, `groq`, `gemini` (OpenAI-compat endpoint), `litellm`.
-- **claude-code** — runs `claude -p` headless (`--output-format json --tools "" --system-prompt …
-  --model … --no-session-persistence`), stateless per call (transcript serialized), uses the
-  text tool protocol. Lets anyone with a Claude Code login (or `CLAUDE_CODE_OAUTH_TOKEN`
-  from `claude setup-token`) run discovery without an API key.
+- **claude-code** — runs `claude -p` headless (`--tools "" --system-prompt-file … --model …
+  --no-session-persistence`) and uses the text tool protocol. Each agent keeps one process for
+  its conversation (`--input-format stream-json --output-format stream-json`): the first call
+  sends the transcript, later calls only the new turn. `DISCOVERY_CLAUDE_CODE_SESSIONS=0` runs
+  one stateless process per call instead. Lets anyone with a Claude Code login (or
+  `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`) run discovery without an API key.
 - **mock** — scripted responses (JSON file or inline) for tests and demos.
 
 Text tool protocol (`text_tools`): tools are rendered into the system prompt; the model
