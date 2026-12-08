@@ -110,7 +110,11 @@ pub fn run_pane(app: &mut App, frame: &mut Frame, area: Rect) {
                 let right = match p.status {
                     PhaseStatus::Done => phase_duration(p).map(|d| {
                         let cost = st.phase_usage(p.phase).cost_usd;
-                        let d = cost.map_or(d.clone(), |_| format!("{d} · {}", fmt_cost(cost)));
+                        let full = cost.map(|_| format!("{d} · {}", fmt_cost(cost)));
+                        // The cost only where it fits beside the name: else the duration alone.
+                        let d = full
+                            .filter(|f| spans_width(&left) + width(f) + 1 < w)
+                            .unwrap_or(d);
                         vec![Span::styled(d, theme::dim()), Span::raw(" ")]
                     }),
                     PhaseStatus::Skipped => Some(vec![Span::styled("skipped ", theme::dim())]),
