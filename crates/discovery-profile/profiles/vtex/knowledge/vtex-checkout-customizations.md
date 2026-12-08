@@ -1,14 +1,14 @@
 ---
 name: vtex-checkout-customizations
 description: >-
-  Where a VTEX Checkout v6 store's customizations live (checkout6-custom.js and .css, Checkout UI Settings,
-  Checkout UI Custom, third-party apps), how to read them without loading megabytes of minified code, and how to
-  turn them into business rules with owner, confidence and source. Read in recon after detecting a native checkout,
-  and before blaming the platform for a checkout behavior.
+  Read in recon once the checkout is native Checkout v6, and before blaming the platform for a checkout behavior:
+  where a store's customizations live (checkout6-custom.js and .css, Checkout UI Settings, Checkout UI Custom,
+  third-party apps), how to read them without loading megabytes of minified code, and how to record the business
+  rules they implement with owner, confidence and source.
 phases: [recon, taste, hypothesize]
 industries: [commerce]
 audience: public
-priority: 5
+priority: 58
 tags: [vtex, checkout, customization, business-rules, checkout6-custom]
 ---
 <!-- audience: public — portable platform method, no merchant or store specifics -->
@@ -36,7 +36,9 @@ The files range from a few hundred bytes to several megabytes of minified code. 
 context whole.
 1. **Size.** Note the bytes of each file.
 2. **Sections.** Files assembled by IO apps carry one marker per app: `/* source: <vendor.app@version> */`. Split
-   there. A file without markers was pasted in the admin: treat it as one block of the store's own code.
+   there. A file without markers was pasted in the admin: it is the store's code, but it can carry other vendors'
+   code pasted in with it. CSS class prefixes, JS globals or function names, hosts and iframes that carry another
+   company's name mark those parts: attribute them to that vendor, not to the store.
 3. **Owner, from the vendor** (the part before the first dot):
 
    | Vendor | Owner | What to do |
@@ -47,6 +49,10 @@ context whole.
 
 4. **Budget.** Read sections under about 50 KB. Larger ones usually bundle libraries (React, Vue, jQuery,
    polyfills): search them for the signals below and read only the lines around each hit.
+
+If your tools can't open a file in parts, don't load it whole. Use what the checkout's network log shows
+instead: IO app bundles named `vendor.app@version`, the `/_v/` routes and third-party hosts it calls, and iframes.
+Record the files as not read, with their size when known, so later phases see the gap.
 
 ## Signals worth searching for
 In the JS:

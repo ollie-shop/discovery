@@ -1,14 +1,14 @@
 ---
 name: vtex-native-features
 description: >-
-  What VTEX already does without custom code (promotions, logistics, payment conditions, orderForm settings,
-  item services and attachments, custom fields) and which checkout behaviors are platform defaults rather than store
-  bugs, plus where VTEX's own agent skills cover implementation. Read before proposing a VTEX checkout change,
-  when judging one, and before blaming a store for a behavior.
+  Read before proposing or judging any VTEX checkout change, and before blaming a store for a behavior: what VTEX
+  already does without custom code (promotions, logistics, payment conditions, orderForm settings, item services
+  and attachments, custom fields), which behaviors are platform defaults rather than store bugs, and which of
+  VTEX's agent skills cover implementation.
 phases: [taste, hypothesize, judge, prototype]
 industries: [commerce]
 audience: public
-priority: 5
+priority: 62
 tags: [vtex, checkout, native, configuration, ladder, skills]
 ---
 <!-- audience: public — portable platform method, no merchant or store specifics -->
@@ -46,10 +46,12 @@ per item natively, but not the custom preview the store shows".
 
 ## Platform defaults, not store bugs
 - **Email first.** Identification asks for the email before anything else. A returning shopper who isn't logged in
-  gets the profile filled in but partly masked, and must log in to change it. Friction there is the platform's;
+  gets the profile filled in but partly masked, and must log in to change it
+  ([VTEX field reference](https://developers.vtex.com/docs/guides/orderform-fields)). Friction there is the platform's;
   the store can only change the copy and layout around it, or push login earlier.
-- **One page, hash routes.** Steps are `#/cart`, `#/email`, `#/profile`, `#/shipping`, `#/payment` in one page;
-  measurement depends on events (see `vtex-checkout-structure`).
+- **One page, hash routes.** The steps are hash routes in one page, and each step change fires a Google Analytics
+  page view, once per tracker (see `vtex-checkout-structure`). Duplicated step page views are the platform's, not
+  a tracking bug of the store.
 - **Fixed body.** Markup outside the header, footer and customization files can't change: a request there is on
   the `platform` rung.
 - **Shipping needs a location.** Delivery options and prices appear only after a postal code or address, in the

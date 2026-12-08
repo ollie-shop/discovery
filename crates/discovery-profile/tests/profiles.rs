@@ -438,6 +438,26 @@ fn vtex_packs_reach_recon_and_answer_their_searches() {
         let hits = p.knowledge.search(query, 3);
         assert_eq!(hits[0].id, want, "search {query:?}");
     }
+    // The index cuts descriptions at 240 chars, so "when to read" has to come first.
+    for id in [
+        "vtex-checkout-structure",
+        "vtex-stack-detection",
+        "vtex-checkout-customizations",
+        "vtex-native-features",
+    ] {
+        let pack = p.knowledge.get(id).expect("profile-local pack");
+        assert!(pack.description.starts_with("Read "), "{id}");
+    }
+    // Role prompts send each role to its packs; commerce's `all` and `taster` still apply.
+    for (role, pack) in [
+        ("recon", "vtex-stack-detection"),
+        ("strategist", "vtex-native-features"),
+        ("judge", "vtex-native-features"),
+    ] {
+        assert!(p.prompts[role].contains(pack), "{role}");
+    }
+    assert!(p.prompts["all"].contains("commerce experience"));
+    assert!(p.prompts["taster"].contains("purchase journey"));
 }
 
 #[test]

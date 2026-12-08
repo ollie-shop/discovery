@@ -10,6 +10,12 @@ audience = "public"
 [knowledge]
 paths = ["knowledge"]
 
+# Added to the commerce prompts (key by key, so `all` and `taster` stay commerce's).
+[prompts]
+recon = "This is a VTEX store. Read `vtex-stack-detection` and `vtex-checkout-customizations` before walking the checkout. Record the storefront stack, whether the checkout is native Checkout v6 (and its version), replaced or doubled by a third-party checkout, the account name, and the business rules its customizations implement, each with owner and source. Say which files or headers you could not read."
+strategist = "This is a VTEX store. Read `vtex-native-features` before proposing. For each hypothesis, say whether VTEX already offers a native answer and on which rung, and whether the friction is a platform default the store cannot change."
+judge = "This is a VTEX store. Read `vtex-native-features` before judging. Send a hypothesis back when it proposes custom code for something VTEX does natively without saying why the native answer is not enough, or when it blames the store for a platform default."
+
 # A bare account name (`acme`) becomes acme.myvtex.com.
 [[target.resolvers]]
 type = "pattern"

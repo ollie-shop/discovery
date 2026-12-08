@@ -17,6 +17,8 @@ Extends [`commerce`](../commerce).
     and turning them into business rules with owner, confidence and source.
   - `vtex-native-features`: what VTEX does without code, which behaviors are platform defaults,
     and which of VTEX's own agent skills (`github.com/vtex/skills`) cover implementation.
+- **Prompts**: recon is told to read the detection and customization packs first; the strategist
+  and the judge to read `vtex-native-features`. Commerce's `all` and `taster` prompts still apply.
 
 ```bash
 discovery -t https://www.mystore.com -p vtex

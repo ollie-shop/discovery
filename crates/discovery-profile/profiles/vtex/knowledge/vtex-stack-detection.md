@@ -1,13 +1,14 @@
 ---
 name: vtex-stack-detection
 description: >-
-  How to tell which VTEX stack serves a store (FastStore, Store Framework, legacy CMS, headless) and whether its
-  checkout is VTEX's native Checkout v6 or a replacement: response headers first, request URLs and page HTML as
-  fallback. Read in recon, before reading checkout customizations or saying where a change would ship.
+  Read first in recon on a VTEX store, before reading checkout customizations or saying where a change would ship:
+  which stack serves it (FastStore, Store Framework, legacy CMS, headless), whether the checkout is native Checkout
+  v6, replaced, or doubled by a third-party checkout, and the account name. Headers first, request URLs and HTML
+  as fallback.
 phases: [recon, taste, hypothesize]
 industries: [commerce]
 audience: public
-priority: 6
+priority: 60
 tags: [vtex, detection, platform, checkout, faststore, store-framework]
 ---
 <!-- audience: public — portable platform method, no merchant or store specifics -->
@@ -61,9 +62,18 @@ apply only partly. Walk the real flow, note which steps and states differ from n
 check instead of assuming VTEX defaults. Headless storefronts built on FastStore but hosted by the store follow
 the same rule: confirm the checkout separately.
 
+## A third-party checkout on top of the native one
+Some stores keep the native checkout and add a second way to pay through a third-party app: a button in the cart
+or the payment step that opens the vendor's own checkout in an iframe or overlay. Signals: an iframe or requests to
+a `checkout.` host of another company, scripts from the same vendor, and CSS classes or JS globals carrying the
+vendor's name in `checkout6-custom.*` (often without a source marker). Record it as a second checkout path: who
+runs it, where it starts, and which shoppers see it. Walk both paths when you can; until then, mark the vendor's
+path as not walked, and size findings on the native path only.
+
 ## What to record
-One `add_note` with: storefront stack and the signal that proved it, checkout (native v6 with its version, or
-replaced and how), account name, and anything you could not confirm. Later phases use it to place changes on the
+One `add_note` with: storefront stack and the signal that proved it, checkout (native v6 with its version,
+replaced and how, or doubled by a third-party checkout), account name, and anything you could not confirm, such
+as headers you could not read. Later phases use it to place changes on the
 ladder.
 
 ## Example (fictional)
