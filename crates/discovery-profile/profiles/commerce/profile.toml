@@ -45,9 +45,10 @@ data_analyst = """
 
 ## Scope for this run
 - Ruler: run only the checks the data can answer; skip the others in one `record_check` line each.
-- Gap: walk the fixed levels (device → visitor type → top browsers → funnel step). Open free levels
-  (payment, ticket band, coupon, shipping type) only under the two worst nodes. Stop when the bugs and
-  segments explain at least 80% of N, or after three levels; the rest is the `unexplained` residual.
+- Gap: first walk all four fixed levels (device → visitor type → top browsers → funnel step). Then
+  open free levels (payment, ticket band, coupon, shipping type) only under the two worst nodes, at
+  most three of them, and stop once the bugs and segments explain at least 80% of N; the rest is the
+  `unexplained` residual.
 - Record the synthetic shoppers right after `record_gap`, before observations and coverage.
 - Record evidence only for numbers you cite in an observation or in the gap, and coverage once per
   dimension (one entry listing the cuts and the deciding number).
