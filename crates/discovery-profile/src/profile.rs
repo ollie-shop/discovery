@@ -750,7 +750,8 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
             }
         }
     }
-    kb.set_industry(m.profile.industry.as_deref());
+    // A profile always filters: no `industry` means `any`, as `Profile::industry()` reports.
+    kb.set_industry(Some(m.profile.industry.as_deref().unwrap_or("any")));
 
     let leaf = levels
         .last()

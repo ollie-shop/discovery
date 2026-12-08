@@ -31,13 +31,27 @@ impl PlatformMatch {
     }
 }
 
+/// One independent piece of evidence. Its variants (header-name prefixes, body substrings, all
+/// lower case) are forms of the same marker and count once: `window.vtexjs` is one global, not
+/// `window.vtex` plus `vtexjs`.
+struct Signal {
+    label: &'static str,
+    headers: &'static [&'static str],
+    body: &'static [&'static str],
+}
+
 struct Platform {
     profile: &'static str,
     name: &'static str,
-    /// Header-name prefixes (lower case).
-    headers: &'static [&'static str],
-    /// Substrings of the lower-cased body.
-    body: &'static [&'static str],
+    signals: &'static [Signal],
+}
+
+const fn body(label: &'static str, variants: &'static [&'static str]) -> Signal {
+    Signal {
+        label,
+        headers: &[],
+        body: variants,
+    }
 }
 
 /// Signals per platform. The packs `platform/vtex` and `platform/shopify` say which are documented
@@ -46,24 +60,33 @@ const PLATFORMS: &[Platform] = &[
     Platform {
         profile: "vtex",
         name: "VTEX",
-        headers: &["x-vtex-"],
-        body: &[
-            "/api/checkout/pub/orderform",
-            "vtexassets.com",
-            "vtexcommercestable",
-            "window.vtex",
-            "vtexjs",
+        signals: &[
+            Signal {
+                label: "x-vtex headers",
+                headers: &["x-vtex-"],
+                body: &[],
+            },
+            body("orderForm request", &["/api/checkout/pub/orderform"]),
+            body("vtexassets.com", &["vtexassets.com"]),
+            body("vtexcommercestable", &["vtexcommercestable"]),
+            body("window.vtex", &["window.vtex", "vtexjs"]),
         ],
     },
     Platform {
         profile: "shopify",
         name: "Shopify",
-        headers: &["x-shopid", "x-shopify-"],
-        body: &[
-            "cdn.shopify.com",
-            "window.shopify",
-            "shopify.theme",
-            "myshopify.com",
+        signals: &[
+            Signal {
+                label: "x-shopify headers",
+                headers: &["x-shopid", "x-shopify-"],
+                body: &[],
+            },
+            body("cdn.shopify.com", &["cdn.shopify.com"]),
+            body(
+                "window.Shopify",
+                &["window.shopify", "shopify.theme", "shopify.shop"],
+            ),
+            body("myshopify.com", &["myshopify.com"]),
         ],
     },
 ];
@@ -81,29 +104,27 @@ pub fn detect<'a>(
     let body = body.to_ascii_lowercase();
     PLATFORMS
         .iter()
-        .map(|p| {
-            let mut signals: Vec<&'static str> = vec![];
-            for h in p.headers {
-                if names.iter().any(|n| n.starts_with(h)) {
-                    signals.push(h.trim_end_matches('-'));
-                }
-            }
-            for s in p.body {
-                if body.contains(s) {
-                    signals.push(s);
-                }
-            }
-            PlatformMatch {
-                profile: p.profile,
-                name: p.name,
-                signals,
-            }
+        .map(|p| PlatformMatch {
+            profile: p.profile,
+            name: p.name,
+            signals: p
+                .signals
+                .iter()
+                .filter(|s| {
+                    s.headers
+                        .iter()
+                        .any(|h| names.iter().any(|n| n.starts_with(h)))
+                        || s.body.iter().any(|b| body.contains(b))
+                })
+                .map(|s| s.label)
+                .collect(),
         })
         .filter(|m| m.signals.len() >= 2)
         .max_by_key(|m| m.signals.len())
 }
 
-/// GET `url` and run [`detect`] on what comes back. `None` on any error.
+/// GET `url` and run [`detect`] on what comes back. `None` on any error: a non-2xx status, a
+/// response that isn't HTML (when it says what it is), or a body that fails mid-read.
 pub async fn probe(url: &str) -> Option<PlatformMatch> {
     let client = reqwest::Client::builder()
         .timeout(TIMEOUT)
@@ -111,6 +132,17 @@ pub async fn probe(url: &str) -> Option<PlatformMatch> {
         .build()
         .ok()?;
     let mut resp = client.get(url).send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    if let Some(ct) = resp.headers().get(reqwest::header::CONTENT_TYPE)
+        && !ct
+            .to_str()
+            .map(|v| v.to_ascii_lowercase().contains("html"))
+            .unwrap_or(false)
+    {
+        return None;
+    }
     let names: Vec<String> = resp
         .headers()
         .keys()
@@ -121,7 +153,7 @@ pub async fn probe(url: &str) -> Option<PlatformMatch> {
         match resp.chunk().await {
             Ok(Some(c)) => body.extend_from_slice(&c),
             Ok(None) => break,
-            Err(_) => break,
+            Err(_) => return None,
         }
     }
     body.truncate(MAX_BODY);
@@ -143,7 +175,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(vtex.profile, "vtex");
-        assert_eq!(vtex.signals, ["x-vtex", "vtexassets.com", "window.vtex"]);
+        assert_eq!(
+            vtex.signals,
+            ["x-vtex headers", "vtexassets.com", "window.vtex"]
+        );
         assert!(
             vtex.hint().contains("rerun with -p vtex"),
             "{}",
@@ -156,7 +191,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(shopify.profile, "shopify");
-        assert_eq!(shopify.signals, ["cdn.shopify.com", "shopify.theme"]);
+        assert_eq!(shopify.signals, ["cdn.shopify.com", "window.Shopify"]);
     }
 
     #[test]
@@ -170,6 +205,18 @@ mod tests {
             None
         );
         assert_eq!(detect(["server"], "<html><body>Hello</body></html>"), None);
+        // one global whose spelling contains two variants is still one signal
+        assert_eq!(
+            detect(["content-type"], "<script>window.vtexjs = {}</script>"),
+            None
+        );
+        assert_eq!(
+            detect(
+                ["content-type"],
+                "<script>window.Shopify.theme = {}</script>"
+            ),
+            None
+        );
     }
 
     /// Serve one canned HTTP response on a local port; returns its URL.
@@ -197,13 +244,33 @@ mod tests {
         .await;
         let m = probe(&url).await.unwrap();
         assert_eq!(m.profile, "vtex");
-        assert_eq!(m.signals, ["x-vtex", "/api/checkout/pub/orderform"]);
+        assert_eq!(m.signals, ["x-vtex headers", "orderForm request"]);
 
         let plain = serve_once(
             "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\nconnection: close\r\n\r\n<p>hello</p>",
         )
         .await;
         assert_eq!(probe(&plain).await, None);
+
+        // VTEX markers, but not a usable page: an error status, JSON, a body cut short
+        let not_found = serve_once(
+            "HTTP/1.1 404 Not Found\r\ncontent-type: text/html\r\nconnection: close\r\n\r\n\
+             <script>window.vtex; fetch('/api/checkout/pub/orderForm')</script>",
+        )
+        .await;
+        assert_eq!(probe(&not_found).await, None);
+        let json = serve_once(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\n\r\n\
+             {\"a\": \"window.vtex /api/checkout/pub/orderForm\"}",
+        )
+        .await;
+        assert_eq!(probe(&json).await, None);
+        let cut = serve_once(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 5000\r\nconnection: close\r\n\r\n\
+             <script>window.vtex; fetch('/api/checkout/pub/orderForm')</script>",
+        )
+        .await;
+        assert_eq!(probe(&cut).await, None);
 
         // nothing listens there
         let closed = {

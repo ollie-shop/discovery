@@ -390,6 +390,21 @@ fn industry_any_sees_only_industry_agnostic_packs() {
     assert!(seen.contains(&"core/methodology".to_string()), "{seen:?}");
     // with no profile, nothing is filtered
     assert!(ids(&KnowledgeBase::builtin()).contains(&"commerce/checkout-copy".to_string()));
+    // a profile that omits `industry` gets the documented default, `any`
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "bare/profile.toml",
+        "[profile]\nname=\"bare\"\n",
+    );
+    let bare = Profile::load("bare", &search_in(tmp.path())).unwrap();
+    assert_eq!(bare.industry(), "any");
+    let seen = ids(&bare.knowledge);
+    assert!(
+        seen.iter().all(|id| !id.starts_with("commerce/")),
+        "{seen:?}"
+    );
+    assert!(seen.contains(&"core/methodology".to_string()), "{seen:?}");
     // a commerce profile still sees its packs next to the agnostic ones
     let commerce = ids(&Profile::load("commerce", &search).unwrap().knowledge);
     assert!(commerce.contains(&"commerce/checkout-copy".to_string()));
