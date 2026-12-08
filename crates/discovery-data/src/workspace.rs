@@ -319,16 +319,21 @@ impl DataWorkspace {
         ddl.push_str(";\n");
         conn.execute_batch(&ddl)
             .context("creating canonical tables")?;
-        conn.execute_batch(&schema::session_features_sql(
-            &[],
-            &[],
-            &schema::converted_predicate(&[], "c."),
-        ))
-        .context("creating session_features")?;
+        // A reopened workspace keeps the `session_features` view and the settings its last
+        // `finalize` built it with (step order, ticket bands, converted statuses).
+        let state = saved_state(&conn).unwrap_or_default();
+        if !state.finalized {
+            conn.execute_batch(&schema::session_features_sql(
+                &[],
+                &[],
+                &schema::converted_predicate(&[], "c."),
+            ))
+            .context("creating session_features")?;
+        }
         Ok(DataWorkspace {
             conn: Mutex::new(conn),
             path,
-            state: Mutex::new(WsState::default()),
+            state: Mutex::new(state),
         })
     }
 
@@ -572,6 +577,17 @@ WHERE converted IS NULL;
 UPDATE sessions SET revenue = r.v FROM (SELECT session_id, sum(value) AS v FROM conversions WHERE {converted} GROUP BY session_id) r
 WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             ))?;
+            if !converted_statuses.is_empty() {
+                // An explicit status list is a claim about orders: for every session that has
+                // conversion rows they decide `converted` and `revenue`, even over values the
+                // session source supplied (PostHog derives both from purchase events).
+                self.exec(&format!(
+                    r#"UPDATE sessions SET converted = q.ok, revenue = q.v
+FROM (SELECT session_id, bool_or({converted}) AS ok, sum(value) FILTER (WHERE {converted}) AS v
+      FROM conversions WHERE session_id IS NOT NULL GROUP BY session_id) q
+WHERE q.session_id = sessions.session_id;"#,
+                ))?;
+            }
         } else if self.count("events")? > 0 {
             self.exec(&format!(
                 "UPDATE sessions SET converted = session_id IN (SELECT session_id FROM events WHERE lower(name) IN ({})) WHERE converted IS NULL",
@@ -606,6 +622,16 @@ WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             &edges,
             &converted_c,
         ))?;
+        self.with_conn(|c| {
+            save_features(
+                c,
+                &SavedFeatures {
+                    step_order: step_order.clone(),
+                    ticket_edges: edges.clone(),
+                    converted_statuses: converted_statuses.clone(),
+                },
+            )
+        })?;
         let mut st = self
             .state
             .lock()
@@ -786,6 +812,53 @@ fn parse_ts(s: &str) -> Option<chrono::DateTime<Utc>> {
         }
     }
     None
+}
+
+/// Settings of the last [`DataWorkspace::finalize`], saved next to the view it built.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct SavedFeatures {
+    step_order: Vec<String>,
+    ticket_edges: Vec<f64>,
+    converted_statuses: Vec<String>,
+}
+
+const FEATURES_TABLE: &str = "_features";
+
+fn save_features(c: &Connection, f: &SavedFeatures) -> anyhow::Result<()> {
+    let json = serde_json::to_string(f)?;
+    c.execute_batch(&format!(
+        "CREATE OR REPLACE TABLE {FEATURES_TABLE} (spec VARCHAR); INSERT INTO {FEATURES_TABLE} VALUES ({});",
+        sql_str(&json)
+    ))
+    .context("saving the session_features settings")
+}
+
+/// The state of a workspace that was finalized before, if both its settings and its view are
+/// there. `None` for a new workspace.
+fn saved_state(c: &Connection) -> Option<WsState> {
+    let has = |sql: &str| {
+        run_query(c, sql, 1)
+            .ok()
+            .and_then(|r| r.rows.first().and_then(|row| row.first()).and_then(as_f64))
+            .unwrap_or(0.0)
+            > 0.0
+    };
+    if !has(&format!(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = '{FEATURES_TABLE}'"
+    )) || !has("SELECT count(*) FROM duckdb_views() WHERE view_name = 'session_features'")
+    {
+        return None;
+    }
+    let r = run_query(c, &format!("SELECT spec FROM {FEATURES_TABLE}"), 1).ok()?;
+    let spec = r.rows.first()?.first()?.as_str()?.to_string();
+    let f: SavedFeatures = serde_json::from_str(&spec).ok()?;
+    Some(WsState {
+        step_order: f.step_order,
+        ticket_edges: f.ticket_edges,
+        converted_statuses: f.converted_statuses,
+        finalized: true,
+        warnings: vec![],
+    })
 }
 
 pub(crate) fn run_query(c: &Connection, sql: &str, cap: usize) -> anyhow::Result<QueryResult> {

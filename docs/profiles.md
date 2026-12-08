@@ -335,7 +335,9 @@ the profile is an error.
 `cancelled` counts, so `pending` orders (Pix, boleto, bank transfer) inflate the last step; set
 `["paid"]` when they shouldn't. Statuses are the normalized `paid`, `pending` and `cancelled`; an
 empty list or another value is an error. A conversion without a status always counts, so a source
-with no status column isn't emptied. **Secrets are never expanded while loading**: `${VAR}` stays raw in data
+with no status column isn't emptied. When the list is set, a session's orders also override the
+`converted` and `revenue` its session source supplied (PostHog derives them from purchase
+events). **Secrets are never expanded while loading**: `${VAR}` stays raw in data
 sources, MCP `env` and resolver headers until the moment of use.
 
 ## Knowledge packs

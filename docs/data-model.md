@@ -186,7 +186,9 @@ into `props` unless the PII scrubber drops it. Values are cast to canonical type
 (`TRY_CAST`; booleans accept `true/false/1/0/yes/no`; numeric timestamps are epoch s or ms).
 `ingest_rows(table, rows, source_id)` does the same for JSON objects. `finalize()` then
 normalizes enums (`device`, `visitor_type`, `user_type`, `category`, `status`,
-`shipping_type`), derives sessions and builds `session_features`.
+`shipping_type`), derives sessions and builds `session_features`. It saves the settings it used
+(step order, ticket bands, converted statuses) in the workspace, so `discovery data query` and
+`data_query` on a finished run see the same view the run did.
 
 ### PII scrubber (ingestion time)
 

@@ -411,6 +411,98 @@ fn converted_statuses_decide_what_counts_as_converted() {
 }
 
 #[test]
+fn explicit_statuses_override_conversion_flags_the_session_source_supplied() {
+    // a session source (PostHog-style) marks both sessions converted from purchase events;
+    // the orders say one is paid and the other pending
+    let build = |statuses: &[&str]| {
+        let ws = DataWorkspace::in_memory().unwrap();
+        let sessions = [("s_paid", 100), ("s_pending", 50), ("s_no_orders", 70)]
+            .iter()
+            .map(|(s, rev)| json!({"session_id": s, "started_at": "2026-10-01 10:00:00", "converted": true, "revenue": rev}))
+            .collect::<Vec<_>>();
+        ws.ingest_rows("sessions", &sessions, "posthog").unwrap();
+        ws.ingest_rows(
+            "conversions",
+            &[
+                json!({"conversion_id": "o1", "session_id": "s_paid", "ts": "2026-10-01 10:05:00", "value": 100, "status": "paid"}),
+                json!({"conversion_id": "o2", "session_id": "s_pending", "ts": "2026-10-01 10:05:00", "value": 50, "status": "pending"}),
+            ],
+            "orders",
+        )
+        .unwrap();
+        ws.finalize(&FeatureSpec {
+            converted_statuses: statuses.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+        ws
+    };
+    // default: the source's flags stand, as before
+    let ws = build(&[]);
+    assert_eq!(
+        converted_sessions(&ws),
+        ["s_no_orders", "s_paid", "s_pending"]
+    );
+    // paid only: the orders decide for sessions that have orders; the others keep the source's flags
+    let ws = build(&["paid"]);
+    assert_eq!(converted_sessions(&ws), ["s_no_orders", "s_paid"]);
+    assert_eq!(
+        cell(
+            &ws,
+            "SELECT revenue FROM session_features WHERE session_id = 's_pending'"
+        ),
+        json!(0.0)
+    );
+    assert_eq!(
+        cell(&ws, "SELECT sum(revenue) FROM session_features"),
+        json!(170.0)
+    );
+}
+
+#[test]
+fn a_reopened_workspace_keeps_its_features_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("workspace.duckdb");
+    {
+        let ws = DataWorkspace::open(&db).unwrap();
+        let fresh = status_ws(&["paid"]);
+        // copy the fixture rows into the file-backed workspace
+        for table in ["sessions", "events", "conversions"] {
+            let rows = fresh
+                .query(&format!("SELECT to_json(t) FROM {table} t"), 100)
+                .unwrap()
+                .rows
+                .iter()
+                .map(|r| serde_json::from_str::<Value>(r[0].as_str().unwrap()).unwrap())
+                .collect::<Vec<_>>();
+            ws.ingest_rows(table, &rows, "fx").unwrap();
+        }
+        ws.finalize(&FeatureSpec {
+            step_order: vec!["cart".into()],
+            ticket_bands: Some(vec![60.0]),
+            converted_statuses: vec!["paid".into()],
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(converted_sessions(&ws), ["s_none", "s_paid"]);
+    }
+    let ws = DataWorkspace::open(&db).unwrap();
+    assert!(ws.is_finalized());
+    assert_eq!(ws.converted_statuses(), ["paid"]);
+    assert_eq!(ws.step_order(), ["cart"]);
+    assert_eq!(ws.ticket_edges(), [60.0]);
+    assert_eq!(converted_sessions(&ws), ["s_none", "s_paid"]);
+    assert_eq!(
+        cell(&ws, "SELECT sum(revenue) FROM session_features"),
+        json!(130.0)
+    );
+    // a new workspace still starts unfinalized
+    let other = DataWorkspace::open(&dir.path().join("new.duckdb")).unwrap();
+    assert!(!other.is_finalized());
+    assert!(other.converted_statuses().is_empty());
+}
+
+#[test]
 fn segment_tree_z_scores() {
     let ws = DataWorkspace::in_memory().unwrap();
     let mut rows = Vec::new();
