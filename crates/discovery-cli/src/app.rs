@@ -244,6 +244,15 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
     )
     .await?;
 
+    // Platform hint: on plain `commerce`, suggest `-p vtex` / `-p shopify` when the target's first
+    // page carries their signals (one GET, a few seconds at most, silent on failure).
+    if profile.manifest.profile.name == "commerce"
+        && let Some(url) = target.urls.iter().find(|u| u.starts_with("http"))
+        && let Some(m) = crate::platform_hint::probe(url).await
+    {
+        warnings.push(m.hint());
+    }
+
     // Run directory + context
     let out = out_dir(args.out.clone(), cfg);
     let run_id = new_run_id(&target.display_name);

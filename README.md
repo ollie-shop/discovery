@@ -172,7 +172,7 @@ id = "posthog"
 command = "./bin/catalog-mcp"
 ```
 
-Bundled: `generic`, `commerce`, `saas`, `shopify`, `vtex`. A profile describes the experience;
+Bundled: `generic`, `commerce`, `saas` (experimental), `shopify`, `vtex`. A profile describes the experience;
 data comes from `--source`, `--data DIR` or the profile's own `[[data.sources]]`.
 Write your own in minutes: `discovery profiles new my-store`. See [docs/profiles.md](docs/profiles.md).
 

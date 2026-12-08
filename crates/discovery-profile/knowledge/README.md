@@ -14,13 +14,15 @@ name: core/sizing               # unique id = path without .md
 description: <when to read it, one or two sentences. Agents see this in the index>
 phases: [data, hypothesize, judge]     # recon | data | taste | hypothesize | judge | prototype | draft | test | report | all
 roles: [data_analyst, strategist, judge]   # optional: recon, data_analyst, taster, strategist, judge, prototyper, drafter, reporter
-industries: [any]               # any | commerce | saas | web ...
+industries: [any]               # any | commerce | saas | web ... (see below)
 always: false                   # true = full text injected into system prompts of matching roles (keep to <= 2 packs)
 audience: public                # public | internal (see below)
 priority: 80                    # higher sorts first in the index
 tags: [sizing, prioritization]
 ---
 ```
+
+`industries` filters what a run indexes and searches. A profile with `industry = "commerce"` sees the packs marked `commerce` and the ones marked `any`; a profile with `industry = "any"` (`generic`) sees only the `any` packs. Mark a pack `any` only when it holds for every kind of site.
 
 Body: rules, checklists, formulas with units, worked fictional examples, anti-patterns. 300-1500 words per pack. Agents load packs on demand with `knowledge_search` / `knowledge_read`; only `always: true` packs are injected.
 
@@ -64,7 +66,8 @@ Everything in this directory is `audience: public`. Examples use fictional store
 | `commerce/checkout-scenarios` | Flow-type matrix |
 | `commerce/levers-economics` | Business levers, break-even, strategy format |
 | `commerce/checkout-copy` | Microcopy craft |
-| `commerce/design-judging-rubric` | Advisory rubric for drafted UI changes |
+| `core/design-judging-rubric` | Advisory rubric for drafted UI changes |
+| `platform/{vtex,shopify}` | Recognising the platform during recon, and when to rerun with its profile; the deep platform packs stay in the `vtex` and `shopify` profiles |
 | `saas/onboarding-heuristics` | Signup and activation |
 | `web/performance-and-errors` | Core Web Vitals and JS errors as bugs |
 
