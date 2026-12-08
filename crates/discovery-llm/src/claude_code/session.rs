@@ -71,6 +71,8 @@ struct Session {
     /// Messages already in the session (the last reply included) and their hash.
     len: usize,
     prefix: u64,
+    /// The CLI's `total_cost_usd` so far: in a session it adds up every turn.
+    cost: f64,
     last_used: Instant,
     _dir: tempfile::TempDir,
 }
@@ -167,9 +169,19 @@ impl ClaudeCodeProvider {
         };
         let next_id = text_tools::count_tool_uses(&req.messages) + 1;
         let prompt = text_tools::render_transcript(&req.messages[from..]);
-        let res = match tokio::time::timeout(self.timeout, session.turn(&prompt)).await {
+        let mut res = match tokio::time::timeout(self.timeout, session.turn(&prompt)).await {
             Ok(Ok(Some(line))) => {
-                parse_cli_output(&line, &session.stderr_text(), true, &req.model, next_id)
+                let mut r =
+                    parse_cli_output(&line, &session.stderr_text(), true, &req.model, next_id);
+                // Turn the session's running total into this call's cost (tokens are per turn).
+                let total = serde_json::from_str::<Value>(&line)
+                    .ok()
+                    .and_then(|v| v.get("total_cost_usd")?.as_f64());
+                if let (Ok(resp), Some(total)) = (r.as_mut(), total) {
+                    resp.usage.cost_usd = Some((total - session.cost).max(0.0));
+                    session.cost = total;
+                }
+                r
             }
             Ok(Ok(None)) => {
                 let stderr = session.final_stderr().await;
@@ -184,7 +196,7 @@ impl ClaudeCodeProvider {
                 self.timeout.as_secs()
             ))),
         };
-        match &res {
+        match &mut res {
             // After a refusal the CLI asks for a new session, and the agent stops anyway.
             Ok(r) if r.stop_reason != StopReason::Refusal => {
                 // What the agent loop appends, so the next call can be checked against it.
@@ -260,6 +272,7 @@ impl ClaudeCodeProvider {
             setup,
             len: 0,
             prefix: 0,
+            cost: 0.0,
             last_used: Instant::now(),
             _dir: dir,
         })
@@ -372,6 +385,9 @@ mod tests {
         });
         let second = p.complete(r.clone(), None).await.unwrap();
         assert_eq!(second.message().tool_uses()[0].0, "call_2");
+        // The fake reports the same running total twice: the second turn cost nothing new.
+        assert_eq!(first.usage.cost_usd, Some(0.001));
+        assert_eq!(second.usage.cost_usd, Some(0.0));
         assert_eq!(lines(dir.path(), "starts.txt").len(), 1, "one process");
         let sent = lines(dir.path(), "stdin.txt");
         assert_eq!(sent.len(), 2);
