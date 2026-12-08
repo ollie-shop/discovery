@@ -300,6 +300,116 @@ fn funnel_numbers_on_tiny_fixture() {
     assert!(run_funnel(&ws, &def, Some("1; DROP TABLE sessions")).is_err());
 }
 
+/// One session per status: `paid`, `pending`, `cancelled` and none. Every session reaches `cart`.
+fn status_ws(converted_statuses: &[&str]) -> DataWorkspace {
+    let ws = DataWorkspace::in_memory().unwrap();
+    let ids = ["s_paid", "s_pending", "s_cancelled", "s_none"];
+    let sessions: Vec<Value> = ids
+        .iter()
+        .map(|s| json!({"session_id": s, "started_at": "2026-10-01 10:00:00"}))
+        .collect();
+    ws.ingest_rows("sessions", &sessions, "fx").unwrap();
+    let events: Vec<Value> = ids
+        .iter()
+        .map(|s| json!({"event_id": format!("{s}-cart"), "session_id": s, "ts": "2026-10-01 10:01:00", "name": "checkout_step_viewed", "step": "cart"}))
+        .collect();
+    ws.ingest_rows("events", &events, "fx").unwrap();
+    let conv = |id: &str, s: &str, value: u32, status: Option<&str>| {
+        let mut c = json!({"conversion_id": id, "session_id": s, "ts": "2026-10-01 10:05:00", "value": value});
+        if let Some(st) = status {
+            c["status"] = json!(st);
+        }
+        c
+    };
+    ws.ingest_rows(
+        "conversions",
+        &[
+            conv("o1", "s_paid", 100, Some("paid")),
+            conv("o2", "s_pending", 50, Some("pending")),
+            conv("o3", "s_cancelled", 70, Some("cancelled")),
+            conv("o4", "s_none", 30, None),
+        ],
+        "fx",
+    )
+    .unwrap();
+    ws.finalize(&FeatureSpec {
+        step_order: vec!["cart".into()],
+        converted_statuses: converted_statuses.iter().map(|s| s.to_string()).collect(),
+        ..Default::default()
+    })
+    .unwrap();
+    ws
+}
+
+fn converted_sessions(ws: &DataWorkspace) -> Vec<String> {
+    ws.query(
+        "SELECT session_id FROM session_features WHERE converted ORDER BY session_id",
+        10,
+    )
+    .unwrap()
+    .rows
+    .iter()
+    .map(|r| r[0].as_str().unwrap().to_string())
+    .collect()
+}
+
+#[test]
+fn converted_statuses_decide_what_counts_as_converted() {
+    let mut order = step("order");
+    order.steps.clear();
+    order.from_conversions = true;
+    let def = FunnelDef {
+        id: "checkout".into(),
+        label: "Checkout".into(),
+        unit: "session".into(),
+        steps: vec![step("cart"), order],
+    };
+    let counts = |ws: &DataWorkspace| -> Vec<u64> {
+        run_funnel(ws, &def, None)
+            .unwrap()
+            .steps
+            .iter()
+            .map(|s| s.count)
+            .collect()
+    };
+
+    // default: everything except cancelled, pending and a missing status included
+    let ws = status_ws(&[]);
+    assert_eq!(converted_sessions(&ws), ["s_none", "s_paid", "s_pending"]);
+    assert_eq!(
+        cell(&ws, "SELECT sum(revenue) FROM session_features"),
+        json!(180.0)
+    );
+    assert_eq!(
+        cell(&ws, "SELECT sum(conversions) FROM session_features"),
+        json!(3)
+    );
+    assert_eq!(
+        cell(&ws, "SELECT count(*) FROM sessions WHERE converted"),
+        json!(3)
+    );
+    assert_eq!(counts(&ws), [4, 3]);
+    assert!(ws.converted_statuses().is_empty());
+
+    // paid only: pending stops counting; a conversion without a status still counts
+    let ws = status_ws(&[" Paid "]);
+    assert_eq!(ws.converted_statuses(), ["paid"]);
+    assert_eq!(converted_sessions(&ws), ["s_none", "s_paid"]);
+    assert_eq!(
+        cell(&ws, "SELECT sum(revenue) FROM session_features"),
+        json!(130.0)
+    );
+    assert_eq!(
+        cell(&ws, "SELECT sum(conversions) FROM session_features"),
+        json!(2)
+    );
+    assert_eq!(
+        cell(&ws, "SELECT count(*) FROM sessions WHERE converted"),
+        json!(2)
+    );
+    assert_eq!(counts(&ws), [4, 2]);
+}
+
 #[test]
 fn segment_tree_z_scores() {
     let ws = DataWorkspace::in_memory().unwrap();

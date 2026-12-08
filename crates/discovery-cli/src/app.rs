@@ -383,6 +383,7 @@ async fn ingest(p: &Prepared) -> anyhow::Result<(Option<ToolRegistry>, DataCover
     }
     let spec: FeatureSpec = serde_json::from_value(json!({
         "step_order": p.profile.methodology.journey_steps,
+        "converted_statuses": p.profile.manifest.segmentation.converted_statuses,
     }))?;
     ws.finalize(&spec)?;
     let coverage = ws.coverage()?;

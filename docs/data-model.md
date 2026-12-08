@@ -77,7 +77,7 @@ not on action events.
 | `session_id`, `visitor_id` | VARCHAR | link to the session that converted |
 | `ts` | TIMESTAMP | |
 | `type` | VARCHAR | `order` \| `signup` \| `lead` \| `subscription` |
-| `status` | VARCHAR | normalized to `paid` \| `pending` \| `cancelled` (cancelled is excluded from features) |
+| `status` | VARCHAR | normalized to `paid` \| `pending` \| `cancelled`; which ones count as converted is the profile's `converted_statuses` (default: all but `cancelled`; no status always counts) |
 | `value` | DOUBLE | total paid value |
 | `currency` | VARCHAR | ISO 4217 |
 | `items` | INTEGER | item count |

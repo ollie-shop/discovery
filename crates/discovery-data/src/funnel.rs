@@ -184,7 +184,13 @@ fn step_predicate(step: &FunnelStep) -> anyhow::Result<String> {
     Ok(format!("({})", parts.join(" AND ")))
 }
 
-fn funnel_sql(def: &FunnelDef, filter: Option<&str>, dim: Option<&str>) -> anyhow::Result<String> {
+/// `converted` is the "counts as converted" predicate over `c.status` (`from_conversions` steps).
+fn funnel_sql(
+    def: &FunnelDef,
+    filter: Option<&str>,
+    dim: Option<&str>,
+    converted: &str,
+) -> anyhow::Result<String> {
     if def.steps.is_empty() {
         bail!("funnel `{}` has no steps", def.id);
     }
@@ -206,7 +212,7 @@ fn funnel_sql(def: &FunnelDef, filter: Option<&str>, dim: Option<&str>) -> anyho
         let n = i + 1;
         let hits = if step.from_conversions {
             format!(
-                "h{n} AS (SELECT u.unit, u.dim, coalesce(c.ts, TIMESTAMP '1970-01-01') AS ts FROM conversions c JOIN units u ON c.session_id = u.sid WHERE c.status IS NULL OR c.status <> 'cancelled')"
+                "h{n} AS (SELECT u.unit, u.dim, coalesce(c.ts, TIMESTAMP '1970-01-01') AS ts FROM conversions c JOIN units u ON c.session_id = u.sid WHERE {converted})"
             )
         } else {
             format!(
@@ -290,7 +296,7 @@ pub fn run_funnel(
     if let Some(f) = segment_filter {
         guard::check_expr(f)?;
     }
-    let sql = funnel_sql(def, segment_filter, None)?;
+    let sql = funnel_sql(def, segment_filter, None, &ws.converted_predicate("c."))?;
     let r = ws.rows(&sql, 10_000)?;
     let mut counts = vec![0u64; def.steps.len()];
     for row in &r.rows {
@@ -316,7 +322,12 @@ pub fn run_funnel_by(
         guard::check_expr(f)?;
     }
     guard::check_expr(dimension)?;
-    let sql = funnel_sql(def, segment_filter, Some(dimension))?;
+    let sql = funnel_sql(
+        def,
+        segment_filter,
+        Some(dimension),
+        &ws.converted_predicate("c."),
+    )?;
     let r = ws.rows(&sql, 100_000)?;
     let mut by: BTreeMap<String, Vec<u64>> = BTreeMap::new();
     for row in &r.rows {

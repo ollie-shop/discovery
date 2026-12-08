@@ -874,6 +874,61 @@ fn an_unknown_primary_funnel_fails_loading_and_validation() {
 }
 
 #[test]
+fn converted_statuses_are_inherited_normalized_and_checked() {
+    let commerce = Profile::load("commerce", &ProfileSearch::builtin_only()).unwrap();
+    assert_eq!(commerce.manifest.segmentation.converted_statuses, None);
+
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "paid/profile.toml",
+        "[profile]\nname=\"paid\"\nextends=[\"commerce\"]\n[segmentation]\nconverted_statuses=[\" Paid \", \"paid\"]\n",
+    );
+    write(
+        tmp.path(),
+        "grandchild/profile.toml",
+        "[profile]\nname=\"grandchild\"\nextends=[\"paid\"]\n",
+    );
+    let search = search_in(tmp.path());
+    for name in ["paid", "grandchild"] {
+        let p = Profile::load(name, &search).unwrap();
+        assert_eq!(
+            p.manifest.segmentation.converted_statuses,
+            Some(vec!["paid".to_string()]),
+            "{name}"
+        );
+    }
+
+    for (name, value, expected) in [
+        ("empty", "[]", "converted_statuses is empty"),
+        (
+            "shipped",
+            "[\"shipped\"]",
+            "`shipped` is not a conversion status",
+        ),
+    ] {
+        write(
+            tmp.path(),
+            &format!("{name}/profile.toml"),
+            &format!(
+                "[profile]\nname=\"{name}\"\ndescription=\"d\"\nextends=[\"commerce\"]\n[segmentation]\nconverted_statuses={value}\n"
+            ),
+        );
+        let err = format!("{:#}", Profile::load(name, &search).unwrap_err());
+        assert!(err.contains(expected), "{name}: {err}");
+        let errors: Vec<String> = validate_with(tmp.path().join(name), &search)
+            .iter()
+            .filter(|d| d.is_error())
+            .map(|d| d.to_string())
+            .collect();
+        assert!(
+            errors.iter().any(|e| e.contains(expected)),
+            "{name}: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn forbidden_patterns_the_guard_cannot_use_fail_loading_and_validation() {
     let tmp = tempfile::tempdir().unwrap();
     write(

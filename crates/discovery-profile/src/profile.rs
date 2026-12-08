@@ -655,6 +655,11 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         );
         merge_by(&mut funnels, lvl, |f| f.id.clone());
         primary_funnel = c.segmentation.primary_funnel.clone().or(primary_funnel);
+        m.segmentation.converted_statuses = c
+            .segmentation
+            .converted_statuses
+            .clone()
+            .or(m.segmentation.converted_statuses.take());
 
         let lvl = read_entries(&c.segmentation.shoppers, level, "shoppers", "shopper")?;
         warn_dups(
@@ -710,6 +715,9 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         put_first(&mut funnels, id)?;
     }
     m.segmentation.primary_funnel = primary_funnel;
+    if let Some(statuses) = &mut m.segmentation.converted_statuses {
+        check_converted_statuses(statuses)?;
+    }
 
     // knowledge: builtin first, then each level in chain order
     let mut kb = KnowledgeBase::new();
@@ -825,6 +833,35 @@ fn check_forbidden(patterns: &[String]) -> anyhow::Result<()> {
     }
     if !problems.is_empty() {
         anyhow::bail!("[browser] forbidden: {}", problems.join("; "));
+    }
+    Ok(())
+}
+
+/// Statuses the ingestion normalizer produces (`conversions.status`).
+const CONVERSION_STATUSES: &[&str] = &["paid", "pending", "cancelled"];
+
+/// Lower-case `[segmentation] converted_statuses`; reject an empty list and statuses the
+/// normalizer never produces (they would match nothing).
+fn check_converted_statuses(statuses: &mut Vec<String>) -> anyhow::Result<()> {
+    for s in statuses.iter_mut() {
+        *s = s.trim().to_ascii_lowercase();
+    }
+    statuses.retain(|s| !s.is_empty());
+    statuses.sort();
+    statuses.dedup();
+    if statuses.is_empty() {
+        anyhow::bail!(
+            "[segmentation] converted_statuses is empty: list at least one status (e.g. [\"paid\"]), or omit it to count every status except `cancelled`"
+        );
+    }
+    if let Some(s) = statuses
+        .iter()
+        .find(|s| !CONVERSION_STATUSES.contains(&s.as_str()))
+    {
+        anyhow::bail!(
+            "[segmentation] converted_statuses: `{s}` is not a conversion status (expected {}; ingestion maps every other status to one of them)",
+            CONVERSION_STATUSES.join(", ")
+        );
     }
     Ok(())
 }

@@ -75,6 +75,11 @@ pub struct FeatureSpec {
     /// Inactivity gap used to sessionize events without `session_id`.
     #[serde(default = "default_gap", deserialize_with = "null_as_gap")]
     pub session_gap_minutes: u32,
+    /// Conversion statuses that count as converted (`sessions.converted`, `revenue`,
+    /// `session_features` and `from_conversions` funnel steps). Empty = every status except
+    /// `cancelled`. A conversion without a status always counts.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub converted_statuses: Vec<String>,
 }
 
 fn default_gap() -> u32 {
@@ -99,6 +104,7 @@ impl Default for FeatureSpec {
             step_order: vec![],
             ticket_bands: None,
             session_gap_minutes: 30,
+            converted_statuses: vec![],
         }
     }
 }
@@ -262,6 +268,7 @@ pub(crate) fn render_table(columns: &[String], rows: &[Vec<String>]) -> String {
 struct WsState {
     step_order: Vec<String>,
     ticket_edges: Vec<f64>,
+    converted_statuses: Vec<String>,
     finalized: bool,
     warnings: Vec<String>,
 }
@@ -312,8 +319,12 @@ impl DataWorkspace {
         ddl.push_str(";\n");
         conn.execute_batch(&ddl)
             .context("creating canonical tables")?;
-        conn.execute_batch(&schema::session_features_sql(&[], &[]))
-            .context("creating session_features")?;
+        conn.execute_batch(&schema::session_features_sql(
+            &[],
+            &[],
+            &schema::converted_predicate(&[], "c."),
+        ))
+        .context("creating session_features")?;
         Ok(DataWorkspace {
             conn: Mutex::new(conn),
             path,
@@ -381,6 +392,20 @@ impl DataWorkspace {
             .lock()
             .map(|s| s.ticket_edges.clone())
             .unwrap_or_default()
+    }
+
+    /// Statuses that count as converted (set by [`Self::finalize`]; empty = all but `cancelled`).
+    pub fn converted_statuses(&self) -> Vec<String> {
+        self.state
+            .lock()
+            .map(|s| s.converted_statuses.clone())
+            .unwrap_or_default()
+    }
+
+    /// The "counts as converted" predicate over `{prefix}status` (see
+    /// [`schema::converted_predicate`]).
+    pub(crate) fn converted_predicate(&self, prefix: &str) -> String {
+        schema::converted_predicate(&self.converted_statuses(), prefix)
     }
 
     pub fn is_finalized(&self) -> bool {
@@ -533,13 +558,20 @@ DROP TABLE _sess;"#
             self.warn(format!("sessions derived from events ({n} sessions)"));
         }
         // conversion flags
+        let converted_statuses: Vec<String> = spec
+            .converted_statuses
+            .iter()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let converted = schema::converted_predicate(&converted_statuses, "");
         if self.count("conversions")? > 0 {
-            self.exec(
-                r#"UPDATE sessions SET converted = session_id IN (SELECT session_id FROM conversions WHERE session_id IS NOT NULL AND (status IS NULL OR status <> 'cancelled'))
+            self.exec(&format!(
+                r#"UPDATE sessions SET converted = session_id IN (SELECT session_id FROM conversions WHERE session_id IS NOT NULL AND {converted})
 WHERE converted IS NULL;
-UPDATE sessions SET revenue = r.v FROM (SELECT session_id, sum(value) AS v FROM conversions WHERE status IS NULL OR status <> 'cancelled' GROUP BY session_id) r
+UPDATE sessions SET revenue = r.v FROM (SELECT session_id, sum(value) AS v FROM conversions WHERE {converted} GROUP BY session_id) r
 WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
-            )?;
+            ))?;
         } else if self.count("events")? > 0 {
             self.exec(&format!(
                 "UPDATE sessions SET converted = session_id IN (SELECT session_id FROM events WHERE lower(name) IN ({})) WHERE converted IS NULL",
@@ -553,7 +585,12 @@ WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             detect_step_order(self)?
         };
         // ticket bands
-        self.exec(&schema::session_features_sql(&step_order, &[]))?;
+        let converted_c = schema::converted_predicate(&converted_statuses, "c.");
+        self.exec(&schema::session_features_sql(
+            &step_order,
+            &[],
+            &converted_c,
+        ))?;
         let edges = match &spec.ticket_bands {
             Some(e) => {
                 let mut e = e.clone();
@@ -564,13 +601,18 @@ WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             }
             None => derive_edges(self)?,
         };
-        self.exec(&schema::session_features_sql(&step_order, &edges))?;
+        self.exec(&schema::session_features_sql(
+            &step_order,
+            &edges,
+            &converted_c,
+        ))?;
         let mut st = self
             .state
             .lock()
             .map_err(|_| anyhow!("workspace lock poisoned"))?;
         st.step_order = step_order;
         st.ticket_edges = edges;
+        st.converted_statuses = converted_statuses;
         st.finalized = true;
         Ok(())
     }

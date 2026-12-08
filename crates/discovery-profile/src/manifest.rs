@@ -325,6 +325,10 @@ pub struct SegmentationSection {
     /// Funnel id the data tools use when none is named (child wins). Without it, the first
     /// funnel of the chain, which is usually the base profile's.
     pub primary_funnel: Option<String>,
+    /// Conversion statuses that count as converted: `paid`, `pending` and/or `cancelled`, e.g.
+    /// `["paid"]` (child wins). Without it, every status except `cancelled` counts. A
+    /// conversion without a status always counts.
+    pub converted_statuses: Option<Vec<String>>,
     pub shoppers: EntryList<ShopperProfile>,
     /// Optional SQL overriding the `session_features` view, or a path to a `.sql` file.
     pub features_sql: Option<String>,
