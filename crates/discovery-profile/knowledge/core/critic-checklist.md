@@ -30,18 +30,18 @@ You are the independent critic. You see the data, the evidence and the conclusio
 |---|---|---|
 | `evidence_backed` | Every claim cites a real evidence or observation id; numbers carry units and windows; confidence matches the evidence | Numbers with no id; id exists but does not say that |
 | `segment_specific` | At least one specific segment; effect is not an average of opposite effects | "All users"; segment chosen after seeing the loser |
-| `sized` | low/central/high per month, label, reference, arithmetic that re-computes | Missing arithmetic; benchmark as reference; unit mixed (sessions vs users) |
+| `sized` | low/central/high per month, label, reference, arithmetic that re-computes. A `measurement` item instead names the line it gates and that line's size | Missing arithmetic; benchmark as reference; unit mixed (sessions vs users) |
 | `falsifiable` | A falsifier stated as a number or observable, plus a prediction written before the data was cut, plus a placebo | "Will improve experience"; falsifier restates the claim |
 | `replicated` | The key number repeats in a second window or independent source | One window only; replication window overlaps |
 | `not_already_present` | `current_state` was checked on the live target and flags/config | Proposes a feature that exists; checked only the repo, not production |
 | `no_unverified_rules` | Business rules (mandatory login, stock, thresholds, payment availability) were verified or the claim is conditional | Rule assumed from another store or from memory |
 | `correctly_typed` | `bug`, `measurement`, `loss`, `experience`, `strategy`, `lever` fit | Deterministic failure typed as experience; a lever with no break-even |
-| `measurement_sound` | Ruler checks pass or are named as warnings with the effect on this number | Verdict depends on a failed check |
+| `measurement_sound` | Ruler checks pass or are named as warnings with the effect on this number. For a `measurement` item: the check it proposes is sound (join key, window, starting counts) | Verdict depends on a failed check |
 | `non_duplicate` | No other row covers the same mechanism and shoppers | Same fix under two titles; overlapping sizes summed |
 
 ## Reject rules
 
-- **Reject:** no falsifier; unsized; unreplicated headline number; depends on a failed measurement check; assumed business rule that, if false, voids it; the change already exists; estimate rounds to zero; "everyone" with no segment.
+- **Reject:** no falsifier; unsized; unreplicated headline number; depends on a failed measurement check; assumed business rule that, if false, voids it; the change already exists; estimate rounds to zero; "everyone" with no segment. A `measurement` item is the exception to "unsized" and "depends on a failed measurement check": it exists to fix that check, and it is sized by the line it gates.
 - **Revise (retype):** a bug written as a hypothesis (mechanism reproducible, deterministic): ask for `kind: bug`, sizing with two bounds and ship-and-monitor.
 - **Revise:** sizing label too strong (promote `ceiling`/`measured` correctly); missing placebo; unreadable; benchmark section empty (remove or evidence it); `current_state` unchecked.
 - **Merge:** duplicates and overlaps; keep the better-evidenced row.

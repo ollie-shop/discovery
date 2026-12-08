@@ -106,6 +106,8 @@ pub fn validate_hypothesis(h: &Hypothesis, state: &BoardState) -> Result<Vec<Str
                 );
             }
         }
+        // A measurement item adds no orders: it names the line it gates in `validation` instead.
+        None if h.kind == HypothesisKind::Measurement => {}
         None => warnings.push(
             "unsized: unsized hypotheses rank last and cannot be accepted; add `sizing` with update_hypothesis"
                 .to_string(),
@@ -149,6 +151,10 @@ pub fn validate_hypothesis(h: &Hypothesis, state: &BoardState) -> Result<Vec<Str
                 ));
             }
         }
+        None if h.kind == HypothesisKind::Measurement => warnings.push(
+            "no `validation`: a measurement item names the threshold its check settles and the line it gates, with its size"
+                .to_string(),
+        ),
         None => warnings.push("no `validation` plan: write it before cutting data".to_string()),
     }
     if h.evidence.is_empty() {
