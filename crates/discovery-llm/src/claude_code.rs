@@ -7,14 +7,15 @@
 //! --verbose`, the first call sends the conversation so far and every later call only the new
 //! user turn, so the model keeps its earlier replies and the prompt cache instead of re-reading a
 //! pasted transcript. When the history does not continue the session (or after an error, a
-//! timeout or a refusal) the process is closed and the next call starts a new one. Calls without
-//! an agent id, or with `DISCOVERY_CLAUDE_CODE_SESSIONS=0`, run one process per call instead.
+//! timeout, a refusal or a cancelled call) the process is closed and the next call starts a new
+//! one. Calls without an agent id, with `DISCOVERY_CLAUDE_CODE_SESSIONS=0`, or made while every
+//! session is busy run one process per call instead.
 //!
 //! Either way:
 //! * the system prompt (+ the [`text_tools`] protocol section for `request.tools`) is written
 //!   to a file passed with `--system-prompt-file`;
-//! * the conversation (or the new turn) is serialized with [`text_tools::render_transcript`]
-//!   and piped on **stdin** (never argv);
+//! * the conversation is serialized with [`text_tools::render_transcript`] (a new turn with
+//!   [`text_tools::render_message`]) and piped on **stdin** (never argv);
 //! * the process runs in a fresh temporary directory (no project `CLAUDE.md` is picked up)
 //!   with `--tools ""` (no built-in tools), `--strict-mcp-config` (no MCP servers),
 //!   `--disable-slash-commands`, `--no-session-persistence`, `--max-turns 1` and
@@ -168,8 +169,11 @@ impl LlmProvider for ClaudeCodeProvider {
                 "claude-code: request has no messages".into(),
             ));
         }
-        if self.reuse_sessions && !request.agent_id.is_empty() {
-            return self.complete_in_session(&request).await;
+        if self.reuse_sessions
+            && !request.agent_id.is_empty()
+            && let Some(res) = self.complete_in_session(&request).await
+        {
+            return res;
         }
         let dir = tempfile::Builder::new()
             .prefix("discovery-claude-code-")

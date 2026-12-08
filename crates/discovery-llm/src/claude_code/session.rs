@@ -37,11 +37,10 @@ impl std::fmt::Debug for Sessions {
 }
 
 impl Sessions {
-    /// The agent's slot, created on first use. Over [`MAX_LIVE`], an idle slot is closed.
-    fn slot(&self, agent_id: &str) -> Slot {
-        let Ok(mut map) = self.0.lock() else {
-            return Slot::default();
-        };
+    /// The agent's slot, created on first use. At [`MAX_LIVE`] an idle slot is closed to make
+    /// room; with every slot busy there is none, and the call runs as a one-shot process.
+    fn slot(&self, agent_id: &str) -> Option<Slot> {
+        let mut map = self.0.lock().ok()?;
         if !map.contains_key(agent_id) && map.len() >= MAX_LIVE {
             let idle = map
                 .iter()
@@ -51,11 +50,9 @@ impl Sessions {
                 })
                 .min_by_key(|(_, used)| *used)
                 .map(|(k, _)| k);
-            if let Some(k) = idle {
-                map.remove(&k);
-            }
+            map.remove(&idle?);
         }
-        map.entry(agent_id.to_string()).or_default().clone()
+        Some(map.entry(agent_id.to_string()).or_default().clone())
     }
 }
 
@@ -127,6 +124,19 @@ fn hash<T: Serialize + ?Sized>(v: &T) -> u64 {
     h.finish()
 }
 
+/// What a call sends: the whole conversation to a new session (`from` 0), else only the new user
+/// turns, with tool names looked up in the whole conversation (their calls came earlier).
+fn new_turns(messages: &[Message], from: usize) -> String {
+    if from == 0 {
+        return text_tools::render_transcript(messages);
+    }
+    messages[from..]
+        .iter()
+        .map(|m| text_tools::render_message(m, messages))
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
 /// The one-shot arguments switched to streaming JSON in and out (`-p` with `stream-json`
 /// output needs `--verbose`).
 pub(super) fn stream_args(mut args: Vec<String>) -> Vec<String> {
@@ -144,32 +154,33 @@ pub(super) fn stream_args(mut args: Vec<String>) -> Vec<String> {
 }
 
 impl ClaudeCodeProvider {
-    /// One call in the agent's session, starting one when there is none or it cannot continue.
+    /// One call in the agent's session, or `None` when every session is busy (the caller then
+    /// runs a one-shot process).
     pub(super) async fn complete_in_session(
         &self,
         req: &LlmRequest,
-    ) -> Result<LlmResponse, LlmError> {
+    ) -> Option<Result<LlmResponse, LlmError>> {
+        let slot = self.sessions.slot(&req.agent_id)?;
+        Some(self.session_call(req, &slot).await)
+    }
+
+    /// One turn in `slot`'s session, starting one when there is none or it cannot continue.
+    async fn session_call(&self, req: &LlmRequest, slot: &Slot) -> Result<LlmResponse, LlmError> {
         let system = Self::build_system_prompt(req);
         let setup = hash(&(&system, &req.model, req.effort.map(|e| e.as_str())));
-        let slot = self.sessions.slot(&req.agent_id);
         let mut guard = slot.lock().await;
-        let from = match guard.as_ref() {
-            Some(s) if s.continues(req, setup) => s.len,
-            _ => {
-                // Close a stale process before starting its replacement.
-                *guard = None;
-                *guard = Some(self.start_session(req, &system, setup).await?);
-                0
+        // The session leaves its slot for the call: a call dropped mid-turn (a cancelled run)
+        // drops the session too, which kills its process.
+        let mut session = match guard.take() {
+            Some(s) if s.continues(req, setup) => s,
+            stale => {
+                drop(stale);
+                self.start_session(req, &system, setup).await?
             }
         };
-        let Some(session) = guard.as_mut() else {
-            return Err(LlmError::Transport(
-                "claude CLI session did not start".into(),
-            ));
-        };
         let next_id = text_tools::count_tool_uses(&req.messages) + 1;
-        let prompt = text_tools::render_transcript(&req.messages[from..]);
-        let mut res = match tokio::time::timeout(self.timeout, session.turn(&prompt)).await {
+        let prompt = new_turns(&req.messages, session.len);
+        let res = match tokio::time::timeout(self.timeout, session.turn(&prompt)).await {
             Ok(Ok(Some(line))) => {
                 let mut r =
                     parse_cli_output(&line, &session.stderr_text(), true, &req.model, next_id);
@@ -196,24 +207,25 @@ impl ClaudeCodeProvider {
                 self.timeout.as_secs()
             ))),
         };
-        match &mut res {
-            // After a refusal the CLI asks for a new session, and the agent stops anyway.
-            Ok(r) if r.stop_reason != StopReason::Refusal => {
-                // What the agent loop appends, so the next call can be checked against it.
-                let mut content = r.content.clone();
-                if content.is_empty() {
-                    content.push(ContentBlock::text("(empty response)"));
-                }
-                let mut held = req.messages.clone();
-                held.push(Message {
-                    role: Role::Assistant,
-                    content,
-                });
-                session.len = held.len();
-                session.prefix = hash(&held);
-                session.last_used = Instant::now();
+        // Only a good turn goes back to the slot; otherwise the session is dropped and its process
+        // closed. After a refusal the CLI asks for a new session, and the agent stops anyway.
+        if let Ok(r) = &res
+            && r.stop_reason != StopReason::Refusal
+        {
+            // What the agent loop appends, so the next call can be checked against it.
+            let mut content = r.content.clone();
+            if content.is_empty() {
+                content.push(ContentBlock::text("(empty response)"));
             }
-            _ => *guard = None,
+            let mut held = req.messages.clone();
+            held.push(Message {
+                role: Role::Assistant,
+                content,
+            });
+            session.len = held.len();
+            session.prefix = hash(&held);
+            session.last_used = Instant::now();
+            *guard = Some(session);
         }
         res
     }
@@ -286,7 +298,8 @@ mod tests {
     use crate::config::LlmConfig;
     use crate::types::LlmProvider;
     #[cfg(unix)]
-    use crate::types::{ToolDef, ToolResultContent};
+    use crate::types::ToolDef;
+    use crate::types::ToolResultContent;
     #[cfg(unix)]
     use std::path::{Path, PathBuf};
     #[cfg(unix)]
@@ -310,6 +323,57 @@ mod tests {
             args.join(" "),
             "-p --input-format stream-json --verbose --output-format stream-json --model m --max-turns 1"
         );
+    }
+
+    #[test]
+    fn a_new_turn_names_the_tools_called_in_earlier_turns() {
+        let messages = vec![
+            Message::user_text("Find the gap"),
+            Message {
+                role: Role::Assistant,
+                content: vec![ContentBlock::ToolUse {
+                    id: "call_1".into(),
+                    name: "data_query".into(),
+                    input: json!({}),
+                }],
+            },
+            Message {
+                role: Role::User,
+                content: vec![ContentBlock::ToolResult {
+                    tool_use_id: "call_1".into(),
+                    content: vec![ToolResultContent::Text {
+                        text: "1 row".into(),
+                    }],
+                    is_error: false,
+                }],
+            },
+        ];
+        let turn = new_turns(&messages, 2);
+        assert!(
+            turn.contains(r#"<tool_result id="call_1" name="data_query">"#),
+            "{turn}"
+        );
+        assert!(!turn.contains("Find the gap") && !turn.contains("<conversation>"));
+        assert!(new_turns(&messages, 0).contains("Find the gap"));
+    }
+
+    #[tokio::test]
+    async fn busy_sessions_are_not_closed_to_make_room() {
+        let sessions = Sessions::default();
+        let slots: Vec<Slot> = (0..MAX_LIVE)
+            .map(|i| sessions.slot(&format!("agent-{i}")).unwrap())
+            .collect();
+        let mut busy = Vec::new();
+        for s in &slots {
+            busy.push(s.lock().await);
+        }
+        assert!(sessions.slot("one-more").is_none(), "every slot is busy");
+        drop(busy);
+        assert!(
+            sessions.slot("one-more").is_some(),
+            "an idle slot made room"
+        );
+        assert_eq!(sessions.0.lock().unwrap().len(), MAX_LIVE);
     }
 
     #[cfg(unix)]
@@ -394,6 +458,11 @@ mod tests {
         assert_eq!(sent.len(), 2);
         assert!(sent[0].contains("Find the gap"));
         assert!(sent[1].contains("1 row") && !sent[1].contains("Find the gap"));
+        assert!(
+            sent[1].contains("data_query") && !sent[1].contains("unknown"),
+            "the result names its tool: {}",
+            sent[1]
+        );
         assert!(!sent[1].contains("conversation"), "no pasted transcript");
 
         // A history that does not continue the session starts a new process with all of it.
@@ -429,6 +498,33 @@ mod tests {
             p.complete(req("judge-1", "Judge"), None).await,
             Err(LlmError::Unavailable(_))
         ));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_cancelled_call_closes_the_session() {
+        let dir = tempfile::tempdir().unwrap();
+        // Answers the first turn and never the second.
+        let script = "read -r line\ncat '@OUT@'\nread -r line\nexec sleep 30";
+        let bin = fake_stream_cli(dir.path(), script);
+        let p = ClaudeCodeProvider::new(&LlmConfig::default()).with_binary(&bin);
+        let mut r = req("judge-1", "Judge H-001");
+        let first = p.complete(r.clone(), None).await.unwrap();
+        r.messages.push(first.message());
+        r.messages.push(Message::user_text("Go on"));
+        // The agent cancels a call by dropping it.
+        let call = p.complete(r, None);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(300), call)
+                .await
+                .is_err()
+        );
+        let map = p.sessions.0.lock().unwrap();
+        let slot = map.get("judge-1").unwrap();
+        assert!(
+            slot.try_lock().unwrap().is_none(),
+            "the session left with the cancelled call"
+        );
     }
 
     #[cfg(unix)]
