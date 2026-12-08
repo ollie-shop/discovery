@@ -42,7 +42,9 @@ jobs:
       pull-requests: write # inline comments and the summary comment
       id-token: write # the OIDC token traded for a Claude API token
     steps:
-      # From the base branch, so a pull request can't rewrite its own review instructions.
+      # From the base branch: a change to REVIEW.md applies to the pull requests after it merges.
+      # .opencodereview/rule.json is different: the action checks out the merge commit, so a
+      # pull request's own rule.json applies to its review.
       - name: Read REVIEW.md from the base branch
         id: guide
         env:
