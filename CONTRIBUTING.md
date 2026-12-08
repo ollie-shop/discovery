@@ -36,10 +36,12 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
   checks the issue's "Done when" list on a real run), so link those with `Refs #N` instead.
 - Keep pull requests to one issue. Commits inside the branch can be as small as you like.
 - Dependabot and release bots are exempt from the issue rule.
-- **Review:** [Greptile](https://www.greptile.com) reviews each pull request when it opens and
-  again when new commits are pushed, following `.greptile/` and `AGENTS.md`. Fix what it gets
-  right, reply when it's wrong, and ask for another pass with a comment saying
-  `@greptileai review`. Its comments are advice: a
+- **Review:** two AI reviewers read each pull request when it opens and again when new commits
+  are pushed. [Greptile](https://www.greptile.com) follows `.greptile/` and `AGENTS.md`; ask it
+  for another pass with a comment saying `@greptileai review`.
+  [open-code-review](https://github.com/alibaba/open-code-review) follows `REVIEW.md` and
+  `.opencodereview/rule.json`, and runs on pull requests from branches in this repository, not
+  from forks. Fix what they get right and reply when they're wrong. Their comments are advice: a
   maintainer, assigned automatically, does the review that counts.
 
 ## Ways to contribute
