@@ -17,11 +17,18 @@ CEPs with the public cart simulation. Synthetic shoppers walk the checkout (Pix,
 installments, pickup, a recognised email) and stop before the final action: the labels VTEX uses
 for it are in `[browser].forbidden`. Findings are sized by reasoning only.
 
-**2. + orders.** Export orders from the All Orders admin and load them as `conversions` through a
-`files` source with a `columns` mapping, in a private profile that extends `vtex`. Count order
-groups, map every status to `paid`, `pending` or `cancelled`, and drop customer columns before
-loading. The rules are in the `vtex/data-access` pack. An export has no sessions, so the run
-reaches `aggregates` coverage.
+**2. + orders.** Export orders from the All Orders admin (CSV) and copy
+[`examples/profiles/vtex-orders`](../../../../examples/profiles/vtex-orders/profile.toml) into a
+private profile:
+
+```bash
+VTEX_ORDERS_EXPORT=./orders.csv discovery -t https://www.mystore.com.br -p ./vtex-orders
+```
+
+Its mapping keeps one conversion per order group (the export has one line per SKU), maps every
+status to `paid`, `pending` or `cancelled`, and drops every column it does not map, so card
+digits, transaction ids and addresses never load. The rules are in the `vtex/data-access` pack.
+An export has no sessions, so the run reaches `aggregates` coverage.
 
 **3. + analytics.** Add page views whose `path` keeps the `#/` fragment (GA4 `page_location`, or
 PostHog `$current_url`) and the primary funnel, `vtex_checkout_pageviews`, fills in. PostHog works

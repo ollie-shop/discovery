@@ -23,7 +23,7 @@ use discovery_core::target::TargetContext;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::workspace::{DataWorkspace, FileFormat, IngestReport};
+use crate::workspace::{DataWorkspace, FileFormat, IngestReport, Mapping};
 
 /// Calls a tool on an MCP server. The CLI adapts its MCP manager to this trait; the result
 /// is the tool's structured content (or its text content parsed as JSON when possible).
@@ -197,6 +197,27 @@ pub(crate) fn columns_of(cfg: &Value) -> BTreeMap<String, String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Parse the full mapping: `columns`, `unmapped` (`"props"`, the default, or `"drop"`) and
+/// `distinct_on` (a canonical column).
+pub(crate) fn mapping_of(cfg: &Value) -> anyhow::Result<Mapping> {
+    let drop_unmapped = match cfg.get("unmapped") {
+        None | Some(Value::Null) => false,
+        Some(Value::String(s)) if s == "props" => false,
+        Some(Value::String(s)) if s == "drop" => true,
+        Some(other) => bail!("`unmapped` must be \"props\" or \"drop\", not {other}"),
+    };
+    let distinct_on = match cfg.get("distinct_on") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        Some(other) => bail!("`distinct_on` must be a canonical column name, not {other}"),
+    };
+    Ok(Mapping {
+        columns: columns_of(cfg),
+        drop_unmapped,
+        distinct_on,
+    })
 }
 
 pub(crate) fn parse_cfg<T: serde::de::DeserializeOwned>(
@@ -390,18 +411,18 @@ pub(crate) fn ingest_payload(
     table: &str,
     payload: Payload,
     fallback_format: Option<FileFormat>,
-    columns: &BTreeMap<String, String>,
+    mapping: &Mapping,
     id: &str,
     out: &mut SourceOutcome,
 ) -> anyhow::Result<()> {
     let rep = match payload {
-        Payload::Rows(rows) => ws.ingest_rows_mapped(table, &rows, columns, id)?,
+        Payload::Rows(rows) => ws.ingest_rows_with(table, &rows, mapping, id)?,
         Payload::File { path, format } => {
             let format = format
                 .or(fallback_format)
                 .or_else(|| FileFormat::from_path(&path))
                 .ok_or_else(|| anyhow!("cannot infer format of {}", path.display()))?;
-            ws.ingest_file(table, &path, format, columns, id)?
+            ws.ingest_file_with(table, &path, format, mapping, id)?
         }
     };
     out.add(&rep);

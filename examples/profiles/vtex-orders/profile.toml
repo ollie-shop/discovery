@@ -1,0 +1,60 @@
+# vtex-orders — an All Orders export from the VTEX Admin, loaded as `conversions`.
+#
+# Copy this directory into your own private profile, rename it, and point it at your export:
+#
+#   VTEX_ORDERS_EXPORT=/path/to/export.csv discovery -t https://www.mystore.com.br -p ./vtex-orders
+#
+# The export has one line per SKU and every customer field. The mapping below keeps one row per
+# order group, maps the status to paid / pending / cancelled, and drops every column it does not
+# map (`unmapped = "drop"`): card digits, TID, NSU, addresses and names never reach the
+# workspace. The export has no sessions, so the run reaches `aggregates` coverage.
+# See the `vtex/data-access` and `vtex/traps` packs.
+[profile]
+name = "vtex-orders"
+version = "0.1.0"
+description = "Example: a VTEX store with an All Orders export loaded as conversions. Copy it into a private profile."
+extends = ["vtex"]
+audience = "public"
+
+[[data.sources]]
+type = "files"
+id = "vtex-orders"
+table = "conversions"
+path = "${VTEX_ORDERS_EXPORT:-orders.csv}"
+format = "csv"
+unmapped = "drop"
+# Lines of the same order group (one per SKU, and -01/-02 when the order splits) become one row.
+distinct_on = "conversion_id"
+
+[data.sources.columns]
+# `1234567890123-01` and `-02` are orders of the group `1234567890123`.
+conversion_id = '''regexp_replace("Order", '-\d+$', '')'''
+ts = '"Creation Date"'
+type = "'order'"
+# What the shopper paid for the whole group ("Total Value" is per order).
+value = '"Payment Value"'
+currency = '"Currency Code"'
+coupon = '''nullif(trim("Coupon"), '')'''
+payment_method = '"Payment System Name"'
+shipping_type = '''CASE WHEN lower("Address Type") = 'pickup' THEN 'pickup' ELSE 'delivery' END'''
+# The raw status is in English; `Status` is translated to the Admin's language. Payment approved,
+# the cancellation window, ready for handling, handling and invoiced are paid
+# (https://help.vtex.com/en/docs/tutorials/order-flow-and-status). Seen in exports: Ready for
+# handling, Payment pending, Canceled; the other labels follow VTEX's status names.
+status = '''
+CASE
+  WHEN lower(coalesce(nullif(trim("Status raw value (temporary)"), ''), "Status")) IN (
+    'payment approved', 'window to cancel', 'ready for handling', 'handling', 'invoiced',
+    'pagamento aprovado', 'janela de cancelamento', 'pronto para o manuseio',
+    'preparando entrega', 'faturado') THEN 'paid'
+  WHEN lower(coalesce(nullif(trim("Status raw value (temporary)"), ''), "Status")) IN (
+    'canceled', 'cancelled', 'canceling', 'cancellation requested',
+    'cancelado', 'cancelando', 'cancelamento solicitado') THEN 'cancelled'
+  ELSE 'pending'
+END'''
+# Kept for segmenting: non-storefront channels and origins, installments, SLA type.
+props = '''json_object(
+  'sales_channel', CAST("SalesChannel" AS VARCHAR),
+  'origin', "Origin",
+  'installments', "Installments",
+  'sla_type', "SLA Type")'''

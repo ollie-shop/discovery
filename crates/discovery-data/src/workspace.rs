@@ -258,6 +258,28 @@ pub(crate) fn render_table(columns: &[String], rows: &[Vec<String>]) -> String {
     out
 }
 
+/// How source columns become canonical columns (see `docs/data-model.md`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Mapping {
+    /// `canonical = "source SQL expression"`.
+    pub columns: BTreeMap<String, String>,
+    /// Drop source columns that are neither mapped nor canonical, instead of keeping them in
+    /// `props`. Source `unmapped = "drop"`.
+    pub drop_unmapped: bool,
+    /// Keep one row per value of this canonical column (the first in source order); rows where
+    /// it is null are all kept. Source `distinct_on`.
+    pub distinct_on: Option<String>,
+}
+
+impl From<BTreeMap<String, String>> for Mapping {
+    fn from(columns: BTreeMap<String, String>) -> Self {
+        Mapping {
+            columns,
+            ..Default::default()
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 struct WsState {
     step_order: Vec<String>,
@@ -301,6 +323,10 @@ impl DataWorkspace {
     }
 
     fn init(conn: Connection, path: Option<PathBuf>) -> anyhow::Result<Self> {
+        // Timestamps are stored as UTC. With the ICU extension loaded, DuckDB converts
+        // `TIMESTAMPTZ` values (`…Z`, `…+00:00`) to the machine's time zone when they are cast to
+        // `TIMESTAMP`; pin it. Without ICU the setting is absent and casts are already UTC.
+        let _ = conn.execute_batch("SET TimeZone = 'UTC'");
         let mut ddl = String::new();
         for t in schema::TABLES {
             ddl.push_str(&t.ddl());
@@ -398,6 +424,26 @@ impl DataWorkspace {
         columns: &BTreeMap<String, String>,
         source_id: &str,
     ) -> anyhow::Result<IngestReport> {
+        self.ingest_file_with(
+            table,
+            path,
+            format,
+            &Mapping::from(columns.clone()),
+            source_id,
+        )
+    }
+
+    /// [`Self::ingest_file`] with the full [`Mapping`]: also drop unmapped columns or keep one
+    /// row per value of a column.
+    pub fn ingest_file_with(
+        &self,
+        table: &str,
+        path: &Path,
+        format: FileFormat,
+        mapping: &Mapping,
+        source_id: &str,
+    ) -> anyhow::Result<IngestReport> {
+        let columns = &mapping.columns;
         let def = schema::table(table).ok_or_else(|| {
             anyhow!(
                 "unknown canonical table `{table}` (expected one of: {})",
@@ -418,6 +464,11 @@ impl DataWorkspace {
         for (k, expr) in columns {
             guard::check_expr(expr).map_err(|e| anyhow!("mapping for `{k}`: {e}"))?;
         }
+        if let Some(k) = &mapping.distinct_on
+            && !def.has_column(k)
+        {
+            bail!("distinct_on: `{k}` is not a column of `{}`", def.name);
+        }
         let p = sql_str(&path.to_string_lossy());
         let reader = match format {
             FileFormat::Csv => {
@@ -430,7 +481,7 @@ impl DataWorkspace {
             FileFormat::Parquet => format!("read_parquet({p})"),
         };
         self.with_conn(|c| {
-            let res = ingest_staged(c, def, &reader, columns, source_id);
+            let res = ingest_staged(c, def, &reader, mapping, source_id);
             let _ = c.execute_batch("DROP TABLE IF EXISTS _stage; DROP TABLE IF EXISTS _mapped;");
             res
         })
@@ -453,6 +504,17 @@ impl DataWorkspace {
         table: &str,
         rows: &[Value],
         columns: &BTreeMap<String, String>,
+        source_id: &str,
+    ) -> anyhow::Result<IngestReport> {
+        self.ingest_rows_with(table, rows, &Mapping::from(columns.clone()), source_id)
+    }
+
+    /// [`Self::ingest_rows_mapped`] with the full [`Mapping`].
+    pub fn ingest_rows_with(
+        &self,
+        table: &str,
+        rows: &[Value],
+        mapping: &Mapping,
         source_id: &str,
     ) -> anyhow::Result<IngestReport> {
         if schema::table(table).is_none() {
@@ -493,7 +555,7 @@ impl DataWorkspace {
                 .with_context(|| format!("creating {}", tmp.display()))?;
             f.write_all(&buf)?;
         }
-        let res = self.ingest_file(table, &tmp, FileFormat::Ndjson, columns, source_id);
+        let res = self.ingest_file_with(table, &tmp, FileFormat::Ndjson, mapping, source_id);
         let _ = std::fs::remove_file(&tmp);
         let mut rep = res?;
         rep.dropped_columns.extend(dropped);
@@ -788,9 +850,10 @@ fn ingest_staged(
     c: &Connection,
     def: &TableDef,
     reader: &str,
-    columns: &BTreeMap<String, String>,
+    mapping: &Mapping,
     source_id: &str,
 ) -> anyhow::Result<IngestReport> {
+    let columns = &mapping.columns;
     c.execute_batch(&format!(
         "CREATE OR REPLACE TEMP TABLE _stage AS SELECT * FROM {reader}"
     ))
@@ -840,6 +903,7 @@ fn ingest_staged(
         }
     }
     let mut extra_pairs = Vec::new();
+    let mut unmapped_dropped = 0usize;
     for (sname, _) in &stage_cols {
         if used.contains(sname) || referenced.contains(sname) {
             continue;
@@ -849,6 +913,10 @@ fn ingest_staged(
         }
         if pii::is_pii_column(def.name, sname) {
             dropped.push(sname.clone());
+            continue;
+        }
+        if mapping.drop_unmapped {
+            unmapped_dropped += 1;
             continue;
         }
         if def.props_column.is_some() {
@@ -901,11 +969,45 @@ fn ingest_staged(
             def.name
         );
     }
+    // One row per value of `distinct_on`: the first in source order; null keys are all kept.
+    let qualify = match &mapping.distinct_on {
+        None => String::new(),
+        Some(k) => {
+            let (_, key) = mapped_exprs
+                .iter()
+                .find(|(c_name, _)| c_name == k)
+                .ok_or_else(|| anyhow!("distinct_on: `{k}` is neither mapped nor in the source"))?;
+            format!(
+                " QUALIFY ({key}) IS NULL OR row_number() OVER (PARTITION BY ({key}) ORDER BY _stage.rowid) = 1"
+            )
+        }
+    };
     c.execute_batch(&format!(
-        "CREATE OR REPLACE TEMP TABLE _mapped AS SELECT {} FROM _stage",
+        "CREATE OR REPLACE TEMP TABLE _mapped AS SELECT {} FROM _stage{qualify}",
         select.join(", ")
     ))
     .map_err(|e| anyhow!("applying column mapping: {e}"))?;
+    if let Some(k) = &mapping.distinct_on {
+        let count = |t: &str| -> anyhow::Result<u64> {
+            Ok(run_query(c, &format!("SELECT count(*) FROM {t}"), 1)?
+                .rows
+                .first()
+                .and_then(|r| r.first())
+                .and_then(as_f64)
+                .unwrap_or(0.0) as u64)
+        };
+        let collapsed = count("_stage")?.saturating_sub(count("_mapped")?);
+        if collapsed > 0 {
+            warnings.push(format!(
+                "{collapsed} row(s) with a repeated `{k}` collapsed (distinct_on)"
+            ));
+        }
+    }
+    if unmapped_dropped > 0 {
+        warnings.push(format!(
+            "{unmapped_dropped} unmapped column(s) dropped (unmapped = \"drop\")"
+        ));
+    }
     let mapped_types: BTreeMap<String, String> = describe(c, "_mapped")?.into_iter().collect();
     let mut insert_cols = Vec::new();
     let mut casts = Vec::new();

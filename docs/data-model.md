@@ -183,7 +183,8 @@ status        = "CASE WHEN is_paid THEN 'paid' ELSE 'pending' END"
 Unmapped source columns whose (case-insensitive) name equals a canonical column are taken
 as-is; a source `props`/`properties` column is merged into `props`; every other column goes
 into `props` unless the PII scrubber drops it. Values are cast to canonical types
-(`TRY_CAST`; booleans accept `true/false/1/0/yes/no`; numeric timestamps are epoch s or ms).
+(`TRY_CAST`; booleans accept `true/false/1/0/yes/no`; numeric timestamps are epoch s or ms;
+timestamps with an offset, such as `…Z` or `…-03:00`, are stored in UTC).
 `ingest_rows(table, rows, source_id)` does the same for JSON objects. `finalize()` then
 normalizes enums (`device`, `visitor_type`, `user_type`, `category`, `status`,
 `shipping_type`), derives sessions and builds `session_features`.
@@ -222,12 +223,19 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 
 | type | required keys | optional keys |
 |---|---|---|
-| `files` | `dir` *or* `path`/`paths` (globs) | `table` (else file stem), `format` (else extension), `columns` |
+| `files` | `dir` *or* `path`/`paths` (globs) | `table` (else file stem), `format` (else extension), `columns`, `unmapped`, `distinct_on` |
 | `posthog` | none | `project_id` (`${POSTHOG_PROJECT_ID}`), `api_key` (`${POSTHOG_PERSONAL_API_KEY}`), `host` (`${POSTHOG_HOST:-https://us.posthog.com}`), `filter` (HogQL predicate; default: the target's hosts, `""` for the whole project), `tables` (`["events","sessions"]`), `event_allowlist`, `property_allowlist` (default: device, page, traffic source and checkout properties, see [profiles.md](profiles.md#data-sources)), `max_rows` (100000), `page_size` (10000), `step_property`, `conversion_events` (`["purchase"]`), `revenue_property`, `timeout_secs` |
 | `plausible` | none | `site_id` (the target's first host), `api_key` (`${PLAUSIBLE_API_KEY}`), `host` (`https://plausible.io`), `metrics`, `dimensions`, `timeseries` (true), `interval` (`time:day`), `filters`, `breakdown_limit`, `timeout_secs` |
-| `command` | `command`, `table` | `args`, `env`, `cwd`, `format` (csv), `output_path` (else stdout), `columns`, `timeout_secs` (300) |
-| `mcp` | `server`, `tool`, `table` | `args`, `rows_pointer`, `format`, `columns` |
-| `http` | `url`, `table` | `method` (GET), `headers`, `body`, `rows_pointer`, `columns`, `timeout_secs` |
+| `command` | `command`, `table` | `args`, `env`, `cwd`, `format` (csv), `output_path` (else stdout), `columns`, `unmapped`, `distinct_on`, `timeout_secs` (300) |
+| `mcp` | `server`, `tool`, `table` | `args`, `rows_pointer`, `format`, `columns`, `unmapped`, `distinct_on` |
+| `http` | `url`, `table` | `method` (GET), `headers`, `body`, `rows_pointer`, `columns`, `unmapped`, `distinct_on`, `timeout_secs` |
+
+`unmapped = "drop"` drops every source column that is neither mapped nor canonical, instead of
+keeping it in `props` (the default, `"props"`): use it for exports that carry payment or
+customer fields the PII scrubber does not recognise by name. `distinct_on = "<canonical column>"`
+keeps one row per value of that column, the first in source order (rows where it is null are all
+kept), and reports how many it folded: use it for item-level exports that repeat the order on
+every line. Example: [`examples/profiles/vtex-orders`](../examples/profiles/vtex-orders/profile.toml).
 
 ```json
 [

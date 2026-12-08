@@ -1,10 +1,15 @@
 //! The open `vtex` profile works on VTEX-shaped data and checkouts (#24): its primary funnel
-//! counts hash-step page views, its flow rules and dimensions run on `session_features`, and its
-//! forbidden labels reach the transaction guard.
+//! counts hash-step page views, its flow rules and dimensions run on `session_features`, its
+//! forbidden labels reach the transaction guard, and the `examples/profiles/vtex-orders` recipe
+//! loads an All Orders export as one paid/pending/cancelled conversion per order group.
 
+use std::path::Path;
+
+use chrono::NaiveDate;
 use discovery_browser::{BrowserConfig, TransactionGuard};
+use discovery_core::TargetContext;
 use discovery_core::model::Taxonomy;
-use discovery_data::{DataWorkspace, FeatureSpec, run_funnel};
+use discovery_data::{DataWorkspace, DateRange, FeatureSpec, SourceContext, run_funnel};
 use discovery_profile::{Profile, ProfileSearch};
 use serde_json::{Value, json};
 
@@ -158,6 +163,87 @@ fn flow_rules_and_dimensions_run_on_session_features() {
     assert_eq!(value("installments", "s1"), "4-6x");
     assert_eq!(value("installments", "s2"), "unknown");
     assert_eq!(value("split_order", "s1"), "split");
+}
+
+/// The export layout of the VTEX All Orders admin (one line per SKU, `;`-separated, a quoted
+/// multi-line field), with fictional rows.
+#[tokio::test]
+async fn orders_export_recipe_loads_one_conversion_per_order_group() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let recipe = root.join("examples/profiles/vtex-orders");
+    let p = Profile::load(recipe.to_str().unwrap(), &ProfileSearch::builtin_only()).unwrap();
+    assert_eq!(p.chain, vec!["generic", "commerce", "vtex", "vtex-orders"]);
+    // the recipe reads ${VTEX_ORDERS_EXPORT}; point the same source at the fixture
+    let mut source = p.data_sources[0].clone();
+    source["path"] = json!(
+        root.join("crates/discovery-cli/tests/fixtures/vtex-orders-export.csv")
+            .display()
+            .to_string()
+    );
+
+    let ws = DataWorkspace::in_memory().unwrap();
+    let target = TargetContext::from_input("www.store-a.example");
+    let day = |d| NaiveDate::from_ymd_opt(2026, 11, d).unwrap();
+    let ctx = SourceContext {
+        target: &target,
+        range: DateRange::new(day(1), day(30)),
+        mcp: None,
+        cache_dir: std::env::temp_dir().join("discovery-vtex-orders-test"),
+        settings: json!({ "base_dir": recipe }),
+    };
+    let outcomes = discovery_data::ingest_all(&[source], &ctx, &ws).await;
+    assert!(outcomes[0].error.is_none(), "{:?}", outcomes[0]);
+    let warnings = outcomes[0].warnings.join("\n");
+    assert!(
+        // 8 lines: a second SKU of one order and the -02 of a split group fold into their group
+        warnings.contains("2 row(s) with a repeated `conversion_id` collapsed"),
+        "{warnings}"
+    );
+    ws.finalize(&FeatureSpec::default()).unwrap();
+
+    let rows = ws
+        .query(
+            "SELECT conversion_id, CAST(ts AS VARCHAR), status, value, payment_method, shipping_type, \
+             json_extract_string(props, '$.sales_channel') \
+             FROM conversions ORDER BY conversion_id",
+            20,
+        )
+        .unwrap()
+        .rows;
+    let got: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            r.iter()
+                .map(|v| match v {
+                    Value::String(s) => s.clone(),
+                    other => other.to_string(),
+                })
+                .collect::<Vec<_>>()
+                .join(" | ")
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            "1000000000001 | 2026-11-02 10:00:00 | paid | 182.0 | Mastercard | delivery | 1",
+            "1000000000002 | 2026-11-03 12:00:00 | paid | 242.3 | Visa | delivery | 1",
+            "1000000000003 | 2026-11-05 16:39:58 | pending | 32.0 | Pix | delivery | 1",
+            "1000000000006 | 2026-11-06 11:08:03 | cancelled | 73.79 | Boleto Bancário | delivery | 1",
+            "1000000000007 | 2026-11-07 15:17:08 | paid | 16.0 | Pix | pickup | 1",
+            "TLP-1000000000008 | 2026-11-08 01:03:15 | cancelled | 202.0 | Assumed value by affiliate Marketplace B(TLP) | delivery | 2",
+        ],
+        "{got:#?}"
+    );
+    // nothing but the mapped keys reaches props: no card digits, TID, NSU or address parts
+    let keys = ws
+        .query(
+            "SELECT string_agg(DISTINCT k, ',' ORDER BY k) FROM (SELECT unnest(json_keys(props)) AS k FROM conversions)",
+            1,
+        )
+        .unwrap()
+        .rows[0][0]
+        .clone();
+    assert_eq!(keys, json!("installments,origin,sales_channel,sla_type"));
 }
 
 #[test]

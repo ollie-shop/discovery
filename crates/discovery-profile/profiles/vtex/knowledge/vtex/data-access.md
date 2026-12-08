@@ -32,17 +32,23 @@ tags: [vtex, data, orders, oms, simulation, ga4]
   years ([All Orders](https://help.vtex.com/tutorial/orders-list--tutorials_200)).
 - The harness `http` source cannot paginate yet (ollie-shop/discovery#30), so the API cannot be bound directly.
   Use an export instead.
-- **Export** from the All Orders admin, then load the file with a `files` source and a `columns` mapping in a
-  private profile that extends `vtex` (recipe in the profile README). Rules for the mapping:
-  - `conversion_id` = the **order group**, not the per-seller order (`vtex/traps`);
-  - `status` mapped explicitly (`CASE … THEN 'paid' | 'pending' | 'cancelled'`), with payment-approved,
-    cancellation window, ready for handling, handling and invoiced as `paid`
+- **Export** from the All Orders admin, then load the file with the `vtex-orders` example profile
+  (`examples/profiles/vtex-orders`, copied into a private profile that extends `vtex`). The export is
+  `;`-separated with one line per SKU, and carries customer, address and card fields (observed in exports).
+  The example's mapping follows these rules:
+  - `conversion_id` = the **order group** (`Order` without its `-01` suffix), not the per-seller order
+    (`vtex/traps`), with `distinct_on = "conversion_id"` so the SKU lines and split orders fold into one row;
+  - `value` = `Payment Value`, what the shopper paid for the group (`Total Value` is per order);
+  - `status` mapped explicitly (`CASE … THEN 'paid' | 'pending' | 'cancelled'`) from the raw English status,
+    with payment approved, cancellation window, ready for handling, handling and invoiced as `paid`
     ([order flow](https://help.vtex.com/en/docs/tutorials/order-flow-and-status));
-  - `value` in currency units, `payment_method` and `shipping_type` from the payment system and SLA type,
-    the sales channel kept in `props` so non-storefront orders can be filtered;
-  - leave customer columns unmapped: the scrubber drops names, documents, emails, phones and postal codes by
-    column name, but not every address fragment (neighbourhood, number, complement). Remove those columns
-    from the file before loading.
+  - `payment_method` from the payment system, `shipping_type` from the address type (`pickup`), and the sales
+    channel, origin, installments and SLA type kept in `props` so non-storefront orders can be filtered;
+  - `unmapped = "drop"`: the scrubber drops names, documents, emails, phones and postal codes by column name,
+    but not card digits, TID, NSU or address fragments (number, complement, neighbourhood). Dropping every
+    unmapped column keeps them out.
+- **Paid only.** Funnels count every conversion that is not `cancelled`, `pending` included. When sizing,
+  filter `status = 'paid'` and say how many pending orders (Pix, boleto) the window holds.
 - Orders cannot be joined to sessions without a shared id: an export gives `aggregates` coverage
   (conversions without sessions). Say so when sizing.
 

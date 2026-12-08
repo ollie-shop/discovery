@@ -418,7 +418,8 @@ A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `at
 
 ```toml
 # files: local exports (csv | json | ndjson | parquet); `columns` maps canonical column = "source
-# column or SQL expression" (unmapped columns keep their name if canonical, else go to `props`)
+# column or SQL expression" (unmapped columns keep their name if canonical, else go to `props`;
+# `unmapped = "drop"` drops them instead); `distinct_on` keeps one row per value of a canonical column
 { type = "files", id = "orders", table = "conversions", path = "data/orders.csv", format = "csv",
   columns = { conversion_id = "order_id", value = "total_cents / 100.0" } }
 

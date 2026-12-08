@@ -6,11 +6,108 @@ use discovery_core::defs::{DimensionDef, FunnelDef, FunnelStep, TaxonomyDef};
 use discovery_core::model::Taxonomy;
 use discovery_core::report::DataLevel;
 use discovery_data::segment::{self, TreeOptions};
-use discovery_data::{DataWorkspace, FeatureSpec, FileFormat, run_funnel, run_funnel_by, stats};
+use discovery_data::{
+    DataWorkspace, FeatureSpec, FileFormat, Mapping, run_funnel, run_funnel_by, stats,
+};
 use serde_json::{Value, json};
 
 fn cell(ws: &DataWorkspace, sql: &str) -> Value {
     ws.query(sql, 10).unwrap().rows[0][0].clone()
+}
+
+/// Item-level exports repeat the order on every line, and carry columns nobody should keep.
+#[test]
+fn mapping_can_drop_unmapped_columns_and_keep_one_row_per_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let csv = dir.path().join("orders.csv");
+    std::fs::write(
+        &csv,
+        "order;sku;total;card_last_digits;neighborhood\n\
+         G1-01;a;30;4444;Centro\n\
+         G1-01;b;30;4444;Centro\n\
+         G1-02;c;30;4444;Centro\n\
+         G2-01;a;10;1111;Bairro\n\
+         ;z;5;;\n\
+         ;y;6;;\n",
+    )
+    .unwrap();
+    let ws = DataWorkspace::in_memory().unwrap();
+    let mut columns = BTreeMap::new();
+    columns.insert(
+        "conversion_id".to_string(),
+        r#"regexp_replace("order", '-\d+$', '')"#.to_string(),
+    );
+    columns.insert("value".to_string(), "total".to_string());
+    let mapping = Mapping {
+        columns,
+        drop_unmapped: true,
+        distinct_on: Some("conversion_id".into()),
+    };
+    let rep = ws
+        .ingest_file_with("conversions", &csv, FileFormat::Csv, &mapping, "orders")
+        .unwrap();
+    // G1 (three lines, two orders) and G2 once; rows without a key are all kept
+    assert_eq!(rep.rows, 4, "{rep:?}");
+    assert!(rep.props_columns.is_empty(), "{rep:?}");
+    assert!(
+        rep.warnings
+            .iter()
+            .any(|w| w.contains("2 row(s) with a repeated `conversion_id`")),
+        "{rep:?}"
+    );
+    assert!(
+        rep.warnings
+            .iter()
+            .any(|w| w.contains("3 unmapped column(s) dropped")),
+        "{rep:?}"
+    );
+    assert_eq!(
+        cell(
+            &ws,
+            "SELECT count(*) FROM conversions WHERE props IS NOT NULL"
+        ),
+        json!(0)
+    );
+    assert_eq!(
+        cell(
+            &ws,
+            "SELECT string_agg(conversion_id, ',' ORDER BY conversion_id) FROM conversions"
+        ),
+        json!("G1,G2")
+    );
+
+    // a key that is not a column of the table fails before reading
+    let bad = Mapping {
+        distinct_on: Some("order_id".into()),
+        ..mapping.clone()
+    };
+    let err = ws
+        .ingest_file_with("conversions", &csv, FileFormat::Csv, &bad, "orders")
+        .unwrap_err();
+    assert!(format!("{err:#}").contains("distinct_on"), "{err:#}");
+}
+
+/// `…Z` and `…+00:00` are UTC whatever the machine's time zone.
+#[test]
+fn utc_offsets_are_kept_in_utc() {
+    let ws = DataWorkspace::in_memory().unwrap();
+    ws.ingest_rows(
+        "conversions",
+        &[
+            json!({"conversion_id": "z", "ts": "2026-11-02 10:00:00Z"}),
+            json!({"conversion_id": "o", "ts": "2026-11-02T10:00:00+00:00"}),
+            json!({"conversion_id": "b", "ts": "2026-11-02T07:00:00-03:00"}),
+        ],
+        "fx",
+    )
+    .unwrap();
+    assert_eq!(
+        cell(
+            &ws,
+            "SELECT string_agg(DISTINCT CAST(ts AS VARCHAR), ',') FROM conversions"
+        ),
+        json!("2026-11-02 10:00:00")
+    );
 }
 
 #[test]
