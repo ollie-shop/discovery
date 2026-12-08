@@ -566,8 +566,8 @@ impl Engine {
         ]);
         let task = format!(
             "Phase: data. Build the measurement ruler, run the checks, turn the gap into N missing conversions \
-             per month (bugs first, then segment contributions), sample 3–5 synthetic shoppers for the taste \
-             phase, then record sized segments, evidence, observations and coverage.\n\nData level: {:?}.\n\n\
+             per month (bugs first, then segment contributions), record sized segments, evidence, observations \
+             and coverage, and sample 3–5 synthetic shoppers for the taste phase.\n\nData level: {:?}.\n\n\
              Notes from recon:\n{notes}\n\nBoard so far:\n{board}",
             self.deps.coverage.level,
             notes = self.notes_text(12),
