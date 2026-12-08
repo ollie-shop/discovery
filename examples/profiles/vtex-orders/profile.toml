@@ -52,9 +52,12 @@ CASE
     'cancelado', 'cancelando', 'cancelamento solicitado') THEN 'cancelled'
   ELSE 'pending'
 END'''
-# Kept for segmenting: non-storefront channels and origins, installments, SLA type.
+# Kept for segmenting: non-storefront channels and origins, installments, SLA type, and how many
+# orders (-01, -02...) the group split into. The vtex dimensions and flows read them through the
+# session the conversion is linked to.
 props = '''json_object(
   'sales_channel', CAST("SalesChannel" AS VARCHAR),
   'origin', "Origin",
   'installments', "Installments",
-  'sla_type', "SLA Type")'''
+  'sla_type', "SLA Type",
+  'packages_count', count(DISTINCT "Order") OVER (PARTITION BY regexp_replace("Order", '-\d+$', '')))'''

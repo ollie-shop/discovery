@@ -1,8 +1,8 @@
 # VTEX flow types, added to the commerce flows (pickup, delivery, mixed shipping...). Rules are
 # SQL predicates over `session_features`. `payment_method` comes from the conversion or the last
 # event carrying it; VTEX payment system names ("Pix", "Boleto Bancário") are matched loosely.
-# split_order and non_storefront read session `props` keys written by your data mapping
-# (see the `vtex/data-access` pack).
+# split_order and non_storefront read `props` keys written by your data mapping on the session or
+# on a conversion linked to it (see the `vtex/data-access` pack).
 
 [[flows]]
 id = "pix"

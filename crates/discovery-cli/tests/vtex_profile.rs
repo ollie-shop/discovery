@@ -31,6 +31,8 @@ fn checkout_ws(p: &Profile) -> DataWorkspace {
         ("s3", json!({"sales_channel": "2"})),
         ("s4", json!({})),
         ("s5", json!({})),
+        // s6: no keys of its own; its order carries them, as the vtex-orders recipe writes them
+        ("s6", json!({})),
     ]
     .into_iter()
     .map(|(s, props)| {
@@ -79,8 +81,13 @@ fn checkout_ws(p: &Profile) -> DataWorkspace {
     ws.ingest_rows(
         "conversions",
         &[
+            // the session's own installments win over the order's
             json!({"conversion_id": "og1", "session_id": "s1", "ts": "2026-10-01 10:07:00",
-                 "value": 300, "status": "paid", "payment_method": "Pix"}),
+                 "value": 300, "status": "paid", "payment_method": "Pix",
+                 "props": {"installments": "1"}}),
+            json!({"conversion_id": "og6", "session_id": "s6", "ts": "2026-10-01 10:07:00",
+                 "value": 90, "status": "cancelled",
+                 "props": {"sales_channel": "2", "installments": "10", "packages_count": 2}}),
         ],
         "fx",
     )
@@ -150,8 +157,9 @@ fn flow_rules_and_dimensions_run_on_session_features() {
     };
     assert_eq!(count(&rule("pix")), 1);
     assert_eq!(count(&rule("boleto")), 0);
-    assert_eq!(count(&rule("split_order")), 1);
-    assert_eq!(count(&rule("non_storefront")), 1);
+    // s1 and s3 from their session props, s6 from its order's
+    assert_eq!(count(&rule("split_order")), 2);
+    assert_eq!(count(&rule("non_storefront")), 2);
 
     let value = |key: &str, sid: &str| -> String {
         let d = p.dimensions.iter().find(|d| d.key == key).unwrap();
@@ -174,6 +182,56 @@ fn flow_rules_and_dimensions_run_on_session_features() {
     assert_eq!(value("installments", "s1"), "4-6x");
     assert_eq!(value("installments", "s2"), "unknown");
     assert_eq!(value("split_order", "s1"), "split");
+    assert_eq!(value("sales_channel", "s6"), "2");
+    assert_eq!(value("installments", "s6"), "7x+");
+    assert_eq!(value("split_order", "s6"), "split");
+}
+
+/// `journey_steps` is also the step order of `events.step`: data mapped to the commerce stage
+/// names keeps every step under the vtex profile.
+#[test]
+fn journey_steps_order_commerce_stage_names() {
+    let p = vtex();
+    let ws = DataWorkspace::in_memory().unwrap();
+    let ev = |s: &str, step: &str, min: u32| {
+        json!({"event_id": format!("{s}-{min}"), "session_id": s, "ts": format!("2026-10-01 10:{min:02}:00"),
+               "name": "checkout_step", "step": step})
+    };
+    let mut events = Vec::new();
+    for (s, steps) in [
+        (
+            "a",
+            &[
+                "cart",
+                "identification",
+                "shipping",
+                "payment",
+                "confirmation",
+            ][..],
+        ),
+        ("b", &["cart", "identification"][..]),
+        ("c", &["cart", "identification", "shipping"][..]),
+    ] {
+        for (i, step) in steps.iter().enumerate() {
+            events.push(ev(s, step, i as u32 + 1));
+        }
+    }
+    ws.ingest_rows("events", &events, "fx").unwrap();
+    ws.finalize(&FeatureSpec {
+        step_order: p.methodology.journey_steps.clone(),
+        ..Default::default()
+    })
+    .unwrap();
+    let r = ws
+        .query(
+            "SELECT string_agg(session_id || '=' || reached_step, ',' ORDER BY session_id) FROM session_features",
+            1,
+        )
+        .unwrap();
+    assert_eq!(
+        r.rows[0][0],
+        json!("a=confirmation,b=identification,c=shipping")
+    );
 }
 
 /// The export layout of the VTEX All Orders admin (one line per SKU, `;`-separated, a quoted
@@ -254,7 +312,21 @@ async fn orders_export_recipe_loads_one_conversion_per_order_group() {
         .unwrap()
         .rows[0][0]
         .clone();
-    assert_eq!(keys, json!("installments,origin,sales_channel,sla_type"));
+    assert_eq!(
+        keys,
+        json!("installments,origin,packages_count,sales_channel,sla_type")
+    );
+    // 1000000000003 split into -01 and -02; 1000000000002 has two SKUs in one order
+    let packages = ws
+        .query(
+            "SELECT string_agg(conversion_id || '=' || json_extract_string(props, '$.packages_count'), ',' ORDER BY conversion_id) \
+             FROM conversions WHERE conversion_id IN ('1000000000002', '1000000000003')",
+            1,
+        )
+        .unwrap()
+        .rows[0][0]
+        .clone();
+    assert_eq!(packages, json!("1000000000002=1,1000000000003=2"));
 }
 
 #[test]

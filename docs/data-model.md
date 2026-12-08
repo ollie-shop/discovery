@@ -149,6 +149,7 @@ filters and cohort comparisons. Built by `finalize()`:
 | `error_codes` | `VARCHAR[]` of distinct `errors.code` |
 | `event_names` | `VARCHAR[]` of distinct event names (`list_contains(event_names, 'pickup_selected')`) |
 | `converted`, `conversions`, `revenue` | from sessions/conversions |
+| `props` | session `props` merged over the `props` of the session's latest conversion (the session's keys win) |
 | `ticket_band` | ordered band label on `cart_value`, e.g. `1:<50`, `2:50-120`, `5:>=1500`, `unknown` |
 
 **Step order** (`FeatureSpec.step_order`): when empty, known commerce steps

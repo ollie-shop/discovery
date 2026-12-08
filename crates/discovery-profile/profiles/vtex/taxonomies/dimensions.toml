@@ -1,5 +1,6 @@
-# VTEX dimensions. They read session `props`, so they are `unknown` unless your data mapping
-# writes these keys there (see the `vtex/data-access` pack):
+# VTEX dimensions. They read `session_features.props` (the session's props over those of its
+# latest conversion), so they are `unknown` unless your data mapping writes these keys on the
+# sessions or on conversions linked to them (see the `vtex/data-access` pack):
 #   sales_channel   VTEX sales channel (`sc`), to separate the storefront from other channels
 #   installments    number of installments chosen
 #   packages_count  number of packages / sellers in the order group

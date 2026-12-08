@@ -312,11 +312,10 @@ fn brief_reflects_the_profile() {
         b.journey_steps,
         vec![
             "cart",
-            "email",
-            "profile",
+            "identification",
             "shipping",
             "payment",
-            "orderPlaced"
+            "confirmation"
         ]
     );
     assert!(

@@ -363,6 +363,14 @@ cv AS (
     WHERE c.session_id IS NOT NULL AND (c.status IS NULL OR c.status <> 'cancelled')
     GROUP BY c.session_id
 ),
+-- props of the session's latest conversion, whatever its status (an order source writes the sales
+-- channel or installments there, not on sessions)
+cp AS (
+    SELECT session_id, coalesce(arg_max(props, ts), any_value(props)) AS conv_props
+    FROM conversions
+    WHERE session_id IS NOT NULL AND props IS NOT NULL
+    GROUP BY session_id
+),
 er AS (
     SELECT session_id, count(*) AS n_errors, string_agg(DISTINCT kind, ',' ORDER BY kind) AS error_kinds,
            list(DISTINCT code ORDER BY code) FILTER (WHERE code IS NOT NULL) AS error_codes
@@ -393,10 +401,19 @@ base AS (
            coalesce(s.converted, coalesce(cv.conversions, 0) > 0) AS converted,
            coalesce(cv.conversions, CASE WHEN s.converted THEN 1 ELSE 0 END) AS conversions,
            coalesce(s.revenue, cv.conv_value, 0.0) AS revenue,
-           s.props
+           -- the session's own keys win over its conversion's; its null keys (ingest writes the
+           -- keys other rows have as null) are dropped first, or the patch would delete them
+           CASE WHEN cp.conv_props IS NULL THEN s.props
+                WHEN s.props IS NULL THEN cp.conv_props
+                ELSE json_merge_patch(cp.conv_props, to_json(map_from_entries(list_transform(
+                    list_filter(json_keys(s.props),
+                                lambda k: json_type(s.props, '$."' || k || '"') <> 'NULL'),
+                    lambda k: {{'key': k, 'value': json_extract(s.props, '$."' || k || '"')}}))))
+           END AS props
     FROM sessions s
     LEFT JOIN ev ON ev.session_id = s.session_id
     LEFT JOIN cv ON cv.session_id = s.session_id
+    LEFT JOIN cp ON cp.session_id = s.session_id
     LEFT JOIN er ON er.session_id = s.session_id
 )
 SELECT *, {band} AS ticket_band FROM base"#

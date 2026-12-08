@@ -30,8 +30,9 @@ forbidden = [
 ]
 
 [methodology]
-# Observed VTEX checkout routes (see the `vtex/checkout` pack); also the step order of the data.
-journey_steps = ["cart", "email", "profile", "shipping", "payment", "orderPlaced"]
+# Also the step order of the data (`events.step`), so it keeps the commerce stage names. The VTEX
+# routes (#/email, #/profile...) are in the primary funnel and the `vtex/checkout` pack's table.
+journey_steps = ["cart", "identification", "shipping", "payment", "confirmation"]
 # Who can ship a change: the merchant in the Admin, the store's agency (theme and IO apps), VTEX.
 owners = ["merchant-admin", "agency", "vtex"]
 

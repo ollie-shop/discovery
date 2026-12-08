@@ -5,6 +5,11 @@ the VTEX All Orders admin as `conversions`: one row per order group, status mapp
 `pending` or `cancelled`, and only the mapped columns kept (`unmapped = "drop"`,
 `distinct_on = "conversion_id"`).
 
+The sales channel, installments and `packages_count` go to the conversion's `props`. The `vtex`
+dimensions and the `split_order` / `non_storefront` flows are per session: they see these keys
+when the conversions are linked to sessions from another source (map `session_id`). With the
+export alone there are no sessions, and the keys are queried on `conversions.props`.
+
 Copy this directory into a private profile, then:
 
 ```bash

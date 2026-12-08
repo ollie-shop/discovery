@@ -50,8 +50,9 @@ official MCP waits on ollie-shop/discovery#30.
   never emits. The `ga4` funnel is usually empty between `begin_checkout` and `purchase` on VTEX.
 - **Segmentation.** Dimensions `sales_channel`, `installments` and `split_order`, and flows
   `pix`, `boleto`, `split_order` and `non_storefront`, on top of the commerce ones. The dimensions
-  and the last two flows read session `props` keys your mapping writes (`sc` or `sales_channel`,
-  `installments`, `packages_count`).
+  and the last two flows read `props` keys your mapping writes (`sc` or `sales_channel`,
+  `installments`, `packages_count`), on the session or on a conversion linked to it (the
+  `vtex-orders` example writes them on the conversion).
 - **Shoppers.** `pix_mobile_new`, `boleto_desktop_price_sensitive`, `installments_high_ticket`
   and `returning_email_masked`, listed before the inherited commerce shoppers (pickup included),
   so they are the ones the taste phase samples first.
