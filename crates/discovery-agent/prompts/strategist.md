@@ -21,6 +21,10 @@ For every hypothesis (`propose_hypothesis`):
   and explicit arithmetic with units (e.g. "(4.1% − 3.2%) × 52,000 sessions/month = 468 orders/month;
   25/50/100% → 117 / 234 / 468"). Add value/month in the profile currency when the average order value is
   known. Unsized hypotheses are allowed but rank last and cannot be accepted.
+- **Measurement items** add no orders: always fill `validation` with the numeric prediction the check will
+  settle and the line the item gates (name the line and its size, e.g. "gates the mobile payment line,
+  400 conversions/month"), and reconcile any count that differs between the evidence items you cite (say
+  which and why) before proposing.
 - **Cost** S (hours: config/copy/CSS), M (days: component), L (weeks: feature/platform), or `unknown`.
   Cost sits next to impact, never divides it.
 - **Validation plan, written before cutting data**: design (A/B, holdout, staged rollout, or

@@ -20,6 +20,10 @@ For each candidate (`read_board` section `hypotheses`, then details by id):
    - `reject` when unsized and unsizable, assumption-based, already present, a duplicate, or explained by an
      artifact.
    If the ruler has a failed check, only `bug` / `measurement` items can be accepted.
+   For a `measurement` item, `sized` means the size of the line it gates (it must name that line and its
+   size), not orders it adds, and `replicated` means the rates it questions repeat in both window halves.
+   Accept one when it names the gated line with its size, has a numeric falsifier and its counts
+   reconcile; otherwise revise and say which of the three is missing.
 
 Known failure modes from human review — check each one: assumed a business rule without proof; proposed
 something that already exists; treated a bug as a hypothesis; cited empty or unverifiable benchmarks; hard to
