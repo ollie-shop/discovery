@@ -19,6 +19,10 @@ The average hides opposite effects. Every observation and hypothesis targets seg
 
 Namespaced ids: `device:mobile`, `visitor:returning`, `browser:safari`, `band:300-600`, `payment:card`, `persona:coupon_seeker`, `flow:pickup`, `cluster:3`. Paths join levels: id `device:mobile>visitor:returning`, human path `mobile > returning > band:300-600`. Record per segment: `taxonomy` (dimension, persona, flow, cluster), `definition` (a rule), `size` (count in the ruler's unit, share), `metrics`, `deltas_vs_overall`, `z_score`, `source` (rule, cluster, heuristic, profile), `falsifier` (for persona-like).
 
+## Before the levels: who arrives
+
+Cut by acquisition first: campaign, channel and visitor region, one level each, not nested. A source the target cannot serve or that never converts changes what every level below means, because it is unevenly spread across devices and visitor types. Record the cut in coverage even when clean, then walk the levels twice when a source was flagged: with and without it. In commerce, add the serviceability cut (`commerce/demand-and-serviceability`). These cuts are not optional under a turn or cost budget: drop a free level instead.
+
 ## Fixed levels (every branch walks them in order)
 
 | Level | Dimension | Notes |

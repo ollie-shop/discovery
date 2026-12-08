@@ -1,8 +1,8 @@
 ---
 name: core/gap-accounting
 description: Turn a gap into N missing conversions per month and decompose it into contributions (bugs, segments, steps, measurement, unexplained) until they sum to N. Reference choice, bug sizing, log-split of steps, stop rule, worked example.
-phases: [data]
-roles: [data_analyst, strategist]
+phases: [data, hypothesize, judge]
+roles: [data_analyst, strategist, judge]
 industries: [any]
 always: false
 audience: public
@@ -24,6 +24,8 @@ Preferred, in order:
 4. A **before/after** around a dated change, with a placebo segment.
 
 Avoid external benchmarks as the reference: they differ in audience, mix and measurement. Use them to suggest candidates, never to size. A reference that will cease to exist (a temporary control) is a poor base for a lasting backlog.
+
+**When the goal names a reference that is not loaded** (a sibling store, a competitor, last year) the question is not answered by one of the references above. Say in the first line of the summary that the comparison was not measured and what data would measure it. An internal contrast may still be accounted, labelled as internal: its N is the size of that contrast, not of the gap the goal asked about. Before any internal contrast, check who arrives and whether the store can serve them (`commerce/demand-and-serviceability`): a traffic-mix difference between the target and the named reference is the first candidate for a store-level gap.
 
 Classify first: a **dated drop** (has a good baseline; the cause must be absent on good days) vs a **structural gap** (no good day; decompose by step and segment, not by day). A gap that already existed in the baseline is a different problem, not background noise: it enters the queue as its own row.
 
