@@ -645,19 +645,23 @@ impl Engine {
                 .buffer_unordered(self.cfg.max_parallel.max(1))
                 .collect()
                 .await;
-        let mut done = 0;
-        let mut stopped = 0;
+        let (mut done, mut stopped, mut unfinished) = (0, 0, 0);
         for o in outcomes.iter().flatten() {
             self.absorb(o);
-            if o.status.is_success() {
-                done += 1;
-            } else if o.status == OutcomeStatus::Refused {
-                stopped += 1;
+            match o.status {
+                OutcomeStatus::Refused => stopped += 1,
+                // Stopped talking mid-walk: not a completed visit, whatever it recorded.
+                OutcomeStatus::EndedWithoutFinish => unfinished += 1,
+                s if s.is_success() => done += 1,
+                _ => {}
             }
         }
         let mut summary = format!("{done}/{n} synthetic shoppers completed");
         if stopped > 0 {
             summary.push_str(&format!(", {stopped} stopped by the provider"));
+        }
+        if unfinished > 0 {
+            summary.push_str(&format!(", {unfinished} ended without finish"));
         }
         summary
     }
@@ -720,27 +724,45 @@ impl Engine {
         let spec = self.spec("taster", name, Phase::Taste, tools, task, self.turns(40));
         let o = run_agent(spec, &self.rt).await;
         toolset.close().await;
-        if o.status == OutcomeStatus::Refused {
-            // Its findings are missing, not absent: say so in the coverage ledger.
-            let paths = &self.rt.run.paths;
-            let transcript = paths.relative(
-                &paths
-                    .transcripts_dir()
-                    .join(format!("{}.jsonl", o.agent_id)),
-            );
+        // A shopper whose findings are missing, not absent: say so in the coverage ledger.
+        let paths = &self.rt.run.paths;
+        let transcript = paths.relative(
+            &paths
+                .transcripts_dir()
+                .join(format!("{}.jsonl", o.agent_id)),
+        );
+        let skipped = match o.status {
+            OutcomeStatus::Refused => Some(format!(
+                "provider stopped this shopper after {} turn(s) (a refusal or safety stop); \
+                 its last tool calls were not run. Transcript: {transcript}",
+                o.turns
+            )),
+            OutcomeStatus::EndedWithoutFinish if !self.recorded_anything(&o.agent_id) => {
+                Some(format!(
+                    "this shopper ended without calling `finish` after {} turn(s) and recorded \
+                     nothing. Transcript: {transcript}",
+                    o.turns
+                ))
+            }
+            _ => None,
+        };
+        if let Some(conclusion) = skipped {
             self.rt.run.blackboard.add_coverage(CoverageEntry {
                 area: format!("taste: {}", shopper.label),
                 status: CoverageStatus::Skipped,
-                conclusion: format!(
-                    "provider stopped this shopper after {} turn(s) (a refusal or safety stop); \
-                     its last tool calls were not run. Transcript: {transcript}",
-                    o.turns
-                ),
+                conclusion,
                 number: None,
                 created_by: "engine".into(),
             });
         }
         Some(o)
+    }
+
+    /// Did `agent_id` record an observation or a coverage entry on the board?
+    fn recorded_anything(&self, agent_id: &str) -> bool {
+        let state = self.rt.run.blackboard.snapshot();
+        state.observations.iter().any(|o| o.created_by == agent_id)
+            || state.coverage.iter().any(|c| c.created_by == agent_id)
     }
 
     async fn hypothesize(&mut self) -> String {

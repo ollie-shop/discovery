@@ -1,4 +1,4 @@
-# 0017 — `claude-code` safety stops are refusals, not retried; the CLI result goes to the transcript
+# 0017 — `claude-code` safety stops are refusals, not retried; stopped or unfinished shoppers are not counted as completed
 
 **Status.** Proposed (2026-12-07). Refines ADR 0005, which added the `claude-code` provider.
 
@@ -21,6 +21,12 @@ response and don't guess why it happened." The model's answer to that note comes
 kept from other runs on 30 November to 2 December 2026 all carry `safety_stops: 0`; no result
 with a stop has been seen yet.
 
+A second run (`claude-code/claude-haiku-5-5` on the demo shop) showed the same reply without a
+`finish`: "My last reply got cut off by a safety check, so I'm not going to rephrase or resend
+that part." The taster ended as `ended_without_finish`, recorded nothing, and was still counted:
+"3/3 synthetic shoppers completed". That call read about twice the cached input of the calls
+before it, which fits a stopped request plus the continuation; its CLI result was not kept.
+
 **Decision.**
 - A `claude-code` result with `safety_stops > 0` is a `StopReason::Refusal`. A result without the
   field, from an older CLI, is a refusal when its text contains "safety classifier stopped". The
@@ -33,6 +39,11 @@ with a stop has been seen yet.
   summary says how many shoppers the provider stopped: "1/2 synthetic shoppers completed, 1
   stopped by the provider". The coverage entry and its status already exist, so `report.json`
   keeps its shape and `SCHEMA_VERSION` stays.
+- A taster that ends `ended_without_finish` is not counted as completed either, whatever the
+  provider: the summary adds "1 ended without finish". When it recorded no observation and no
+  coverage entry, it also gets a `skipped` coverage entry naming its transcript; when it recorded
+  something, that stays in the report and no `skipped` entry is added. This holds even when a stop
+  goes undetected, as with an older CLI and a reply worded differently from the text fallback.
 - `LlmResponse` gains an optional `raw` field for provider metadata, and the agent loop writes it
   to the transcript as one `llm_raw` line per call. `claude-code` fills it with the CLI result
   minus `result` (the reply, already in the transcript), `credential_expires_at` and
@@ -48,7 +59,12 @@ with a stop has been seen yet.
   renames `safety_stops` or stops continuing after a stop, this ADR and the provider need review;
   the CLI version in each `llm_raw` line shows which behaviour a run had.
 - The text fallback could flag a reply that quotes the sentence for another reason. Only CLIs
-  without the field use it, and a shopper on a store has little reason to write it.
+  without the field use it, and a shopper on a store has little reason to write it. It also
+  misses paraphrases ("cut off by a safety check"); the `ended_without_finish` rule covers a
+  stopped shopper that does not call `finish`, one that does is still missed.
+- `max_turns` tasters still count as completed: they walked until the turn limit and usually
+  recorded something. `OutcomeStatus::is_success` is unchanged; only the taste count reads the
+  status directly.
 - `LlmResponse` is public in the published `discovery-ai-llm` crate: code outside the workspace
   that builds it with a struct literal must add `raw`.
 - Not covered: the result of a call the CLI reports as an error (`is_error: true`) is still not
