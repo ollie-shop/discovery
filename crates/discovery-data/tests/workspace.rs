@@ -549,3 +549,50 @@ fn a_backwards_columns_mapping_explains_the_direction() {
         "{err}"
     );
 }
+
+/// `session_features.props` is the session's props over its latest conversion's: the session's
+/// non-null keys win, its null keys don't erase the conversion's, and any key name works.
+#[test]
+fn session_features_props_take_the_linked_conversion_keys() {
+    let ws = DataWorkspace::in_memory().unwrap();
+    ws.ingest_rows(
+        "sessions",
+        &[
+            json!({"session_id": "s1", "started_at": "2026-10-01 10:00:00",
+                   "props": {"Size \"L\"": "yes", "channel": "1", "installments": null}}),
+            json!({"session_id": "s2", "started_at": "2026-10-01 10:00:00"}),
+        ],
+        "fx",
+    )
+    .unwrap();
+    let conv = |id: &str, s: &str, ts: &str, props: Value| json!({"conversion_id": id, "session_id": s, "ts": ts, "value": 10, "props": props});
+    ws.ingest_rows(
+        "conversions",
+        &[
+            conv(
+                "o1",
+                "s1",
+                "2026-10-01 10:05:00",
+                json!({"channel": "2", "installments": "6"}),
+            ),
+            // the latest conversion of s2 gives the keys
+            conv("o2", "s2", "2026-10-01 10:05:00", json!({"channel": "3"})),
+            conv("o3", "s2", "2026-10-01 10:09:00", json!({"channel": "4"})),
+        ],
+        "fx",
+    )
+    .unwrap();
+    ws.finalize(&FeatureSpec::default()).unwrap();
+    let key = |s: &str, path: &str| {
+        cell(
+            &ws,
+            &format!(
+                "SELECT json_extract_string(props, '{path}') FROM session_features WHERE session_id = '{s}'"
+            ),
+        )
+    };
+    assert_eq!(key("s1", "$.channel"), json!("1"));
+    assert_eq!(key("s1", "$.installments"), json!("6"));
+    assert_eq!(key("s1", "$.\"Size \\\"L\\\"\""), json!("yes"));
+    assert_eq!(key("s2", "$.channel"), json!("4"));
+}
