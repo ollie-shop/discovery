@@ -352,8 +352,9 @@ mod tests {
         path
     }
 
+    /// `|| [ -n "$line" ]` also answers a last line without a newline (a one-shot call's stdin).
     #[cfg(unix)]
-    const ANSWER_EACH_LINE: &str = "while IFS= read -r line; do\n  printf '%s\\n' \"$line\" >> '@DIR@/stdin.txt'\n  echo '{\"type\":\"system\",\"subtype\":\"init\"}'\n  cat '@OUT@'\ndone";
+    const ANSWER_EACH_LINE: &str = "while IFS= read -r line || [ -n \"$line\" ]; do\n  printf '%s\\n' \"$line\" >> '@DIR@/stdin.txt'\n  echo '{\"type\":\"system\",\"subtype\":\"init\"}'\n  cat '@OUT@'\ndone";
 
     #[cfg(unix)]
     fn lines(dir: &Path, file: &str) -> Vec<String> {
