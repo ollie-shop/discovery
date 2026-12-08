@@ -10,17 +10,20 @@ audience: public
 priority: 5
 tags: [vtex, checkout, platform, extensions]
 ---
+<!-- audience: public — portable platform method, no merchant or store specifics -->
 # VTEX checkout: structure and extension points
 
 Public-level orientation, not a substitute for VTEX's documentation. Verify against the current docs before
 promising a change.
 
 ## Recognizing a VTEX store
-- Globals such as `window.vtex`, `window.vtexjs` or `__RUNTIME__` (Store Framework), assets on `*.vtexassets.com`.
-- Requests to `/api/checkout/pub/orderForm`; hosts like `<account>.myvtex.com` or `*.vtexcommercestable.com.br`
-  (a custom domain usually fronts them).
-- Storefronts come in flavours: Store Framework (React, VTEX IO), FastStore (headless) and legacy CMS portal. The
-  checkout is VTEX's own in all of them.
+- `x-vtex-*` response headers, globals such as `window.vtex`, `window.vtexjs` or `__RUNTIME__`, assets on
+  `*.vtexassets.com`, requests to `/api/checkout/pub/orderForm`; hosts like `<account>.myvtex.com` or
+  `*.vtexcommercestable.com.br` (a custom domain usually fronts them).
+- Storefronts come in flavours: FastStore, Store Framework (VTEX IO) and the legacy CMS portal. Most stores keep
+  VTEX's native Checkout v6 behind any of them, but some replace it. `vtex-stack-detection` tells them apart.
+- This pack describes the native Checkout v6. `vtex-checkout-customizations` covers what a store added on top of
+  it, and `vtex-native-features` what VTEX does without code.
 
 ## Journey and pages
 1. Product and category pages: storefront-specific (theme blocks, FastStore components).

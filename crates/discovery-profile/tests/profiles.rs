@@ -403,6 +403,44 @@ fn embedded_knowledge_is_available_and_profile_packs_are_indexed() {
 }
 
 #[test]
+fn vtex_packs_reach_recon_and_answer_their_searches() {
+    let p = Profile::load("vtex", &ProfileSearch::builtin_only()).unwrap();
+    assert!(
+        p.knowledge.diagnostics().iter().all(|d| !d.is_error()),
+        "{:?}",
+        p.knowledge.diagnostics()
+    );
+    let kp: &dyn KnowledgeProvider = &p.knowledge;
+    let recon = kp.index_for("recon", Phase::Recon);
+    for id in ["vtex-stack-detection", "vtex-checkout-customizations"] {
+        let pack = p.knowledge.get(id).expect("profile-local pack");
+        assert_eq!(pack.audience, Audience::Public, "{id}");
+        assert!(recon.contains(id), "{id} missing from the recon index");
+    }
+    assert!(
+        kp.index_for("strategist", Phase::Hypothesize)
+            .contains("vtex-native-features")
+    );
+    for (query, want) in [
+        (
+            "x-vtex-janus-router-backend-app faststore",
+            "vtex-stack-detection",
+        ),
+        (
+            "checkout6-custom business rules",
+            "vtex-checkout-customizations",
+        ),
+        (
+            "native promotions payment conditions",
+            "vtex-native-features",
+        ),
+    ] {
+        let hits = p.knowledge.search(query, 3);
+        assert_eq!(hits[0].id, want, "search {query:?}");
+    }
+}
+
+#[test]
 fn json_schema_describes_the_manifest() {
     let s = profile_json_schema();
     let text = s.to_string();
