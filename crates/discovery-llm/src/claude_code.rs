@@ -180,7 +180,6 @@ impl LlmProvider for ClaudeCodeProvider {
             .await
             .map_err(|e| LlmError::Config(format!("cannot write system prompt file: {e}")))?;
         let prompt = text_tools::render_transcript(&request.messages);
-        let cli_version = self.cli_version().await;
 
         let started = Instant::now();
         let mut child = tokio::process::Command::new(&self.bin)
@@ -209,10 +208,19 @@ impl LlmProvider for ClaudeCodeProvider {
                 let _ = s.shutdown().await;
             }
         };
-        let run = async { tokio::join!(write, child.wait_with_output()).1 };
-        let output = match tokio::time::timeout(self.timeout, run).await {
-            Ok(Ok(o)) => o,
-            Ok(Err(e)) => return Err(LlmError::Transport(format!("claude CLI failed: {e}"))),
+        let run = async {
+            let output = tokio::join!(write, child.wait_with_output()).1;
+            (output, started.elapsed())
+        };
+        // The version lookup runs beside the call, and its own limit is never longer than the
+        // call's, so the first call still ends within one timeout.
+        let (cli_version, finished) =
+            tokio::join!(self.cli_version(), tokio::time::timeout(self.timeout, run));
+        let (output, elapsed) = match finished {
+            Ok((Ok(o), elapsed)) => (o, elapsed),
+            Ok((Err(e), _)) => {
+                return Err(LlmError::Transport(format!("claude CLI failed: {e}")));
+            }
             Err(_) => {
                 return Err(LlmError::Unavailable(format!(
                     "claude CLI timed out after {}s",
@@ -222,7 +230,7 @@ impl LlmProvider for ClaudeCodeProvider {
         };
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let wall_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let wall_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
         let next_id = text_tools::count_tool_uses(&request.messages) + 1;
         let mut resp = parse_cli_output(
             &stdout,
@@ -690,6 +698,27 @@ mod tests {
             p.complete(req(), None).await,
             Err(LlmError::Config(_))
         ));
+    }
+
+    /// The `--version` lookup on the first call shares the call's timeout (Greptile, #115).
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_slow_cli_fails_within_one_timeout() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = fake_cli(dir.path(), "sleep 5");
+        let p = ClaudeCodeProvider::new(&LlmConfig::default())
+            .with_binary(&bin)
+            .with_timeout(Duration::from_millis(500));
+        let started = Instant::now();
+        assert!(matches!(
+            p.complete(req(), None).await,
+            Err(LlmError::Unavailable(_))
+        ));
+        let took = started.elapsed();
+        assert!(
+            took < Duration::from_millis(900),
+            "took {took:?} for a 500 ms timeout"
+        );
     }
 
     /// Real call through the installed CLI (cheap model). Run with
