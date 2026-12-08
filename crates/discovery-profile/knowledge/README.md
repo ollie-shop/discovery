@@ -57,6 +57,7 @@ Everything in this directory is `audience: public`. Examples use fictional store
 | `core/validation-and-stats` | z, Wilson, lift CI, MDE, sample size, FDR, low-traffic strategy |
 | `core/critic-checklist` (always, judge) | Independent critic procedure and checks, review marks |
 | `core/synthetic-shoppers` | Robot-shopper protocol |
+| `core/reading-a-page` | How a browsing agent reads a page: which tool answers which question, state comparison, patterns, artifacts, what to capture |
 | `core/evidence-standards` | Evidence kinds, confidence, windows, citations |
 | `commerce/checkout-ux-heuristics` | Checkout design principles and their cost |
 | `commerce/checkout-journey` | The checkout journey: stages, what each settles and carries forward, cross-stage rules, the item shape |
