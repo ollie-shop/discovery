@@ -421,9 +421,9 @@ pub struct JudgeHypothesisInput {
     pub id: String,
     /// `accept`, `revise` (fixable: say exactly what to fix) or `reject`.
     pub verdict: Verdict,
-    /// Fill every check honestly. `accept` requires evidence_backed, sized, falsifiable, correctly_typed,
-    /// no_unverified_rules, not_already_present, measurement_sound (and segment_specific unless bug /
-    /// measurement).
+    /// Fill every check honestly. `accept` requires evidence_backed, falsifiable, correctly_typed,
+    /// no_unverified_rules, not_already_present, measurement_sound, sized unless measurement, and
+    /// segment_specific unless bug / measurement.
     pub checks: JudgeChecks,
     /// Why, in 2–5 sentences: what holds, what does not, what would change the verdict.
     pub critique: String,

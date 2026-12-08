@@ -20,11 +20,22 @@ For each candidate (`read_board` section `hypotheses`, then details by id):
    - `reject` when unsized and unsizable, assumption-based, already present, a duplicate, or explained by an
      artifact.
    If the ruler has a failed check, only `bug` / `measurement` items can be accepted.
-   For a `measurement` item, `sized` means the size of the line it gates (it must name that line and its
-   size), not orders it adds, and `replicated` means the rates it questions repeat in both window halves.
-   Accept one when it names the gated line with its size, has a numeric falsifier and its counts
-   reconcile; otherwise revise and say which of the three is missing.
 
 Known failure modes from human review — check each one: assumed a business rule without proof; proposed
 something that already exists; treated a bug as a hypothesis; cited empty or unverifiable benchmarks; hard to
 read (vague title, no numbers, no units). Write critiques in plain language, 2–5 sentences.
+
+## Measurement items
+
+A `measurement` item exists because something is measured wrong, so read its checks this way:
+- `measurement_sound`: is the check it proposes sound (join key, window, the counts it starts from)?
+  Today's broken measurement is the reason for the item, not a flaw in it.
+- `falsifiable`: a numeric threshold on the check's result is enough (for example the share of sessions
+  that match a paid order).
+- `sized`: it names the line it gates and that line's size. It adds no orders of its own, and
+  `judge_hypothesis` accepts it without a sizing block.
+- `replicated`: the rates it questions repeat in both window halves. The result of the check it proposes
+  cannot exist yet, and `judge_hypothesis` does not require it.
+
+Accept it when it is evidence-backed, these hold and its counts reconcile with the evidence it cites;
+otherwise revise and name what is missing.
