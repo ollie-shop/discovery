@@ -460,6 +460,64 @@ fn explicit_statuses_override_conversion_flags_the_session_source_supplied() {
 }
 
 #[test]
+fn finalizing_again_with_other_statuses_starts_from_the_source_values() {
+    let ws = DataWorkspace::in_memory().unwrap();
+    // s_mixed has a paid and a pending order; s_pending only a pending one; s_source has a pending
+    // order but its session source said converted with 40 of revenue
+    let sessions = vec![
+        json!({"session_id": "s_mixed", "started_at": "2026-10-01 10:00:00"}),
+        json!({"session_id": "s_pending", "started_at": "2026-10-01 10:00:00"}),
+        json!({"session_id": "s_source", "started_at": "2026-10-01 10:00:00", "converted": true, "revenue": 40}),
+    ];
+    ws.ingest_rows("sessions", &sessions, "fx").unwrap();
+    let conv = |id: &str, s: &str, value: u32, status: &str| json!({"conversion_id": id, "session_id": s, "ts": "2026-10-01 10:05:00", "value": value, "status": status});
+    ws.ingest_rows(
+        "conversions",
+        &[
+            conv("o1", "s_mixed", 100, "paid"),
+            conv("o2", "s_mixed", 30, "pending"),
+            conv("o3", "s_pending", 50, "pending"),
+            conv("o4", "s_source", 40, "pending"),
+        ],
+        "fx",
+    )
+    .unwrap();
+    let finalize = |statuses: &[&str]| {
+        ws.finalize(&FeatureSpec {
+            converted_statuses: statuses.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+    };
+    let revenue = |s: &str| {
+        cell(
+            &ws,
+            &format!("SELECT revenue FROM session_features WHERE session_id = '{s}'"),
+        )
+    };
+
+    finalize(&[]);
+    let default_sessions = converted_sessions(&ws);
+    let default_mixed = revenue("s_mixed");
+    assert_eq!(default_sessions, ["s_mixed", "s_pending", "s_source"]);
+    assert_eq!(default_mixed, json!(130.0));
+
+    finalize(&["paid"]);
+    assert_eq!(converted_sessions(&ws), ["s_mixed"]);
+    assert_eq!(revenue("s_mixed"), json!(100.0));
+
+    // back to the default: the same numbers as the first time, source values included
+    finalize(&[]);
+    assert_eq!(converted_sessions(&ws), default_sessions);
+    assert_eq!(revenue("s_mixed"), default_mixed);
+    assert_eq!(revenue("s_source"), json!(40.0));
+    assert_eq!(
+        cell(&ws, "SELECT count(*) FROM sessions WHERE converted"),
+        json!(3)
+    );
+}
+
+#[test]
 fn a_reopened_workspace_keeps_its_features_settings() {
     let dir = tempfile::tempdir().unwrap();
     let db = dir.path().join("workspace.duckdb");

@@ -562,7 +562,17 @@ DROP TABLE _sess;"#
             ))?;
             self.warn(format!("sessions derived from events ({n} sessions)"));
         }
-        // conversion flags
+        // conversion flags: start from what the session source supplied, so finalizing again
+        // (another status list, a reopened workspace) never builds on values derived before
+        self.exec(&format!(
+            r#"CREATE TABLE IF NOT EXISTS {SESSION_FLAGS_TABLE} (session_id VARCHAR, converted BOOLEAN, revenue DOUBLE);
+INSERT INTO {SESSION_FLAGS_TABLE}
+SELECT session_id, any_value(converted), any_value(revenue) FROM sessions
+WHERE session_id IS NOT NULL AND session_id NOT IN (SELECT session_id FROM {SESSION_FLAGS_TABLE})
+GROUP BY session_id;
+UPDATE sessions SET converted = f.converted, revenue = f.revenue
+FROM {SESSION_FLAGS_TABLE} f WHERE f.session_id = sessions.session_id;"#
+        ))?;
         let converted_statuses: Vec<String> = spec
             .converted_statuses
             .iter()
@@ -823,6 +833,9 @@ struct SavedFeatures {
 }
 
 const FEATURES_TABLE: &str = "_features";
+/// `sessions.converted` / `revenue` as the session source supplied them, before `finalize`
+/// derived anything.
+const SESSION_FLAGS_TABLE: &str = "_session_flags";
 
 fn save_features(c: &Connection, f: &SavedFeatures) -> anyhow::Result<()> {
     let json = serde_json::to_string(f)?;
