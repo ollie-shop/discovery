@@ -20,13 +20,16 @@ This pack covers the code; `vtex-native-features` covers what configuration and 
 
 ## Where customizations live
 The checkout loads two public files on every step: `/files/checkout6-custom.js` and `/files/checkout6-custom.css`.
-According to VTEX's checkout customization guide, they are written in one of these ways:
+According to VTEX's [checkout customization guide](https://developers.vtex.com/docs/guides/checkout-customization-guide),
+they are written in one of these ways:
 - **Admin, Checkout settings, Code tab**: the two files plus `checkout-header` and `checkout-footer` HTML
   templates. The HTML body of the checkout cannot be edited.
 - **Checkout UI Settings** (`vtex.checkout-ui-settings`): an IO app published under the store's own vendor; the
-  files come from its `checkout-ui-custom` folder, are versioned with the app, and override what the admin holds.
+  files come from its `checkout-ui-custom` folder, are versioned with the app, and override what the admin holds
+  ([guide](https://developers.vtex.com/docs/guides/vtex-checkout-ui-settings)).
 - **Checkout UI Custom** (`vtex.checkout-ui-custom`): an admin screen with predefined options (colors, text sizes,
-  unit prices…). Installing it replaces both files with generated ones. VTEX stopped maintaining it in June 2023.
+  unit prices…). Installing it replaces both files with generated ones. VTEX stopped maintaining it in June 2023
+  ([app](https://developers.vtex.com/docs/apps/vtex.checkout-ui-custom)).
 - **Other IO apps**, VTEX's and third parties', can add their own code to the same files.
 
 `checkout-instore-custom.*` files belong to VTEX's in-store Sales App, not to the online checkout.
@@ -35,8 +38,8 @@ According to VTEX's checkout customization guide, they are written in one of the
 The files range from a few hundred bytes to several megabytes of minified code. Never pull a large file into
 context whole.
 1. **Size.** Note the bytes of each file.
-2. **Sections.** Files assembled by IO apps carry one marker per app: `/* source: <vendor.app@version> */`. Split
-   there. A file without markers was pasted in the admin: it is the store's code, but it can carry other vendors'
+2. **Sections.** Files assembled by IO apps carry one marker per app: `/* source: <vendor.app@version> */`
+   (observed on live stores, not documented). Split there. A file without markers was pasted in the admin: it is the store's code, but it can carry other vendors'
    code pasted in with it. CSS class prefixes, JS globals or function names, hosts and iframes that carry another
    company's name mark those parts: attribute them to that vendor, not to the store.
 3. **Owner, from the vendor** (the part before the first dot):
@@ -57,9 +60,10 @@ Record the files as not read, with their size when known, so later phases see th
 ## Signals worth searching for
 In the JS:
 - **Cart writes**: `vtexjs.checkout.` calls such as `addToCart`, `updateItems`, `removeItems`, `sendAttachment`,
-  `addDiscountCoupon`, `calculateShipping`, and requests to `/api/checkout/pub/orderForm`.
-- **Reactions to the checkout**: listeners on `orderFormUpdated.vtex`, on `hashchange`, or on step routes
-  (`#/cart`, `#/email`, `#/profile`, `#/shipping`, `#/payment`).
+  `addDiscountCoupon`, `calculateShipping` ([vtex.js for Checkout](https://developers.vtex.com/docs/guides/vtexjs-for-checkout)),
+  and requests to `/api/checkout/pub/orderForm`.
+- **Reactions to the checkout**: listeners on `orderFormUpdated.vtex` (fired by vtex.js when the orderForm
+  changes), on `hashchange`, or on step routes (`#/cart`, `#/email`, `#/profile`, `#/shipping`, `#/payment`).
 - **Other endpoints**: `/api/dataentities/` (Master Data), `/_v/` (IO app routes), other `/api/` modules and
   external hosts. Each one is an integration.
 - **Inserted UI**: HTML strings, `append`, `prepend`, `insertAdjacentHTML`, and shopper-facing copy in string
@@ -71,7 +75,7 @@ In the CSS:
 - `display: none` on a native element removes a feature from the shopper (the coupon field, a payment method,
   gift options).
 - The reverse also happens: some native options ship hidden and a stylesheet turns them on, such as the
-  foreign-document option in the profile step.
+  foreign-document option in the profile step (seen in VTEX's own demo store).
 - Restyled steps, moved blocks and brand colors are interface, not rules, unless they hide or add content.
 
 ## What counts as a business rule

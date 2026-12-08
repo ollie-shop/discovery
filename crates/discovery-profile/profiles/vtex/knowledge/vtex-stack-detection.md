@@ -29,10 +29,12 @@ which classifies a store from two requests (a HEAD is enough):
 | `/` | `io-production-vstore-…`, with `x-vtex-renderer: render@…` and `x-vtex-product: store` | Store Framework (VTEX IO) storefront |
 | `/` | `portal-…`, with `powered: vtex` | Legacy CMS (portal) storefront |
 | `/checkout/` | `prtlv2-…` | VTEX's native checkout, whatever the storefront |
-| `/checkout/` | any other backend, or a redirect off `/checkout/` | The checkout was replaced (see below) |
+| `/checkout/` | a redirect | Follow it before deciding: a native checkout can live on a `secure.` or `checkout.` subdomain. Native if the destination answers with `prtlv2-…` and loads `checkout-ui/v6` |
+| `/checkout/` | any other backend, at the end of any redirects | The checkout was replaced (see below) |
 
-Any `x-vtex-*` header confirms VTEX. These values are VTEX internals, not a documented contract: they can change
-without notice, and a proxy in front of the store can strip them. When they are missing or ambiguous, fall back to
+Any `x-vtex-*` header confirms VTEX. VTEX doesn't document these values: the mapping above was observed on seven
+live stores (FastStore, Store Framework, legacy CMS, native and replaced checkouts) in December 2026. They can
+change without notice, and a proxy in front of the store can strip them. When they are missing or ambiguous, fall back to
 the signals below, which a browser session also shows in its network log.
 
 ## Request URLs and HTML
@@ -54,8 +56,8 @@ against it.
   apps. Its headers look like any other Store Framework page; only the runtime shows it is a checkout.
 - **A checkout built in the legacy CMS**: a portal page that drives the cart with `vtex.js`
   (`io.vtex.com.br/vtex.js/…`) and the Checkout API.
-- **A headless checkout or a proxy**: another backend answers on `/checkout/`, or `/checkout/` redirects to a
-  different host or path. The storefront may still be VTEX.
+- **A headless checkout or a proxy**: another backend answers on `/checkout/`, or its redirects end somewhere
+  that isn't the native checkout. The storefront may still be VTEX.
 
 In all three, the native structure, the `checkout6-custom.*` files and the ladder in `vtex-checkout-structure`
 apply only partly. Walk the real flow, note which steps and states differ from native, and say so in the context

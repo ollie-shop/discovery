@@ -17,7 +17,8 @@ tags: [vtex, checkout, native, configuration, ladder, skills]
 Before proposing code for a VTEX checkout, check whether VTEX already does it. A native answer sits on the cheapest
 rung of the ladder in `vtex-checkout-structure`: the merchant owns it, can reverse it, and platform updates don't
 break it. VTEX doesn't support custom checkout scripts (its customization guide says so), so code is the last
-resort, not the default. And before calling a behavior a store bug, check whether it is VTEX's default.
+resort, not the default ([customization guide](https://developers.vtex.com/docs/guides/checkout-customization-guide)).
+And before calling a behavior a store bug, check whether it is VTEX's default.
 
 This is orientation, not documentation: confirm the current behavior in VTEX's Help Center or developer portal
 before promising a change, and link the page you used.
@@ -25,16 +26,16 @@ before promising a change, and link the page you used.
 ## Native answers to common requests
 | Request | Native answer | Rung |
 |---|---|---|
-| Discounts, coupons, buy-together, progressive or free-shipping offers | Promotions and coupons; the cart shows them in the totalizers and in the orderForm's `ratesAndBenefitsData` | config |
-| Delivery options, pickup points, scheduled delivery | Logistics: shipping policies, pickup points, delivery windows | config |
-| Installments, interest, which methods appear and when | Payment conditions per payment method | config |
-| Minimum order value or quantity | orderForm settings `minimumValueAccumulated` and `minimumQuantityAccumulatedForItems` | config |
-| Only logged-in customers can buy | orderForm setting `requiresLoginToPlaceOrder` | config |
-| Extra data saved with the order (delivery notes, a purchase-order number) | Custom app fields declared in the orderForm settings `apps`, written to the cart's `customData` | config, plus a small UI change to collect it |
-| Gift wrap, warranty, installation | Catalog services, offered per item in the cart (`offerings`) | config |
-| Per-item personalization (engraving, a message) | Catalog attachments, filled per item (`attachments`) | config |
-| Header, footer, brand colors | Code tab: `checkout-header` and `checkout-footer` templates, `checkout6-custom.css` | theme |
-| Layout options without code | Checkout UI Custom, unmaintained since June 2023: for new work, write CSS through Checkout UI Settings | theme |
+| Discounts, coupons, buy-together, progressive or free-shipping offers | Promotions and coupons ([promotions](https://help.vtex.com/en/docs/tutorials/regular-promotion)); the cart shows them in the totalizers and in the orderForm's `ratesAndBenefitsData` | config |
+| Delivery options, pickup points, scheduled delivery | Logistics: shipping policies, [pickup points](https://help.vtex.com/en/docs/tutorials/pickup-points), [delivery windows](https://help.vtex.com/en/docs/tutorials/scheduled-delivery) | config |
+| Installments, interest, which methods appear and when | [Payment conditions](https://help.vtex.com/en/docs/tutorials/how-to-configure-payment-conditions) per payment method | config |
+| Minimum order value or quantity | orderForm settings `minimumValueAccumulated` and `minimumQuantityAccumulatedForItems` ([orderForm configuration](https://developers.vtex.com/docs/guides/update-an-account-orderform-configuration)) | config |
+| Only logged-in customers can buy | orderForm setting `requiresLoginToPlaceOrder` (same guide) | config |
+| Extra data saved with the order (delivery notes, a purchase-order number) | Custom app fields declared in the orderForm settings `apps`, written to the cart's `customData` ([custom information](https://developers.vtex.com/docs/guides/add-and-handle-custom-information-in-the-order)) | config, plus a small UI change to collect it |
+| Gift wrap, warranty, installation | Catalog [services](https://help.vtex.com/tutorial/creating-service-for-a-sku--tutorials_252), offered per item in the cart (`offerings`, [cart guide](https://developers.vtex.com/docs/guides/add-service-to-the-cart)) | config |
+| Per-item personalization (engraving, a message) | Catalog [attachments](https://help.vtex.com/en/tutorial/what-is-an-attachment--aGICk0RVbqKg6GYmQcWUm), filled per item (`attachments`) | config |
+| Header, footer, brand colors | Code tab: `checkout-header` and `checkout-footer` templates, `checkout6-custom.css` ([customization guide](https://developers.vtex.com/docs/guides/checkout-customization-guide)) | theme |
+| Layout options without code | [Checkout UI Custom](https://developers.vtex.com/docs/apps/vtex.checkout-ui-custom), unmaintained since June 2023: for new work, write CSS through Checkout UI Settings | theme |
 
 The orderForm settings are account-wide and set through the Checkout API's private configuration endpoint
 (`/api/checkout/pvt/configuration/orderForm`): a hypothesis that uses them needs the merchant's credentials and
@@ -52,12 +53,13 @@ per item natively, but not the custom preview the store shows".
 - **One page, hash routes.** The steps are hash routes in one page, and each step change fires a Google Analytics
   page view, once per tracker (see `vtex-checkout-structure`). Duplicated step page views are the platform's, not
   a tracking bug of the store.
-- **Fixed body.** Markup outside the header, footer and customization files can't change: a request there is on
-  the `platform` rung.
+- **Fixed body.** The checkout's HTML body can't be edited, only the header, footer and customization files
+  ([customization guide](https://developers.vtex.com/docs/guides/checkout-customization-guide)): a request there is
+  on the `platform` rung.
 - **Shipping needs a location.** Delivery options and prices appear only after a postal code or address, in the
-  cart or in the shipping step.
-- **Payment list as configured.** Methods, installments and their order come from payment conditions; a wrong
-  list is a configuration finding.
+  cart or in the shipping step (observed on live stores).
+- **Payment list as configured.** Methods and installments come from payment conditions; a wrong list is a
+  configuration finding.
 
 When a friction comes from a default, write the hypothesis so it says what the store can and cannot change:
 copy and layout around the behavior, a component, a configuration, or a request to VTEX.
