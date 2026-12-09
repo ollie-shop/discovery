@@ -1,11 +1,14 @@
 name: CodeQL
 
 # Code scanning for GitHub Actions and Rust (#45). It replaces GitHub's default setup and keeps its
-# triggers (push to main, pull requests, weekly), plus two changes from GitHub's docs:
+# triggers (push to main, pull requests, weekly), plus three changes from GitHub's docs:
 # - pull requests that only touch docs are skipped (the same paths as ci.yml's docs check);
+# - pull requests that change no Rust code, Cargo manifest, lockfile or toolchain skip the Rust
+#   scan (5 to 10 minutes) and run only the Actions one (under a minute). Their code scanning
+#   check then says "1 configuration not found", as neutral: expected, and it blocks nothing;
 # - a new commit on a pull request cancels the scan it replaces.
-# It isn't a required check: the Rust scan takes about 25 minutes. Don't add path filters to
-# `push`: CodeQL compares each push with the analysis of the previous commit.
+# It isn't a required check. Don't add path filters to `push`: CodeQL compares each push with the
+# analysis of the previous commit, so pushes to main and the weekly run always scan both.
 on:
   push:
     branches: [main]
@@ -29,8 +32,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  languages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # the pull request's changed files
+    outputs:
+      languages: ${{ steps.files.outputs.languages }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          both='["actions","rust"]'
+          if [ "$EVENT" != pull_request ]; then
+            echo "languages=$both" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # What the Rust scan reads: Rust sources, the Cargo manifests, lockfile and config, the
+          # toolchain, and this workflow. A renamed file counts under its old name too.
+          rust='(\.rs$|(^|/)Cargo\.(toml|lock)$|(^|/)\.cargo/|^rust-toolchain|^\.github/workflows/codeql\.yml$)'
+          if ! files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)'); then
+            echo "Couldn't list the changed files; scanning both."
+            echo "languages=$both" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if matched=$(printf '%s\n' "$files" | grep -E "$rust"); then
+            echo "languages=$both" >> "$GITHUB_OUTPUT"
+            printf 'Files that need the Rust scan:\n%s\n' "$matched"
+          else
+            echo 'languages=["actions"]' >> "$GITHUB_OUTPUT"
+            echo "No Rust change; skipping the Rust scan."
+          fi
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: languages
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -41,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, rust]
+        language: ${{ fromJSON(needs.languages.outputs.languages) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
