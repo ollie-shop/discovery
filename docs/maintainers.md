@@ -26,7 +26,7 @@ team, with the Maintain role on the repository. To add or remove one, change the
 | `needs-issue` | Set by the `issue-link` workflow on pull requests that don't link an accepted issue. |
 | `size:XS` … `size:XXL` | Set by the `pr-size` workflow: lines changed, not counting tests, fixtures or generated files (XS under 10, S under 30, M under 100, L under 500, XL under 1,000). Not set on bot pull requests. |
 | `needs-product-decision` | Set by the `product-guard` workflow when an issue or pull request may need a product decision ([docs/product.md](product.md)). A maintainer removes it once decided. |
-| `ready-for-review` | Set by the `ready-for-review` workflow on open pull requests a maintainer should review now: not a draft, no `needs-issue` or `needs-product-decision`, no conflict with the base branch, every check passed, open-code-review approved the latest commit (where it runs), and no review thread open. Removed when that stops being true, such as after a new push. Dependabot's pull requests need only their checks and no open thread; other bots' never get it, such as the release pull request. |
+| `ready-for-review` | Set by the `ready-for-review` workflow on open pull requests a maintainer should review now: not a draft, no `needs-issue` or `needs-product-decision`, no conflict with the base branch, every check passed, each AI reviewer that reads it approved the latest commit (Greptile on people's pull requests, open-code-review on those from branches of this repository), and no review thread a person opened is still open; the reviewers' own threads don't count, since their approval covers them. Removed when that stops being true, such as after a new push. Dependabot's pull requests need only their checks and no open thread from a person; other bots' never get it, such as the release pull request. |
 | `has-conflicts` | Set by the `ready-for-review` workflow on open pull requests that conflict with their base branch, re-checked after every push to `main`; removed once the author merges or rebases. Not set on bot pull requests, which their bots update. |
 | `pre-release` | Must or should land before the public release. Tracked on the release project board. |
 | `good first issue` | Small, well-scoped, and meant for people learning the codebase, not for AI. |
@@ -35,7 +35,8 @@ team, with the Maintain role on the repository. To add or remove one, change the
 
 - **Review queue:** open pull requests labelled `ready-for-review`
   (`is:pr is:open label:ready-for-review`). The label approves nothing; the review that counts is
-  still a maintainer's. It follows a resolved thread within 30 minutes; to update it now, run the
+  still a maintainer's. It follows a push or a review right away, and a resolved thread within
+  30 minutes (resolving one starts no workflow); to update it now, run the
   `ready-for-review` workflow from the Actions tab. Its run summary says why each open pull request
   isn't ready.
 - **Issues:** check that a bug reproduces, and that a profile or pack proposal fits the project.

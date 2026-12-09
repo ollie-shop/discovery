@@ -39,16 +39,18 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
 - Keep pull requests to one issue. Commits inside the branch can be as small as you like.
 - Dependabot and release bots are exempt from the issue rule.
 - **Review:** two AI reviewers read each pull request when it opens and again when new commits
-  are pushed. They comment on the lines they flag and approve when nothing is left to fix.
+  are pushed. They comment on the lines they flag and approve the latest commit when nothing is
+  left to fix. Neither resolves its own threads.
   [Greptile](https://www.greptile.com) follows `.greptile/` and `AGENTS.md`; ask it for another
   pass with a comment saying `@greptileai review`.
   [open-code-review](https://github.com/alibaba/open-code-review) follows `REVIEW.md` and
   `.opencodereview/rule.json`, and runs on pull requests from branches in this repository, not
-  from forks. It resolves its own comments once their lines change, and approves once none above
-  low severity is left open; if you resolve the last one without pushing, re-run its
+  from forks. It approves once none of its comments above low severity is still open, not
+  counting those whose lines changed; if you resolve the last one without pushing, re-run its
   `open-code-review` check to get the approval. Fix what they get right, reply when they're
   wrong, and resolve the thread either way. Their comments and approvals are advice. Once every
-  check passes and no thread is left open, a workflow labels the pull request `ready-for-review`,
+  check passes, each reviewer that reads the pull request has approved its latest commit, and no
+  thread a person opened is still open, a workflow labels the pull request `ready-for-review`,
   and a maintainer, assigned automatically, does the review that counts.
 - **Conflicts:** a pull request that conflicts with `main` is labelled `has-conflicts`. Merge or
   rebase `main` into your branch; the label comes off on its own.
