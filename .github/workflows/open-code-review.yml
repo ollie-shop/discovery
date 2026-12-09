@@ -13,11 +13,15 @@ name: open-code-review
 #   runs of this repository, and the repository variables ANTHROPIC_FEDERATION_RULE_ID (fdrl_…)
 #   and ANTHROPIC_ORGANIZATION_ID name it.
 # - GitHub: comments and approvals come from the `discovery-reviewer` GitHub App, installed on
-#   this repository only, with pull requests (write) and contents (read). Its client ID and
+#   this repository only, with pull requests (write) and contents (write). Its client ID and
 #   private key are the REVIEW_APP_CLIENT_ID variable and the REVIEW_APP_PRIVATE_KEY secret;
 #   generate a new key in the app's settings if one leaks. The workflow token can't approve:
 #   that needs the repository setting that lets Actions approve pull requests, which would let
 #   every workflow approve.
+#   Contents is write only because GitHub lets a token resolve review threads only when it can
+#   push (resolve_outdated below). The `main` ruleset protects main, and the `tags` ruleset
+#   lets only discovery-releaser create, move or delete tags, so this token can't start a
+#   release.
 #
 # To pause the reviewer without a commit, disable this workflow in the Actions tab
 # (`gh workflow disable open-code-review`).
@@ -78,7 +82,7 @@ jobs:
           client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
           private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
           permission-pull-requests: write
-          permission-contents: read
+          permission-contents: write # to resolve threads; see the top of the file
 
       # The Claude token lives at most about ten minutes (twice what is left of GitHub's
       # five-minute OIDC token), and open-code-review reads it once, so this step runs last before
@@ -122,6 +126,8 @@ jobs:
         # approval step below still finds the report.
         uses: alibaba/open-code-review@90457245bcd4a0af3ad32856c8a4f03051c43e5f # v1.14.9
         with:
+          # Only the action's GitHub steps (range, posting) use this token. The model's tools only
+          # read the checkout, with no shell, and its process gets the Claude token alone.
           github_token: ${{ steps.app.outputs.token }}
           ocr_version: 1.14.9
           llm_protocol: anthropic
@@ -147,6 +153,10 @@ jobs:
           sticky_summary: "true"
           # Don't repeat a comment already posted on the same lines.
           incremental: "true"
+          # Resolve the app's own threads once GitHub marks them outdated (their lines changed),
+          # unless someone replied or this run flags the same lines again. A thread on unchanged
+          # lines stays open until a person resolves it.
+          resolve_outdated: "true"
 
       # alibaba/open-code-review#2075: when git can't find the merge base, the action reviews
       # HEAD..HEAD and posts a green summary without reviewing anything. The action exports
@@ -184,6 +194,8 @@ jobs:
             echo "Nothing new since the last review of $HEAD_SHA; its decision stands."
             exit 0
           fi
+          # HEAD_SHA is the pull request's head, exported by the action; the step above fails the
+          # job when it's missing.
           if [ "$COVERED" != "$HEAD_SHA" ]; then
             echo "Not approving: the review didn't finish every file at $HEAD_SHA (see the summary comment)."
             exit 0
