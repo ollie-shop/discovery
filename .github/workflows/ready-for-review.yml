@@ -6,10 +6,11 @@ name: ready-for-review
 # - it isn't a draft, and isn't labelled `needs-issue` or `needs-product-decision`;
 # - it doesn't conflict with its base branch;
 # - CI ran on its latest commit, and every check there finished without failing;
-# - the open-code-review app approved that commit, on pull requests it reviews: from branches of
-#   this repository, opened by people (fork pull requests get Greptile and CI only, Dependabot's
-#   CI only);
-# - no review thread is open.
+# - each AI reviewer that reads it approved that commit: Greptile on pull requests opened by
+#   people, open-code-review on those from branches of this repository (Dependabot's get neither);
+# - no review thread a person opened is still open. The reviewers' own threads don't count:
+#   neither resolves its threads, and its approval of the latest commit already says nothing it
+#   cares about is left.
 #
 # Dependabot's pull requests can get it: a person merges them, and the label picks the bumps whose
 # CI passed. Other bots' never do. The release pull request stays open and is merged to release,
@@ -36,6 +37,10 @@ on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code runs; API only
     types:
       [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, closed]
+  # An approval from Greptile, which isn't a workflow. Fork pull requests get a read-only token
+  # here, so the job skips them and the sweep picks their approvals up.
+  pull_request_review:
+    types: [submitted]
   push:
     branches: [main]
   workflow_run: # zizmor: ignore[dangerous-triggers] no checkout, no artifacts; API only
@@ -57,9 +62,11 @@ jobs:
     name: ready-for-review
     # A workflow_run from a push to main, or from an issue, has no pull request to re-check.
     if: >-
-      github.event_name != 'workflow_run'
-      || github.event.workflow_run.event == 'pull_request'
-      || github.event.workflow_run.event == 'pull_request_target'
+      (github.event_name != 'workflow_run'
+        || github.event.workflow_run.event == 'pull_request'
+        || github.event.workflow_run.event == 'pull_request_target')
+      && (github.event_name != 'pull_request_review'
+        || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -80,7 +87,8 @@ jobs:
               description: 'Conflicts with the base branch: merge or rebase it (set by a workflow)',
             };
             const SELF = 'ready-for-review'; // this job's check, which is running while it reads
-            const REVIEWER = 'discovery-reviewer'; // the app open-code-review approves as
+            const OCR = 'discovery-reviewer'; // the app open-code-review approves as
+            const GREPTILE = 'greptile-apps';
             const BLOCKING = ['needs-issue', 'needs-product-decision'];
             const { owner, repo } = context.repo;
 
@@ -89,7 +97,7 @@ jobs:
               author { __typename login }
               labels(first: 50) { nodes { name } }
               reviews(states: APPROVED, last: 20) { nodes { author { login } commit { oid } } }
-              reviewThreads(first: 100) { totalCount nodes { isResolved } }
+              reviewThreads(first: 100) { totalCount nodes { isResolved comments(first: 1) { nodes { author { __typename } } } } }
               commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { totalCount nodes {
                 __typename
                 ... on CheckRun { name status conclusion }
@@ -179,16 +187,23 @@ jobs:
               if (running.length) waits.push(`still running: ${running.join(', ')}`);
               if (!ci && !failed.includes('check') && !running.includes('check')) waits.push("CI hasn't run");
 
-              // open-code-review reviews same-repository pull requests opened by people.
-              if (!pr.isCrossRepository && pr.author?.__typename !== 'Bot' && !pr.isDraft) {
-                const approved = pr.reviews.nodes.some(
-                  (r) => r.author?.login === REVIEWER && r.commit?.oid === pr.headRefOid);
-                if (!approved) waits.push("open-code-review hasn't approved the latest commit");
+              // Each AI reviewer that reads the pull request approved its latest commit. Both skip
+              // drafts and bots' pull requests; open-code-review skips forks too.
+              const approved = (login) => pr.reviews.nodes.some(
+                (r) => r.author?.login === login && r.commit?.oid === pr.headRefOid);
+              const byPerson = pr.author?.__typename !== 'Bot';
+              if (byPerson && !pr.isDraft && !approved(GREPTILE)) {
+                waits.push("Greptile hasn't approved the latest commit");
+              }
+              if (byPerson && !pr.isDraft && !pr.isCrossRepository && !approved(OCR)) {
+                waits.push("open-code-review hasn't approved the latest commit");
               }
 
+              // Threads a person opened; the reviewers' own are covered by their approvals.
               const threads = pr.reviewThreads;
-              const open = threads.nodes.filter((t) => !t.isResolved).length;
-              if (open) waits.push(`${open} open review thread${open === 1 ? '' : 's'}`);
+              const open = threads.nodes.filter(
+                (t) => !t.isResolved && t.comments?.nodes[0]?.author?.__typename !== 'Bot').length;
+              if (open) waits.push(`${open} open review thread${open === 1 ? '' : 's'} from people`);
               if (threads.totalCount > threads.nodes.length) {
                 waits.push(`more than ${threads.nodes.length} review threads; check by hand`);
               }
