@@ -26,11 +26,17 @@ team, with the Maintain role on the repository. To add or remove one, change the
 | `needs-issue` | Set by the `issue-link` workflow on pull requests that don't link an accepted issue. |
 | `size:XS` … `size:XXL` | Set by the `pr-size` workflow: lines changed, not counting tests, fixtures or generated files (XS under 10, S under 30, M under 100, L under 500, XL under 1,000). |
 | `needs-product-decision` | Set by the `product-guard` workflow when an issue or pull request may need a product decision ([docs/product.md](product.md)). A maintainer removes it once decided. |
+| `ready-for-review` | Set by the `ready-for-review` workflow on open pull requests a maintainer should review now: not a draft, no `needs-issue` or `needs-product-decision`, every check passed, open-code-review approved the latest commit (where it runs), and no review thread open. Removed when that stops being true, such as after a new push. |
 | `pre-release` | Must or should land before the public release. Tracked on the release project board. |
 | `good first issue` | Small, well-scoped, and meant for people learning the codebase, not for AI. |
 
 ## Triage
 
+- **Review queue:** open pull requests labelled `ready-for-review`
+  (`is:pr is:open label:ready-for-review`). The label approves nothing; the review that counts is
+  still a maintainer's. It follows a resolved thread within 30 minutes; to update it now, run the
+  `ready-for-review` workflow from the Actions tab. Its run summary says why each open pull request
+  isn't ready.
 - **Issues:** check that a bug reproduces, and that a profile or pack proposal fits the project.
   Label it `accepted`, or explain why not and close it.
 - **Discussions:** turn ideas worth doing into issues labelled `accepted`, linking back to the
