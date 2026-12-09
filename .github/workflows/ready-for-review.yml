@@ -6,8 +6,13 @@ name: ready-for-review
 # - it isn't a draft, and isn't labelled `needs-issue` or `needs-product-decision`;
 # - CI ran on its latest commit, and every check there finished without failing;
 # - the open-code-review app approved that commit, on pull requests it reviews: from branches of
-#   this repository, opened by people (fork and bot pull requests get Greptile and CI only);
+#   this repository, opened by people (fork pull requests get Greptile and CI only, Dependabot's
+#   CI only);
 # - no review thread is open.
+#
+# Dependabot's pull requests can get it: a person merges them, and the label picks the bumps whose
+# CI passed. Other bots' never do. The release pull request stays open and is merged to release,
+# not reviewed in turn.
 #
 # The label means "a person should look now", not "approved". No AI, no tokens; it never
 # fails a pull request's checks or blocks a merge.
@@ -102,6 +107,9 @@ jobs:
             // Why a pull request isn't ready yet; nothing means it's ready.
             function notReady(pr) {
               if (pr.state !== 'OPEN') return ['closed'];
+              if (pr.author?.__typename === 'Bot' && pr.author.login !== 'dependabot') {
+                return ['opened by a bot other than Dependabot'];
+              }
               const waits = [];
               if (pr.isDraft) waits.push('a draft');
               const labels = pr.labels.nodes.map((l) => l.name);

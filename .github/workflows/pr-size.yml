@@ -8,6 +8,9 @@ name: pr-size
 # pull_request_target runs with a token that can write to this repository, so this workflow must
 # never check out or run code from the pull request. It only reads the list of changed files
 # through the API, inside the script below. That's also why it labels fork pull requests.
+#
+# Dependabot and the release bot are skipped, like issue-link, product-guard and both reviewers:
+# a version bump or a changelog has no size worth reading.
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code runs; API reads only
     types: [opened, synchronize, reopened]
@@ -20,6 +23,7 @@ concurrency:
 
 jobs:
   pr-size:
+    if: github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
