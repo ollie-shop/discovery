@@ -7,8 +7,9 @@ Guidance for coding agents (Claude Code, Codex, Cursor, …) working **on** this
 
 `discovery` — an open-source Rust harness (CLI + TUI) that analyzes a digital experience via
 data + browsing and outputs segment-targeted, sized, falsifiable hypotheses
-(`report.json`). Read `docs/architecture.md` first; `docs/methodology.md` explains the
-discovery loop the harness encodes.
+(`report.json`). Read `docs/product.md` (what it's for, its principles and non-goals) and
+`docs/architecture.md` first; `docs/methodology.md` explains the discovery loop the harness
+encodes.
 
 ## Layout
 

@@ -16,7 +16,9 @@ security problems privately, as described in [SECURITY.md](SECURITY.md).
      [discussion](https://github.com/ollie-shop/discovery/discussions). Maintainers turn
      accepted ideas into issues.
 3. **Wait for `accepted`.** A maintainer labels the issue `accepted`, or assigns it to you,
-   once the change is wanted. This saves you from writing code we can't merge.
+   once the change is wanted. This saves you from writing code we can't merge. Ideas are
+   weighed against [docs/product.md](docs/product.md); its last section lists the changes that
+   need a product decision first.
 4. **Open a pull request that links the issue**, with `Closes #<number>` in the description.
    Every pull request links an issue, including small fixes; for a typo, a one-line issue is
    enough. A check labels pull requests without one `needs-issue`.

@@ -1,8 +1,9 @@
 # Review guide
 
 How to review a pull request in this repository. The `open-code-review` workflow passes this file
-to its model as background, and people can use it too. [AGENTS.md](AGENTS.md) has the layout and
-every rule; [docs/architecture.md](docs/architecture.md) explains how the crates fit together.
+and [docs/product.md](docs/product.md) to its model as background, and people can use it too.
+[AGENTS.md](AGENTS.md) has the layout and every rule; [docs/architecture.md](docs/architecture.md)
+explains how the crates fit together.
 
 ## What discovery is
 
@@ -79,6 +80,14 @@ one markdown file each, with YAML frontmatter (`name`, a `description` saying wh
 audience tests: fictional examples; no merchant, store or person; no company's own process. A rule
 tied to one market says so. A claim cites a public source or is labelled as reasoning, and a rule
 states its exception.
+
+### product-fit (medium)
+
+[docs/product.md](docs/product.md) says what discovery is for, its principles and its non-goals.
+Flag a change that its last section says needs a product decision when the linked issue doesn't
+cover it: a user-facing capability the roadmap doesn't list, a weakened principle, a non-goal, a
+platform special-cased in the core. Name the principle or non-goal, and leave the decision to a
+maintainer.
 
 ## How to comment
 
