@@ -120,22 +120,18 @@ impl BrowserFactory {
         let launcher = match self.launcher(progress).await {
             Ok(l) => l,
             Err(e) => {
+                // Without a browser the runtime is still installed: say which one it is.
+                if matches!(e, RuntimeError::NoBrowser(_))
+                    && let Some(rt) = self.installed_runtime().await
+                {
+                    lines.extend(runtime_lines(&rt));
+                }
                 lines.push(CheckLine::new(Some(false), e.part(), e.to_string()));
                 return lines;
             }
         };
         match &launcher.runtime {
-            Some(rt) => {
-                lines.push(CheckLine::new(Some(true), "node", rt.node.to_string()));
-                lines.push(CheckLine::new(
-                    Some(true),
-                    "playwright",
-                    format!(
-                        "playwright-core {PLAYWRIGHT_CORE_VERSION} at {}",
-                        rt.playwright_dir.display()
-                    ),
-                ));
-            }
+            Some(rt) => lines.extend(runtime_lines(rt)),
             None => lines.push(CheckLine::new(None, "launcher", launcher.describe())),
         }
         let out = command::run(
@@ -198,6 +194,38 @@ impl BrowserFactory {
         lines.push(CheckLine::new(None, "browser cfg", self.describe()));
         lines
     }
+}
+
+impl BrowserFactory {
+    /// The runtime already in the cache for this machine's Node choice (never downloads).
+    async fn installed_runtime(&self) -> Option<runtime::Runtime> {
+        let opts = self.runtime_options().ok()?;
+        let custom = self.cfg.command.as_deref().filter(|c| !c.is_empty());
+        let system = runtime::probe_system_node().await;
+        match runtime::plan_launcher(custom, system) {
+            runtime::LauncherPlan::Node(choice) => {
+                runtime::ensure_runtime(choice, &opts, false, &runtime::NoProgress)
+                    .await
+                    .ok()
+            }
+            runtime::LauncherPlan::Command(_) => None,
+        }
+    }
+}
+
+/// `node` and `playwright` lines of `doctor`.
+fn runtime_lines(rt: &runtime::Runtime) -> [CheckLine; 2] {
+    [
+        CheckLine::new(Some(true), "node", rt.node.to_string()),
+        CheckLine::new(
+            Some(true),
+            "playwright",
+            format!(
+                "playwright-core {PLAYWRIGHT_CORE_VERSION} at {}",
+                rt.playwright_dir.display()
+            ),
+        ),
+    ]
 }
 
 #[async_trait]
