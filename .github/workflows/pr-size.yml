@@ -3,7 +3,7 @@ name: pr-size
 # Labels every pull request size:XS to size:XXL by the lines it adds and deletes, so reviewers can
 # see at a glance how much there is to read. Tests, fixtures, snapshots, the lockfile, generated
 # files and the example datasets and reports don't count, unless they're all the pull request
-# changes. No AI, and it never fails the pull request.
+# changes. No AI, and it isn't a required check: it never blocks a merge.
 #
 # pull_request_target runs with a token that can write to this repository, so this workflow must
 # never check out or run code from the pull request. It only reads the list of changed files
@@ -64,13 +64,21 @@ jobs:
               await github.rest.issues.getLabel({ owner, repo, name: size.name });
             } catch (error) {
               if (error.status !== 404) throw error;
-              await github.rest.issues.createLabel({
-                owner, repo, name: size.name, color: size.color,
-                description: 'Lines changed, not counting tests, fixtures or generated files',
-              });
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: size.name, color: size.color,
+                  description: 'Lines changed, not counting tests, fixtures or generated files',
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error; // another pull request's run created it first
+              }
             }
 
-            const current = pr.labels.map((l) => l.name);
+            // The live labels, not the event's: an earlier run for this pull request may have
+            // added a size label after this event was sent.
+            const current = (await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner, repo, issue_number: pr.number, per_page: 100,
+            })).map((l) => l.name);
             for (const stale of SIZES.filter((s) => s !== size && current.includes(s.name))) {
               try {
                 await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: stale.name });
