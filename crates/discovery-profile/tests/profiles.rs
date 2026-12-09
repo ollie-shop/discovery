@@ -85,6 +85,53 @@ fn every_open_profile_validates_cleanly_from_disk() {
 }
 
 #[test]
+fn every_open_profile_validates_cleanly_by_name_from_the_binary() {
+    for name in OPEN_PROFILES {
+        let v = validate_profile(name, &ProfileSearch::builtin_only());
+        assert_eq!(v.location, format!("builtin:profiles/{name}"));
+        assert!(v.profile.is_some(), "{name}: {:#?}", v.diagnostics);
+        let problems: Vec<String> = v
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity != Severity::Info)
+            .map(|d| d.to_string())
+            .collect();
+        assert!(problems.is_empty(), "{name}: {problems:#?}");
+    }
+}
+
+#[test]
+fn validate_profile_by_name_finds_what_load_finds() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "commerce/profile.toml",
+        "[profile]\nname = \"commerce\"\ndescription = \"local\"\nextends = [\"generic\"]\n",
+    );
+    let search = search_in(tmp.path());
+    let v = validate_profile("commerce", &search);
+    let local = fs::canonicalize(tmp.path().join("commerce")).unwrap();
+    assert_eq!(v.location, local.display().to_string());
+    assert_eq!(v.profile.unwrap().description(), "local");
+}
+
+#[test]
+fn validate_profile_reports_a_missing_name_and_a_dir_without_manifest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let search = search_in(tmp.path());
+    let v = validate_profile("nope", &search);
+    assert!(v.profile.is_none());
+    let msg = v.diagnostics[0].to_string();
+    assert!(msg.contains("profile `nope` not found"), "{msg}");
+
+    fs::create_dir_all(tmp.path().join("empty")).unwrap();
+    let dir = tmp.path().join("empty");
+    let v = validate_profile(dir.to_str().unwrap(), &search);
+    let msg = v.diagnostics[0].to_string();
+    assert!(msg.contains("not a profile directory"), "{msg}");
+}
+
+#[test]
 fn open_profiles_ship_no_private_knowledge_and_no_literal_secrets() {
     for name in OPEN_PROFILES {
         let p = Profile::load(name, &ProfileSearch::builtin_only()).unwrap();

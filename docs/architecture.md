@@ -343,7 +343,7 @@ discovery run -t <t> [-p p] [-g goal] [--phases recon,data,taste,hypothesize,jud
 discovery replay [RUN|latest] [--speed 4]
 discovery report [RUN|latest] [--format md|json]
 discovery review [RUN|latest]                         # human marks: would_test/already_known/too_small/wrong
-discovery profiles list | show P | validate PATH | new NAME
+discovery profiles list | show P | validate P | new NAME   # P: a profile name or path
 discovery knowledge list | show ID | search Q
 discovery data synth --out DIR | import DIR | query RUN "SQL"
 discovery schema report|profile
