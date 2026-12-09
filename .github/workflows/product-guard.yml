@@ -23,7 +23,11 @@ name: product-guard
 #
 # Backtest: a pull request that changes the vision or the guard classifies a fixed sample of past
 # issues and pull requests with its own version of those files, and lists the verdicts in the run
-# summary, so a change to docs/product.md shows what it would flag. It labels nothing.
+# summary, so a change to docs/product.md shows what it would flag. It labels nothing. It runs
+# the pull request's own scripts with a Claude token, which any branch of this repository can
+# already get through the `pull_request` federation rule; pushing a branch needs write access,
+# and fork pull requests get no OIDC token. Keep the rule for the live jobs separate, limited
+# to main.
 on:
   issues:
     types: [opened, reopened]
@@ -76,6 +80,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.item.outputs.number
         with:
+          # main, even for a pull request aimed at another branch
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: |
             .github/product-guard
@@ -133,11 +139,12 @@ jobs:
             const v = JSON.parse(process.env.VERDICT);
 
             // The model's text is untrusted: one line, capped, without links, mentions or markup.
+            // Markup goes first, so removing it can't turn the text into a link or a mention.
             const clean = (text, max) => String(text ?? '')
+              .replace(/[<>[\]`*_|~\\]/g, '')
               .replace(/\s+/g, ' ')
-              .replace(/\bhttps?:\/\/\S+/gi, '(link removed)')
-              .replace(/@(?=[A-Za-z0-9-])/g, '@​')
-              .replace(/[<>[\]`*_|]/g, '')
+              .replace(/\b(?:https?|ftp):\/\/\S+|\bwww\.\S+/gi, '(link removed)')
+              .replace(/@(?=[A-Za-z0-9-])/g, '@\u200b')
               .trim()
               .slice(0, max);
             const summary = clean(v.summary, 300);
@@ -167,10 +174,14 @@ jobs:
               await github.rest.issues.getLabel({ owner, repo, name: LABEL });
             } catch (error) {
               if (error.status !== 404) throw error;
-              await github.rest.issues.createLabel({
-                owner, repo, name: LABEL, color: '5319e7',
-                description: "Needs a maintainer's product decision (docs/product.md)",
-              });
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: LABEL, color: '5319e7',
+                  description: "Needs a maintainer's product decision (docs/product.md)",
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error; // another run created it first
+              }
             }
             await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: [LABEL] });
 

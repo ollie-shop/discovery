@@ -5,6 +5,7 @@
 # Usage: backtest.sh issue:49 pr:112 …   (same env as classify.sh)
 set -euo pipefail
 
+: "${REPO:?set REPO}"
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -38,7 +39,8 @@ done
 
 # Claude Opus 5.5: $4 per million input tokens, $5 for 5-minute cache writes, $0.20 for cache
 # reads, $20 for output (thinking included).
-cat "$out"/*.json 2> /dev/null | jq -rs '
+# Only the items that succeeded: a failed one leaves an empty file.
+find "$out" -name '*.json' -size +0 -exec cat {} + | jq -rs '
   map(.usage) | {
     input: (map(.input_tokens // 0) | add // 0),
     write: (map(.cache_creation_input_tokens // 0) | add // 0),

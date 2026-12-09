@@ -101,7 +101,7 @@ jq -n \
         "<document path=\"docs/roadmap.md\">\n\($roadmap)</document>\n" +
         "<document path=\"docs/adr/README.md\">\n\($adrs)</document>\n" +
         "</documents>")},
-      {type: "text", text: "<item>\n\($item | gsub("</item>"; "</ item>"))\n</item>"}
+      {type: "text", text: "<item>\n\($item | gsub("<(?=\\s*/?\\s*(item|documents?)\\b)"; "&lt;"; "i"))\n</item>"}
     ]}]
   }' > "$work/request.json"
 
@@ -127,8 +127,13 @@ if [ "$stop" != end_turn ]; then
   exit 1
 fi
 jq -c '
+  def enum($xs): type == "string" and IN($xs[]);
   ([.content[] | select(.type == "text") | .text] | join("") | fromjson) as $v
-  | if ($v.verdict | IN("fits", "needs_decision")) and ($v.question | type == "string")
-      and ($v.triggers | type == "array") and ($v.refs | type == "array")
+  | if ($v.verdict | enum(["fits", "needs_decision"]))
+      and ($v.confidence | enum(["high", "medium", "low"]))
+      and ($v.summary | type == "string") and ($v.question | type == "string")
+      and ($v.refs | type == "array" and all(type == "string"))
+      and ($v.triggers | type == "array" and all(enum(["new_capability", "contract_change",
+        "weakens_principle", "non_goal", "default_change", "company_specific"])))
     then $v + {model: .model, usage: .usage}
-    else error("the reply doesn'"'"'t match schema.json") end' "$work/response.json"
+    else error("the reply does not match schema.json") end' "$work/response.json"

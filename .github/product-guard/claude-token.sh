@@ -10,9 +10,17 @@ if [ -z "${RULE_ID:-}" ] || [ -z "${ORG_ID:-}" ]; then
   echo "::error::Set the repository variables ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID."
   exit 1
 fi
+if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+  echo "::error::No GitHub OIDC token: the job needs the permission id-token: write."
+  exit 1
+fi
 jwt=$(curl -sS --fail-with-body \
   -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r .value)
+  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -r '.value // empty')
+if [ -z "$jwt" ]; then
+  echo "::error::GitHub returned no OIDC token."
+  exit 1
+fi
 echo "::add-mask::$jwt"
 request=$(jq -n --arg jwt "$jwt" --arg rule "$RULE_ID" --arg org "$ORG_ID" '{
   grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
