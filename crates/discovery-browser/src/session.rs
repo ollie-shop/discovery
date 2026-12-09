@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -23,6 +23,7 @@ use tokio::sync::{Mutex, MutexGuard};
 
 use crate::config::{BrowserConfig, DraftMode};
 use crate::guard::TransactionGuard;
+use crate::runtime::Launcher;
 
 pub(crate) const SERVER: &str = "playwright";
 
@@ -49,6 +50,7 @@ pub struct BrowserSession {
     pub(crate) label: String,
     pub(crate) output_dir: PathBuf,
     pub(crate) guard: TransactionGuard,
+    launcher: Arc<Launcher>,
     state: Mutex<SessionState>,
     closed: AtomicBool,
     shots: AtomicU32,
@@ -63,30 +65,25 @@ impl std::fmt::Debug for BrowserSession {
     }
 }
 
-/// Playwright MCP command line for a session (program, args).
+/// Playwright MCP command line for a session (program, args): the launcher's base command
+/// plus the session flags.
 pub fn playwright_command(
     cfg: &BrowserConfig,
+    launcher: &Launcher,
     output_dir: &Path,
     device: Option<&str>,
     user_agent: Option<&str>,
     init_page: Option<&Path>,
     config_file: Option<&Path>,
 ) -> (String, Vec<String>) {
-    let (program, mut args) = match &cfg.command {
-        Some(cmd) if !cmd.is_empty() => (cmd[0].clone(), cmd[1..].to_vec()),
-        _ => (
-            "npx".to_string(),
-            vec![
-                "-y".to_string(),
-                format!("@playwright/mcp@{}", cfg.playwright_version),
-            ],
-        ),
-    };
+    let program = launcher.program.clone();
+    let mut args = launcher.args.clone();
     args.push("--isolated".into());
     if cfg.headless {
         args.push("--headless".into());
     }
-    args.extend(["--browser".into(), cfg.browser.clone()]);
+    let browser = launcher.browser.as_ref().unwrap_or(&cfg.browser);
+    args.extend(["--browser".into(), browser.clone()]);
     args.extend([
         "--output-dir".into(),
         output_dir.to_string_lossy().into_owned(),
@@ -171,9 +168,11 @@ fn env_ref(value: &str) -> Option<&str> {
 }
 
 impl BrowserSession {
-    /// Start a session (spawns Playwright MCP). `device`: Playwright device name or None.
+    /// Start a session (spawns Playwright MCP with `launcher`). `device`: Playwright device
+    /// name or None.
     pub async fn start(
         cfg: BrowserConfig,
+        launcher: Arc<Launcher>,
         run: RunContext,
         label: &str,
         output_dir: PathBuf,
@@ -196,6 +195,7 @@ impl BrowserSession {
             label: label.to_string(),
             output_dir,
             guard,
+            launcher,
             state: Mutex::new(SessionState {
                 mcp: None,
                 device,
@@ -247,6 +247,7 @@ impl BrowserSession {
         };
         let (program, args) = playwright_command(
             &self.cfg,
+            &self.launcher,
             &self.output_dir,
             device,
             user_agent,
@@ -254,6 +255,7 @@ impl BrowserSession {
             config_file.as_deref(),
         );
         let mut server = McpServerConfig::stdio(SERVER, program, args);
+        server.env = self.launcher.env.clone();
         server.cwd = Some(self.output_dir.clone());
         server.timeout_secs = self
             .cfg
@@ -849,18 +851,28 @@ mod tests {
     #[test]
     fn builds_command_line() {
         let cfg = BrowserConfig::default();
+        let managed = Launcher {
+            program: "/cache/node-v24.24.0-linux-x64/bin/node".into(),
+            args: vec!["/cache/playwright-core-1.65.2/lib/entry/mcp.js".into()],
+            env: BTreeMap::new(),
+            browser: None,
+            runtime: None,
+        };
         let (prog, args) = playwright_command(
             &cfg,
+            &managed,
             Path::new("/tmp/out"),
             Some("iPhone 15"),
             None,
             Some(Path::new("/tmp/i.ts")),
             None,
         );
-        assert_eq!(prog, "npx");
-        assert_eq!(
-            args[1],
-            format!("@playwright/mcp@{}", crate::config::PLAYWRIGHT_MCP_VERSION)
+        assert_eq!(prog, "/cache/node-v24.24.0-linux-x64/bin/node");
+        assert_eq!(args[0], "/cache/playwright-core-1.65.2/lib/entry/mcp.js");
+        assert!(
+            !args
+                .iter()
+                .any(|a| a.contains("npx") || a.contains("@playwright/mcp"))
         );
         for flag in ["--isolated", "--headless", "--no-webmcp"] {
             assert!(args.contains(&flag.to_string()), "{flag}");
@@ -871,13 +883,28 @@ mod tests {
                 && joined.contains("--device iPhone 15")
                 && joined.contains("--init-page /tmp/i.ts")
         );
-        let custom = BrowserConfig {
-            command: Some(vec!["node".into(), "cli.js".into()]),
+        // Chromium replaces a missing Chrome.
+        let chromium = Launcher {
+            browser: Some("chromium".into()),
+            ..managed
+        };
+        let (_, args) =
+            playwright_command(&cfg, &chromium, Path::new("/o"), None, None, None, None);
+        assert!(args.join(" ").contains("--browser chromium"));
+        let headed = BrowserConfig {
             headless: false,
             ..Default::default()
         };
-        let (prog, args) =
-            playwright_command(&custom, Path::new("/o"), None, Some("UA"), None, None);
+        let custom = Launcher::custom(&["node".into(), "cli.js".into()]);
+        let (prog, args) = playwright_command(
+            &headed,
+            &custom,
+            Path::new("/o"),
+            None,
+            Some("UA"),
+            None,
+            None,
+        );
         assert_eq!(prog, "node");
         assert_eq!(args[0], "cli.js");
         assert!(
@@ -952,7 +979,9 @@ if [ -f "$p" ]; then echo found > probe; else echo "missing $p" > probe; fi"#;
         };
 
         // The stand-in exits without answering, so the session never starts.
-        let started = BrowserSession::start(cfg, run, "s1", rel.clone(), None, None).await;
+        let launcher = Arc::new(Launcher::custom(cfg.command.as_deref().unwrap_or_default()));
+        let started =
+            BrowserSession::start(cfg, launcher, run, "s1", rel.clone(), None, None).await;
         assert!(started.is_err());
         let probe = std::fs::read_to_string(rel.join("probe")).unwrap();
         assert_eq!(probe.trim(), "found");

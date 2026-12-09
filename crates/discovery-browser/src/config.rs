@@ -5,9 +5,6 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// Pinned Playwright MCP version (exact; bump deliberately after checking `--help` + `tools/list`).
-pub const PLAYWRIGHT_MCP_VERSION: &str = "0.0.85";
-
 /// Default mobile device (Playwright device descriptor name) for `mobile` labels.
 pub const DEFAULT_MOBILE_DEVICE: &str = "iPhone 15";
 /// Default tablet device for `tablet` labels.
@@ -18,7 +15,8 @@ pub const DESKTOP_SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_1
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BackendKind {
-    /// `@playwright/mcp` over stdio (one process per session).
+    /// Playwright MCP (`playwright-core`'s `lib/entry/mcp.js`) over stdio, one process per
+    /// session.
     #[default]
     PlaywrightMcp,
 }
@@ -61,8 +59,14 @@ impl DraftMode {
 pub struct BrowserConfig {
     pub backend: BackendKind,
     /// Launcher override, e.g. `["npx", "-y", "@playwright/mcp@0.0.85"]` or
-    /// `["node", "/path/to/cli.js"]`. Session flags are appended to it.
+    /// `["node", "/path/to/cli.js"]`. Session flags are appended to it. Unset: the pinned
+    /// `playwright-core` on `node` from PATH (≥ 20) or on the managed Node (ADR 0019).
     pub command: Option<Vec<String>>,
+    /// Download the pinned Node.js and `playwright-core` into the cache when they are missing.
+    /// Off: a missing piece stops the browser with an error naming what to install.
+    pub auto_download: bool,
+    /// Where the managed runtime is cached. Default: the platform cache folder.
+    pub cache_dir: Option<PathBuf>,
     pub headless: bool,
     /// Lift the transaction guard (test stores only).
     pub allow_transactions: bool,
@@ -84,9 +88,9 @@ pub struct BrowserConfig {
     /// Device used for `mobile` labels.
     pub mobile_device: String,
     /// Browser / channel passed to `--browser` (`chrome`, `msedge`, `firefox`, `webkit`).
+    /// With the managed runtime, a missing Chrome becomes `chromium` once
+    /// `discovery browser install` has installed it.
     pub browser: String,
-    /// Exact `@playwright/mcp` version used by the default launcher.
-    pub playwright_version: String,
     /// Where Playwright writes its own files. Default: `<run>/evidence/browser/<session>`.
     pub output_dir: Option<PathBuf>,
     pub startup_timeout_secs: u64,
@@ -107,6 +111,8 @@ impl Default for BrowserConfig {
         BrowserConfig {
             backend: BackendKind::PlaywrightMcp,
             command: None,
+            auto_download: true,
+            cache_dir: None,
             headless: true,
             allow_transactions: false,
             forbidden_patterns: default_forbidden_patterns(),
@@ -117,7 +123,6 @@ impl Default for BrowserConfig {
             draft: DraftMode::Inject,
             mobile_device: DEFAULT_MOBILE_DEVICE.into(),
             browser: "chrome".into(),
-            playwright_version: PLAYWRIGHT_MCP_VERSION.into(),
             output_dir: None,
             startup_timeout_secs: 180,
             call_timeout_secs: 90,

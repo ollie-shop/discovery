@@ -89,6 +89,9 @@ humantime = "2"
 open = "5"
 tokio-stream = "0.1"
 sha2 = "0.10"
+# managed browser runtime: .tar.gz downloads (already build deps of libduckdb-sys)
+flate2 = "1"
+tar = { version = "0.4", default-features = false }
 
 # data
 # Bundling (C++ build, json + parquet) is the `bundled-duckdb` feature of discovery-data.
