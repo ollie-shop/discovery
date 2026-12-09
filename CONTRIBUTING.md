@@ -50,6 +50,8 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
   wrong, and resolve the thread either way. Their comments and approvals are advice. Once every
   check passes and no thread is left open, a workflow labels the pull request `ready-for-review`,
   and a maintainer, assigned automatically, does the review that counts.
+- **Conflicts:** a pull request that conflicts with `main` is labelled `has-conflicts`. Merge or
+  rebase `main` into your branch; the label comes off on its own.
 
 ## Ways to contribute
 

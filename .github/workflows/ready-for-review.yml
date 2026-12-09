@@ -4,6 +4,7 @@ name: ready-for-review
 # label off when that stops being true, such as after a new push. A pull request is ready when:
 #
 # - it isn't a draft, and isn't labelled `needs-issue` or `needs-product-decision`;
+# - it doesn't conflict with its base branch;
 # - CI ran on its latest commit, and every check there finished without failing;
 # - the open-code-review app approved that commit, on pull requests it reviews: from branches of
 #   this repository, opened by people (fork pull requests get Greptile and CI only, Dependabot's
@@ -14,10 +15,18 @@ name: ready-for-review
 # CI passed. Other bots' never do. The release pull request stays open and is merged to release,
 # not reviewed in turn.
 #
-# The label means "a person should look now", not "approved". No AI, no tokens; it never
-# fails a pull request's checks or blocks a merge.
+# It also labels pull requests that conflict with their base branch `has-conflicts`, until the
+# author merges or rebases. Not bots' pull requests: Dependabot and the release bot update their
+# own. A push to main is what creates conflicts, so it re-checks every open pull request. GitHub
+# works out whether a pull request conflicts only when asked, so a pull request it hasn't worked
+# out yet is asked again after a few seconds. If it still hasn't, `has-conflicts` stays as it is,
+# and `ready-for-review` can come off for another reason but not go on. Each pull request is read
+# again just before a label changes, so a run never writes from data older than that.
 #
-# Every run reads the pull requests through the API and changes one label: it never checks out
+# The labels mean "a person should look now" and "the author has a conflict to fix", not
+# "approved". No AI, no tokens; it never fails a pull request's checks or blocks a merge.
+#
+# Every run reads the pull requests through the API and changes two labels: it never checks out
 # or runs code from a pull request, which is what makes pull_request_target and workflow_run safe
 # here. A pull request event re-checks that pull request; the other events re-check every open
 # one. Label changes made by other workflows start no new runs (GitHub doesn't run workflows on
@@ -27,6 +36,8 @@ on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code runs; API only
     types:
       [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, closed]
+  push:
+    branches: [main]
   workflow_run: # zizmor: ignore[dangerous-triggers] no checkout, no artifacts; API only
     workflows: [ci, CodeQL, security, pr-title, issue-link, open-code-review, product-guard]
     types: [completed]
@@ -55,19 +66,26 @@ jobs:
       contents: read # the pull requests' commits
       checks: read # the check runs on their latest commit
       statuses: read # the commit statuses there
-      pull-requests: write # read reviews and threads; add, remove and create the label
+      pull-requests: write # read reviews and threads; add, remove and create the labels
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const LABEL = 'ready-for-review';
+            const READY = {
+              name: 'ready-for-review', color: '0e8a16',
+              description: 'Ready for a maintainer to review (set by a workflow)',
+            };
+            const CONFLICTS = {
+              name: 'has-conflicts', color: 'b60205',
+              description: 'Conflicts with the base branch: merge or rebase it (set by a workflow)',
+            };
             const SELF = 'ready-for-review'; // this job's check, which is running while it reads
             const REVIEWER = 'discovery-reviewer'; // the app open-code-review approves as
             const BLOCKING = ['needs-issue', 'needs-product-decision'];
             const { owner, repo } = context.repo;
 
             const FIELDS = `
-              number state isDraft isCrossRepository headRefOid
+              number state isDraft isCrossRepository headRefOid mergeable
               author { __typename login }
               labels(first: 50) { nodes { name } }
               reviews(states: APPROVED, last: 20) { nodes { author { login } commit { oid } } }
@@ -78,15 +96,17 @@ jobs:
                 ... on StatusContext { context state }
               } } } } } }`;
 
+            async function pullRequest(number) {
+              const data = await github.graphql(
+                `query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) { pullRequest(number: $number) { ${FIELDS} } } }`,
+                { owner, repo, number });
+              return data.repository.pullRequest;
+            }
+
             async function pullRequests() {
               const number = context.payload.pull_request?.number;
-              if (number) {
-                const data = await github.graphql(
-                  `query($owner: String!, $repo: String!, $number: Int!) {
-                    repository(owner: $owner, name: $repo) { pullRequest(number: $number) { ${FIELDS} } } }`,
-                  { owner, repo, number });
-                return [data.repository.pullRequest];
-              }
+              if (number) return [await pullRequest(number)];
               const all = [];
               let cursor = null;
               do {
@@ -104,6 +124,25 @@ jobs:
               return all;
             }
 
+            // GitHub starts working out whether a pull request conflicts when it's first asked,
+            // as after a push to main: ask again a few times.
+            async function withMergeable(prs) {
+              const unknown = (pr) => pr.state === 'OPEN' && pr.mergeable === 'UNKNOWN';
+              for (let attempt = 1; attempt <= 3 && prs.some(unknown); attempt++) {
+                await new Promise((resolve) => setTimeout(resolve, 10000));
+                prs = await Promise.all(prs.map(async (pr) => {
+                  if (!unknown(pr)) return pr;
+                  try {
+                    return await pullRequest(pr.number);
+                  } catch (error) {
+                    core.warning(`#${pr.number}: couldn't read it again: ${error.message}`);
+                    return pr; // still unknown: its conflict label stays as it is
+                  }
+                }));
+              }
+              return prs;
+            }
+
             // Why a pull request isn't ready yet; nothing means it's ready.
             function notReady(pr) {
               if (pr.state !== 'OPEN') return ['closed'];
@@ -114,6 +153,7 @@ jobs:
               if (pr.isDraft) waits.push('a draft');
               const labels = pr.labels.nodes.map((l) => l.name);
               for (const name of BLOCKING) if (labels.includes(name)) waits.push(`labelled ${name}`);
+              if (pr.mergeable === 'CONFLICTING') waits.push('conflicts with the base branch');
 
               // More than one page of checks or threads: not read, so not called ready.
               const contexts = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts;
@@ -155,56 +195,99 @@ jobs:
               return waits;
             }
 
-            async function ensureLabel() {
+            const created = new Set();
+            async function ensureLabel(label) {
+              if (created.has(label.name)) return;
               try {
-                await github.rest.issues.getLabel({ owner, repo, name: LABEL });
+                await github.rest.issues.getLabel({ owner, repo, name: label.name });
               } catch (error) {
                 if (error.status !== 404) throw error;
                 try {
-                  await github.rest.issues.createLabel({
-                    owner, repo, name: LABEL, color: '0e8a16',
-                    description: 'Ready for a maintainer to review (set by a workflow)',
-                  });
+                  await github.rest.issues.createLabel({ owner, repo, ...label });
                 } catch (error) {
                   if (error.status !== 422) throw error; // another run created it first
                 }
               }
+              created.add(label.name);
+            }
+
+            // What each label should be; null leaves it as it is.
+            function wanted(pr) {
+              const waits = notReady(pr);
+              if (pr.state === 'OPEN' && pr.mergeable === 'UNKNOWN') {
+                // Not known to be conflict-free: ready-for-review can come off for another reason,
+                // but not go on, and has-conflicts stays as it is.
+                return {
+                  waits: [...waits, "GitHub hasn't worked out whether it conflicts"],
+                  ready: waits.length ? false : null,
+                  conflicts: null,
+                };
+              }
+              return {
+                waits,
+                ready: !waits.length,
+                conflicts: pr.state === 'OPEN' && pr.mergeable === 'CONFLICTING' && pr.author?.__typename !== 'Bot',
+              };
+            }
+
+            const has = (pr, label) => pr.labels.nodes.some((l) => l.name === label.name);
+            const differs = (pr, want) =>
+              (want.ready !== null && want.ready !== has(pr, READY))
+              || (want.conflicts !== null && want.conflicts !== has(pr, CONFLICTS));
+
+            // Adds or removes one label as needed, and says what it did.
+            async function setLabel(pr, label, want) {
+              if (want === null) return '';
+              const present = has(pr, label);
+              if (want && !present) {
+                await ensureLabel(label);
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [label.name] });
+                return `${label.name} added`;
+              }
+              if (!want && present) {
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: label.name });
+                } catch (error) {
+                  if (error.status !== 404) throw error; // already gone
+                }
+                return `${label.name} removed`;
+              }
+              return '';
             }
 
             const rows = [];
             const failed = [];
-            for (const pr of await pullRequests()) {
-              const waits = notReady(pr);
-              const has = pr.labels.nodes.some((l) => l.name === LABEL);
-              let change = '';
+            for (let pr of await withMergeable(await pullRequests())) {
+              const { number } = pr;
+              let want = wanted(pr);
+              const changes = [];
               // One pull request's error doesn't stop the others; the run fails at the end.
               try {
-                if (!waits.length && !has) {
-                  await ensureLabel();
-                  await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [LABEL] });
-                  change = 'added';
-                } else if (waits.length && has) {
-                  try {
-                    await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: LABEL });
-                  } catch (error) {
-                    if (error.status !== 404) throw error; // already gone
-                  }
-                  change = 'removed';
+                // Read it again before changing a label: the first read can be 30 seconds old,
+                // and another run may have changed the pull request since.
+                if (differs(pr, want)) {
+                  pr = await pullRequest(number);
+                  if (!pr) throw new Error('not found when read again');
+                  want = wanted(pr);
                 }
+                changes.push(await setLabel(pr, READY, want.ready));
+                changes.push(await setLabel(pr, CONFLICTS, want.conflicts));
               } catch (error) {
-                core.warning(`#${pr.number}: couldn't update the label: ${error.message}`);
-                failed.push(`#${pr.number}`);
-                change = 'error';
+                core.warning(`#${number}: couldn't update the labels: ${error.message}`);
+                failed.push(`#${number}`);
+                changes.push('error');
               }
-              core.info(`#${pr.number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (label ${change})` : ''}`);
-              rows.push([`#${pr.number}`, waits.length ? waits.join('; ') : 'ready', change]);
+              const change = changes.filter(Boolean).join('; ');
+              const { waits } = want;
+              core.info(`#${number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (${change})` : ''}`);
+              rows.push([`#${number}`, waits.length ? waits.join('; ') : 'ready', change]);
             }
 
             await core.summary
               .addHeading('ready-for-review', 3)
               .addTable([
-                [{ data: 'Pull request', header: true }, { data: 'Not ready because', header: true }, { data: 'Label', header: true }],
+                [{ data: 'Pull request', header: true }, { data: 'Not ready because', header: true }, { data: 'Labels', header: true }],
                 ...rows,
               ])
               .write();
-            if (failed.length) core.setFailed(`Couldn't update the label on ${failed.join(', ')}.`);
+            if (failed.length) core.setFailed(`Couldn't update the labels on ${failed.join(', ')}.`);
