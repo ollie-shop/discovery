@@ -269,6 +269,9 @@ impl RuntimeOptions {
             Some(d) => d.clone(),
             None => default_cache_dir().ok_or(RuntimeError::NoCacheDir)?,
         };
+        // Sessions start Node from their own folder, so the script path must not be relative.
+        let cache_dir =
+            std::path::absolute(&cache_dir).map_err(|e| RuntimeError::io(&cache_dir, e))?;
         Ok(RuntimeOptions {
             cache_dir,
             auto_download: cfg.auto_download,
@@ -424,8 +427,8 @@ async fn ensure_artifact(
 
 const STAGING_PREFIX: &str = ".staging-";
 
-/// Remove staging folders a crashed install left behind (older than an hour, so another
-/// process's install in progress is left alone).
+/// Remove staging folders a crashed install left behind. Only those older than a day: a
+/// folder's age is all we know, and another process's slow install must be left alone.
 fn remove_stale_staging(cache: &Path) {
     let Ok(rd) = std::fs::read_dir(cache) else {
         return;
@@ -436,7 +439,7 @@ fn remove_stale_staging(cache: &Path) {
             .and_then(|m| m.modified())
             .ok()
             .and_then(|t| t.elapsed().ok())
-            .is_some_and(|age| age > Duration::from_secs(3600));
+            .is_some_and(|age| age > Duration::from_secs(24 * 3600));
         if stale && e.file_name().to_string_lossy().starts_with(STAGING_PREFIX) {
             let _ = std::fs::remove_dir_all(e.path());
         }
@@ -1016,6 +1019,17 @@ mod tests {
         let err = install_verified(&file, &art, staging.path(), cache.path()).unwrap_err();
         assert!(matches!(err, RuntimeError::Archive(_)), "{err}");
         assert!(!cache.path().join("playwright-core-1.65.2").exists());
+    }
+
+    #[test]
+    fn a_relative_cache_dir_becomes_absolute() {
+        let cfg = BrowserConfig {
+            cache_dir: Some(PathBuf::from(".browser-cache")),
+            ..BrowserConfig::default()
+        };
+        let opts = RuntimeOptions::from_config(&cfg).unwrap();
+        assert!(opts.cache_dir.is_absolute(), "{}", opts.cache_dir.display());
+        assert!(opts.playwright_dir().is_absolute());
     }
 
     #[tokio::test]

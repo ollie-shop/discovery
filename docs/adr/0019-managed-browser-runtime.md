@@ -32,7 +32,7 @@ the URLs we tried (`playwright.azureedge.net` and `cdn.playwright.dev`, `builds/
   unpack. Unpacking refuses absolute paths, `..`, symlinks that point outside the folder, entries
   written through a symlink, hard links and special files. The complete folder is renamed into
   place (`node-v24.24.0-darwin-arm64/`, `playwright-core-1.65.2/`), so a crash never leaves a
-  runtime that looks installed; a staging folder older than an hour is removed on the next
+  runtime that looks installed; a staging folder older than a day is removed on the next
   install. The cache is the platform cache folder (`directories`):
   `~/Library/Caches/shop.ollie.discovery/runtime` on macOS, `~/.cache/discovery/runtime` on
   Linux, `%LOCALAPPDATA%\ollie\discovery\cache\runtime` on Windows. One install runs at a time
