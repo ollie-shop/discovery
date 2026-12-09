@@ -120,11 +120,7 @@ impl BrowserFactory {
         let launcher = match self.launcher(progress).await {
             Ok(l) => l,
             Err(e) => {
-                let label = match e {
-                    RuntimeError::NoBrowser(_) => "browser",
-                    _ => "node",
-                };
-                lines.push(CheckLine::new(Some(false), label, e.to_string()));
+                lines.push(CheckLine::new(Some(false), e.part(), e.to_string()));
                 return lines;
             }
         };

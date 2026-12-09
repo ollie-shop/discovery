@@ -64,6 +64,33 @@ pub enum RuntimeError {
 }
 
 impl RuntimeError {
+    /// Which part of the runtime failed, for `doctor`: `node`, `playwright`, `browser` or
+    /// `runtime`.
+    pub fn part(&self) -> &'static str {
+        let playwright = |s: &str| s.contains("playwright-core");
+        match self {
+            RuntimeError::NoBrowser(_) | RuntimeError::Install(_) => "browser",
+            RuntimeError::UnsupportedPlatform(_) => "node",
+            RuntimeError::DownloadsOff { what, .. } | RuntimeError::HashMismatch { what, .. } => {
+                if playwright(what) {
+                    "playwright"
+                } else {
+                    "node"
+                }
+            }
+            RuntimeError::Download { url, .. } => {
+                if playwright(url) {
+                    "playwright"
+                } else {
+                    "node"
+                }
+            }
+            RuntimeError::Archive(_) | RuntimeError::Io { .. } | RuntimeError::NoCacheDir => {
+                "runtime"
+            }
+        }
+    }
+
     pub(crate) fn io(path: &Path, source: std::io::Error) -> RuntimeError {
         RuntimeError::Io {
             path: path.to_path_buf(),
@@ -1019,6 +1046,18 @@ mod tests {
             err.contains("playwright-core 1.65.2") && err.contains("discovery browser install"),
             "{err}"
         );
+        let err = ensure_runtime(
+            NodeChoice::System(SystemNode {
+                path: PathBuf::from("/usr/bin/node"),
+                version: NodeVersion::parse("v22.1.0"),
+            }),
+            &opts,
+            false,
+            &NoProgress,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(err.part(), "playwright");
     }
 
     #[test]
