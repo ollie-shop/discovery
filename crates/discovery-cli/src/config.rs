@@ -22,7 +22,21 @@ pub struct Config {
     pub range: Option<String>,
     /// Extra profile search paths.
     pub profile_paths: Vec<PathBuf>,
+    /// `[browser]`: how the browser runtime is set up on this machine.
+    pub browser: BrowserSettings,
 }
+
+/// `[browser]` in `config.toml`. Machine settings, unlike a profile's `[browser]`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BrowserSettings {
+    /// Download the pinned Node.js and playwright-core when they are missing (default `true`).
+    /// `DISCOVERY_BROWSER_AUTO_DOWNLOAD=0` turns it off too.
+    pub auto_download: Option<bool>,
+}
+
+/// Environment switch for [`BrowserSettings::auto_download`].
+pub const AUTO_DOWNLOAD_ENV: &str = "DISCOVERY_BROWSER_AUTO_DOWNLOAD";
 
 impl Config {
     pub fn path() -> Option<PathBuf> {
@@ -43,6 +57,15 @@ impl Config {
             .unwrap_or_default()
     }
 
+    /// Whether the browser runtime may be downloaded automatically: the environment variable,
+    /// then `[browser] auto_download`, then on.
+    pub fn browser_auto_download(&self) -> bool {
+        auto_download(
+            std::env::var(AUTO_DOWNLOAD_ENV).ok().as_deref(),
+            self.browser.auto_download,
+        )
+    }
+
     pub fn load_from(path: &Path) -> Config {
         match std::fs::read_to_string(path) {
             Ok(text) => toml::from_str(&text).unwrap_or_else(|e| {
@@ -51,6 +74,14 @@ impl Config {
             }),
             Err(_) => Config::default(),
         }
+    }
+}
+
+fn auto_download(env: Option<&str>, setting: Option<bool>) -> bool {
+    match env.map(|v| v.trim().to_ascii_lowercase()) {
+        Some(v) if ["0", "false", "no", "off"].contains(&v.as_str()) => false,
+        Some(v) if ["1", "true", "yes", "on"].contains(&v.as_str()) => true,
+        _ => setting.unwrap_or(true),
     }
 }
 
@@ -117,6 +148,18 @@ pub fn parse_range_days(s: &str) -> anyhow::Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_download_switch() {
+        assert!(auto_download(None, None));
+        assert!(!auto_download(None, Some(false)));
+        assert!(!auto_download(Some("0"), Some(true)));
+        assert!(!auto_download(Some(" OFF "), None));
+        assert!(auto_download(Some("1"), Some(false)));
+        assert!(!auto_download(Some("maybe"), Some(false)));
+        let cfg: Config = toml::from_str("[browser]\nauto_download = false\n").unwrap();
+        assert_eq!(cfg.browser.auto_download, Some(false));
+    }
 
     #[test]
     fn ranges() {

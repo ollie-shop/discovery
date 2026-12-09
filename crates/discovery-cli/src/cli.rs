@@ -85,13 +85,30 @@ pub enum Command {
         #[arg(value_enum, default_value_t = SchemaKind::Report)]
         kind: SchemaKind,
     },
-    /// Check your setup: LLM, Claude Code CLI, node/npx, browser.
+    /// Check your setup: LLM, Claude Code CLI, browser runtime (Node, Playwright), browser.
     Doctor {
         #[arg(short, long)]
         profile: Option<String>,
     },
+    /// Set up the browser runtime.
+    Browser {
+        #[command(subcommand)]
+        cmd: BrowserCmd,
+    },
     /// Serve the harness as an MCP server over stdio (Claude Code, Codex, any MCP client).
     Mcp,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum BrowserCmd {
+    /// Download the pinned Node.js (if `node` on PATH is missing or older than 20) and
+    /// playwright-core, and Playwright's Chromium (~150 MB) when Google Chrome is missing.
+    /// Runs even when automatic downloads are off.
+    Install {
+        /// Also install Chromium's system libraries (Linux; uses sudo and the package manager).
+        #[arg(long)]
+        with_deps: bool,
+    },
 }
 
 #[derive(Debug, Clone, Args, Default)]

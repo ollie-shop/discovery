@@ -15,7 +15,16 @@ pub async fn cmd_run(args: RunArgs, cfg: Config) -> anyhow::Result<i32> {
         && std::io::stdout().is_terminal()
         && std::io::stdin().is_terminal();
 
-    let prepared = app::prepare(&args, &cfg).await?;
+    let mut prepared = app::prepare(&args, &cfg).await?;
+    // Install the browser runtime now, while the terminal is ours, so downloads show progress.
+    if let Some(browser) = prepared.browser.clone()
+        && let Err(e) = browser
+            .launcher(&crate::commands::browser::StderrProgress::new())
+            .await
+    {
+        prepared.warnings.push(app::browser_disabled(&e));
+        prepared.browser = None;
+    }
     let run = prepared.run.clone();
     let fail_on = prepared.fail_on;
     if !interactive {

@@ -1,5 +1,6 @@
 //! Subcommands that don't start a run.
 
+pub mod browser;
 pub mod data;
 pub mod doctor;
 pub mod review;
