@@ -43,9 +43,10 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
   [open-code-review](https://github.com/alibaba/open-code-review) follows `REVIEW.md` and
   `.opencodereview/rule.json`, and runs on pull requests from branches in this repository, not
   from forks. It resolves its own comments once their lines change, and approves once none above
-  low severity is left open. Fix what they get right, reply when they're wrong, and resolve the
-  thread either way. Their comments and approvals are advice: a maintainer, assigned automatically, does the
-  review that counts.
+  low severity is left open; if you resolve the last one without pushing, re-run its
+  `open-code-review` check to get the approval. Fix what they get right, reply when they're
+  wrong, and resolve the thread either way. Their comments and approvals are advice: a
+  maintainer, assigned automatically, does the review that counts.
 
 ## Ways to contribute
 
