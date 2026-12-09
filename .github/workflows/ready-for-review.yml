@@ -1,0 +1,184 @@
+name: ready-for-review
+
+# Labels the open pull requests a maintainer should review now `ready-for-review`, and takes the
+# label off when that stops being true, such as after a new push. A pull request is ready when:
+#
+# - it isn't a draft, and isn't labelled `needs-issue` or `needs-product-decision`;
+# - CI ran on its latest commit, and every check there finished without failing;
+# - the open-code-review app approved that commit, on pull requests it reviews: from branches of
+#   this repository, opened by people (fork and bot pull requests get Greptile and CI only);
+# - no review thread is open.
+#
+# The label means "a person should look now", not "approved". No AI, no tokens; it never
+# fails a pull request's checks or blocks a merge.
+#
+# Every run reads the pull requests through the API and changes one label: it never checks out
+# or runs code from a pull request, which is what makes pull_request_target and workflow_run safe
+# here. A pull request event re-checks that pull request; the other events re-check every open
+# one. Label changes made by other workflows start no new runs (GitHub doesn't run workflows on
+# events from the workflow token), so the end of those workflows and a sweep every 30 minutes
+# catch them, and a resolved thread too.
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code runs; API only
+    types:
+      [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, closed]
+  workflow_run: # zizmor: ignore[dangerous-triggers] no checkout, no artifacts; API only
+    workflows: [ci, CodeQL, security, pr-title, issue-link, open-code-review, product-guard]
+    types: [completed]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ready-for-review-${{ github.event.pull_request.number || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    # The checks read below skip this job by this name.
+    name: ready-for-review
+    # A workflow_run from a push to main, or from an issue, has no pull request to re-check.
+    if: >-
+      github.event_name != 'workflow_run'
+      || github.event.workflow_run.event == 'pull_request'
+      || github.event.workflow_run.event == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # the pull requests' commits
+      checks: read # the check runs on their latest commit
+      statuses: read # the commit statuses there
+      pull-requests: write # read reviews and threads; add, remove and create the label
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const LABEL = 'ready-for-review';
+            const SELF = 'ready-for-review'; // this job's check, which is running while it reads
+            const REVIEWER = 'discovery-reviewer'; // the app open-code-review approves as
+            const BLOCKING = ['needs-issue', 'needs-product-decision'];
+            const { owner, repo } = context.repo;
+
+            const FIELDS = `
+              number state isDraft isCrossRepository headRefOid
+              author { __typename login }
+              labels(first: 50) { nodes { name } }
+              reviews(states: APPROVED, last: 20) { nodes { author { login } commit { oid } } }
+              reviewThreads(first: 100) { nodes { isResolved } }
+              commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
+                __typename
+                ... on CheckRun { name status conclusion }
+                ... on StatusContext { context state }
+              } } } } } }`;
+
+            async function pullRequests() {
+              const number = context.payload.pull_request?.number;
+              if (number) {
+                const data = await github.graphql(
+                  `query($owner: String!, $repo: String!, $number: Int!) {
+                    repository(owner: $owner, name: $repo) { pullRequest(number: $number) { ${FIELDS} } } }`,
+                  { owner, repo, number });
+                return [data.repository.pullRequest];
+              }
+              const all = [];
+              let cursor = null;
+              do {
+                const data = await github.graphql(
+                  `query($owner: String!, $repo: String!, $cursor: String) {
+                    repository(owner: $owner, name: $repo) {
+                      pullRequests(states: OPEN, first: 25, after: $cursor) {
+                        pageInfo { hasNextPage endCursor }
+                        nodes { ${FIELDS} } } } }`,
+                  { owner, repo, cursor });
+                const page = data.repository.pullRequests;
+                all.push(...page.nodes);
+                cursor = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+              } while (cursor);
+              return all;
+            }
+
+            // Why a pull request isn't ready yet; nothing means it's ready.
+            function notReady(pr) {
+              if (pr.state !== 'OPEN') return ['closed'];
+              const waits = [];
+              if (pr.isDraft) waits.push('a draft');
+              const labels = pr.labels.nodes.map((l) => l.name);
+              for (const name of BLOCKING) if (labels.includes(name)) waits.push(`labelled ${name}`);
+
+              const checks = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+              const running = [];
+              const failed = [];
+              let ci = false;
+              for (const c of checks) {
+                if (c.__typename === 'CheckRun') {
+                  if (c.name === SELF) continue;
+                  if (c.status !== 'COMPLETED') running.push(c.name);
+                  else if (!['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(c.conclusion)) failed.push(c.name);
+                  else if (c.name === 'check') ci = true; // ci.yml's job; skipped on docs-only changes
+                } else if (c.__typename === 'StatusContext') {
+                  if (['PENDING', 'EXPECTED'].includes(c.state)) running.push(c.context);
+                  else if (c.state !== 'SUCCESS') failed.push(c.context);
+                }
+              }
+              if (failed.length) waits.push(`failing: ${failed.join(', ')}`);
+              if (running.length) waits.push(`still running: ${running.join(', ')}`);
+              if (!ci && !failed.includes('check') && !running.includes('check')) waits.push("CI hasn't run");
+
+              // open-code-review reviews same-repository pull requests opened by people.
+              if (!pr.isCrossRepository && pr.author?.__typename !== 'Bot' && !pr.isDraft) {
+                const approved = pr.reviews.nodes.some(
+                  (r) => r.author?.login === REVIEWER && r.commit?.oid === pr.headRefOid);
+                if (!approved) waits.push("open-code-review hasn't approved the latest commit");
+              }
+
+              const open = pr.reviewThreads.nodes.filter((t) => !t.isResolved).length;
+              if (open) waits.push(`${open} open review thread${open === 1 ? '' : 's'}`);
+              return waits;
+            }
+
+            async function ensureLabel() {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: LABEL });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                try {
+                  await github.rest.issues.createLabel({
+                    owner, repo, name: LABEL, color: '0e8a16',
+                    description: 'Ready for a maintainer to review (set by a workflow)',
+                  });
+                } catch (error) {
+                  if (error.status !== 422) throw error; // another run created it first
+                }
+              }
+            }
+
+            const rows = [];
+            for (const pr of await pullRequests()) {
+              const waits = notReady(pr);
+              const has = pr.labels.nodes.some((l) => l.name === LABEL);
+              let change = '';
+              if (!waits.length && !has) {
+                await ensureLabel();
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [LABEL] });
+                change = 'added';
+              } else if (waits.length && has) {
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: LABEL });
+                } catch (error) {
+                  if (error.status !== 404) throw error; // already gone
+                }
+                change = 'removed';
+              }
+              core.info(`#${pr.number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (label ${change})` : ''}`);
+              rows.push([`#${pr.number}`, waits.length ? waits.join('; ') : 'ready', change]);
+            }
+
+            await core.summary
+              .addHeading('ready-for-review', 3)
+              .addTable([
+                [{ data: 'Pull request', header: true }, { data: 'Not ready because', header: true }, { data: 'Label', header: true }],
+                ...rows,
+              ])
+              .write();
