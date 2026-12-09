@@ -98,7 +98,9 @@ pub async fn cmd_install(with_deps: bool) -> anyhow::Result<()> {
         );
         return Ok(());
     }
-    if let Some(v) = rt.chromium() {
+    // With `--with-deps` the installer still runs: a cache reused in a fresh container has
+    // Chromium but not its system libraries (Playwright skips the download it already has).
+    if let Some(v) = rt.chromium().filter(|_| !with_deps) {
         println!(
             "✔ browser        chromium {v} already installed in {}",
             rt.browsers_dir.display()
