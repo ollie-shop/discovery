@@ -238,15 +238,19 @@ Data tools (category `data`): `data_catalog`, `data_query`, `data_funnel`,
 
 ```rust
 pub struct BrowserConfig { pub backend: BackendKind /*PlaywrightMcp*/, pub command: Option<Vec<String>>,
-    pub headless: bool, pub allow_transactions: bool, pub forbidden_patterns: Vec<String>,
+    pub auto_download: bool, pub cache_dir: Option<PathBuf>, pub headless: bool, pub allow_transactions: bool, pub forbidden_patterns: Vec<String>,
     pub block_hosts: Vec<String>, pub allowed_hosts: Vec<String>, pub default_device: String,
     pub draft: DraftMode /* Inject | WebMcp { url_params } | Disabled */ }
 pub struct BrowserFactory;   // implements core::tool::ToolsetFactory
-impl BrowserFactory { pub fn new(cfg: BrowserConfig) -> Self; pub async fn check(&self) -> anyhow::Result<String>; }
+impl BrowserFactory { pub fn new(cfg: BrowserConfig) -> Self;
+    pub async fn launcher(&self, progress: &dyn Progress) -> Result<Arc<Launcher>, RuntimeError>;
+    pub async fn check(&self, progress: &dyn Progress) -> Vec<CheckLine>; }
 ```
 
-Each `create()` starts an isolated browser session (Playwright MCP over stdio via
-`discovery-integrations`, `--isolated`), returning a `ToolRegistry` with:
+`runtime` picks what runs the server (ADR 0019): `browser.command` if set, else the pinned
+`playwright-core`'s `lib/entry/mcp.js` on `node` from PATH (≥ 20) or on a pinned Node downloaded
+into the cache, with hashes compiled into the binary. Each `create()` starts an isolated browser
+session (Playwright MCP over stdio via `discovery-integrations`, `--isolated`), returning a `ToolRegistry` with:
 `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_select`,
 `browser_press_key`, `browser_back`, `browser_wait`, `browser_set_device`,
 `browser_screenshot` (records `Evidence`), `browser_console`, `browser_network`,
@@ -347,7 +351,8 @@ discovery profiles list | show P | validate P | new NAME   # P: a profile name o
 discovery knowledge list | show ID | search Q
 discovery data synth --out DIR | import DIR | query RUN "SQL"
 discovery schema report|profile
-discovery doctor                                      # LLM, claude CLI, node/npx, browser
+discovery doctor                                      # LLM, claude CLI, node + playwright-core, browser
+discovery browser install [--with-deps]               # runtime now; Chromium if Chrome is missing
 discovery mcp                                         # MCP server over stdio
 ```
 
