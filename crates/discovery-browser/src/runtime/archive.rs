@@ -21,41 +21,56 @@ pub(crate) fn safe_relative(path: &Path) -> Option<PathBuf> {
     (!out.as_os_str().is_empty()).then_some(out)
 }
 
-/// Whether a symlink at `entry` (relative to the archive root) pointing to `target` resolves
-/// inside the root. Lexical: the caller also refuses entries that go through a symlink, so no
-/// earlier link can change what `..` means here.
-pub(crate) fn link_stays_inside(entry: &Path, target: &Path) -> bool {
+/// Resolve a symlink at `entry` (relative to the archive root) pointing to `target`, lexically.
+/// Returns the paths the resolution passes through on the way (each prefix that more
+/// components follow), or `None` when the target is absolute or climbs above the root.
+///
+/// Lexical resolution is only sound when none of those paths is itself a symlink: the caller
+/// checks that against the links unpacked before, and refuses a later link at any of them.
+pub(crate) fn link_walk(entry: &Path, target: &Path) -> Option<Vec<PathBuf>> {
     if target.is_absolute() || target.has_root() {
-        return false;
+        return None;
     }
-    let mut depth: Vec<&std::ffi::OsStr> = entry
+    let mut at: PathBuf = entry
         .parent()
         .map(|p| {
             p.components()
-                .filter_map(|c| match c {
-                    Component::Normal(n) => Some(n),
-                    _ => None,
-                })
+                .filter(|c| matches!(c, Component::Normal(_)))
                 .collect()
         })
         .unwrap_or_default();
-    for c in target.components() {
+    let parts: Vec<Component<'_>> = target.components().collect();
+    let mut passed = vec![];
+    for (i, c) in parts.iter().enumerate() {
         match c {
-            Component::Normal(n) => depth.push(n),
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if depth.pop().is_none() {
-                    return false;
+            Component::Normal(n) => {
+                at.push(n);
+                if i + 1 < parts.len() {
+                    passed.push(at.clone());
                 }
             }
-            Component::RootDir | Component::Prefix(_) => return false,
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !at.pop() {
+                    return None;
+                }
+            }
+            Component::RootDir | Component::Prefix(_) => return None,
         }
     }
-    true
+    Some(passed)
+}
+
+/// Whether a symlink at `entry` pointing to `target` stays inside the root, ignoring other
+/// links (see [`link_walk`]).
+#[cfg(test)]
+pub(crate) fn link_stays_inside(entry: &Path, target: &Path) -> bool {
+    link_walk(entry, target).is_some()
 }
 
 /// Unpack `archive` (gzip-compressed tar) into `dest`, which must exist. Refuses absolute paths,
-/// `..`, symlinks pointing outside `dest`, entries written through a symlink, hard links and
+/// `..`, symlinks pointing outside `dest` or resolving through another symlink, entries
+/// written through a symlink, hard links and
 /// special files. On error `dest` may hold part of the archive: the caller extracts into a
 /// staging folder and discards it.
 pub(crate) fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<(), RuntimeError> {
@@ -64,6 +79,8 @@ pub(crate) fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<(), RuntimeE
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
     tar.set_overwrite(false);
     let mut links: HashSet<PathBuf> = HashSet::new();
+    // Paths some link target resolves through: none of them may become a link later.
+    let mut passed: HashSet<PathBuf> = HashSet::new();
     let entries = tar.entries().map_err(|e| bad(e.to_string()))?;
     for entry in entries {
         let mut entry = entry.map_err(|e| bad(e.to_string()))?;
@@ -71,7 +88,7 @@ pub(crate) fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<(), RuntimeE
         let Some(rel) = safe_relative(&raw) else {
             return Err(bad(format!("entry `{}` escapes the folder", raw.display())));
         };
-        if rel.ancestors().skip(1).any(|a| links.contains(a)) {
+        if rel.ancestors().any(|a| links.contains(a)) {
             return Err(bad(format!(
                 "entry `{}` goes through a symlink",
                 raw.display()
@@ -84,13 +101,21 @@ pub(crate) fn extract_tar_gz(archive: &Path, dest: &Path) -> Result<(), RuntimeE
                     .link_name()
                     .map_err(|e| bad(e.to_string()))?
                     .ok_or_else(|| bad(format!("symlink `{}` has no target", raw.display())))?;
-                if !link_stays_inside(&rel, &target) {
+                let Some(walk) = link_walk(&rel, &target) else {
                     return Err(bad(format!(
                         "symlink `{}` points outside the folder (`{}`)",
                         raw.display(),
                         target.display()
                     )));
+                };
+                if walk.iter().any(|p| links.contains(p)) || passed.contains(&rel) {
+                    return Err(bad(format!(
+                        "symlink `{}` resolves through another symlink (`{}`)",
+                        raw.display(),
+                        target.display()
+                    )));
                 }
+                passed.extend(walk);
                 links.insert(rel.clone());
             }
             other => {
@@ -232,6 +257,22 @@ pub(crate) mod tests {
                     ("a/link/evil", Item::File(b"x")),
                 ],
                 "through a symlink",
+            ),
+            // The target goes through an earlier link: lexically `a/b`, on disk above the root.
+            (
+                vec![
+                    ("a/b/l1", Item::Link("../..")),
+                    ("x/l2", Item::Link("../a/b/l1/..")),
+                ],
+                "through another symlink",
+            ),
+            // The same, with the link the target goes through unpacked second.
+            (
+                vec![
+                    ("x/l2", Item::Link("../a/b/l1/..")),
+                    ("a/b/l1", Item::Link("../..")),
+                ],
+                "through another symlink",
             ),
         ] {
             let (dir, r) = extract(&items);
