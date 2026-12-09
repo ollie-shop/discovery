@@ -25,6 +25,7 @@ team, with the Maintain role on the repository. To add or remove one, change the
 | `accepted` | The change is wanted. Outside contributors may open a pull request for it. |
 | `needs-issue` | Set by the `issue-link` workflow on pull requests that don't link an accepted issue. |
 | `size:XS` … `size:XXL` | Set by the `pr-size` workflow: lines changed, not counting tests, fixtures or generated files (XS under 10, S under 30, M under 100, L under 500, XL under 1,000). |
+| `needs-product-decision` | Set by the `product-guard` workflow when an issue or pull request may need a product decision ([docs/product.md](product.md)). A maintainer removes it once decided. |
 | `pre-release` | Must or should land before the public release. Tracked on the release project board. |
 | `good first issue` | Small, well-scoped, and meant for people learning the codebase, not for AI. |
 
@@ -36,6 +37,13 @@ team, with the Maintain role on the repository. To add or remove one, change the
   discussion.
 - **Pull requests labelled `needs-issue`:** point the author to an issue, or close the pull
   request. The workflow never closes anything itself.
+- **Items labelled `needs-product-decision`:** answer the guard's question in the thread, then
+  remove the label, and add `accepted` if the work goes ahead. If the decision changes the
+  product, update [docs/product.md](product.md) in the same pull request or a follow-up. The
+  guard reads each new issue and pull request with Claude; the repository variable
+  `PRODUCT_GUARD` switches it: unset is off, `dry-run` only writes the verdict to the run
+  summary, `on` labels and comments. A pull request that changes `docs/product.md` or the
+  guard shows its verdicts on a sample of past items in its `product-guard` run summary.
 - Close contributions that break the [AI policy](../AI_POLICY.md) with a short note linking it.
   There is no need for a detailed review.
 
