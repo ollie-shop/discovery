@@ -183,6 +183,12 @@ impl BrowserSession {
         std::fs::create_dir_all(&output_dir).map_err(|e| {
             ToolError::Unavailable(format!("cannot create {}: {e}", output_dir.display()))
         })?;
+        // Playwright MCP runs with `cwd = output_dir` and resolves `--output-dir` and
+        // `--init-page` against it, so a relative run directory (the default
+        // `.discovery/runs`) would be applied twice.
+        let output_dir = std::path::absolute(&output_dir).map_err(|e| {
+            ToolError::Unavailable(format!("cannot resolve {}: {e}", output_dir.display()))
+        })?;
         let guard = TransactionGuard::new(&cfg);
         let session = BrowserSession {
             cfg,
@@ -907,5 +913,48 @@ mod tests {
         assert!(js.contains(r#"const css = "a { content: \"</style>\" }";"#));
         assert!(js.contains("window.__discoveryDraftJs !== \"H-001\""));
         assert!(js.contains("document.body.dataset.x = '1';"));
+    }
+
+    /// The default runs directory is relative, and Playwright MCP resolves `--init-page`
+    /// against its own cwd, which is the session directory. A stand-in server records
+    /// whether the init page it was given exists from there.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn init_page_resolves_from_the_server_cwd_with_a_relative_run_dir() {
+        let base = tempfile::tempdir_in(".").unwrap();
+        let rel = PathBuf::from(base.path().file_name().unwrap()).join("browser/s1");
+        assert!(rel.is_relative());
+
+        let script = r#"p=""
+while [ $# -gt 0 ]; do [ "$1" = "--init-page" ] && p="$2"; shift; done
+if [ -f "$p" ]; then echo found > probe; else echo "missing $p" > probe; fi"#;
+        let cfg = BrowserConfig {
+            command: Some(vec!["sh".into(), "-c".into(), script.into(), "sh".into()]),
+            startup_timeout_secs: 5,
+            call_timeout_secs: 5,
+            ..BrowserConfig::default()
+        };
+        assert!(
+            !cfg.block_hosts.is_empty(),
+            "the init page is only written with blocked hosts"
+        );
+        let events = discovery_core::EventBus::new(16);
+        let paths = discovery_core::RunPaths::new(base.path());
+        let run = RunContext {
+            run_id: "t".into(),
+            paths,
+            target: discovery_core::TargetContext::from_input("http://localhost:9"),
+            profile: "generic".into(),
+            events: events.clone(),
+            blackboard: std::sync::Arc::new(discovery_core::Blackboard::new(events)),
+            cancel: tokio_util::sync::CancellationToken::new(),
+            settings: std::sync::Arc::new(json!({})),
+        };
+
+        // The stand-in exits without answering, so the session never starts.
+        let started = BrowserSession::start(cfg, run, "s1", rel.clone(), None, None).await;
+        assert!(started.is_err());
+        let probe = std::fs::read_to_string(rel.join("probe")).unwrap();
+        assert_eq!(probe.trim(), "found");
     }
 }
