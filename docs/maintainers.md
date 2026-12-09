@@ -24,6 +24,7 @@ team, with the Maintain role on the repository. To add or remove one, change the
 | --- | --- |
 | `accepted` | The change is wanted. Outside contributors may open a pull request for it. |
 | `needs-issue` | Set by the `issue-link` workflow on pull requests that don't link an accepted issue. |
+| `size:XS` … `size:XXL` | Set by the `pr-size` workflow: lines changed, not counting tests, fixtures or generated files (XS under 10, S under 30, M under 100, L under 500, XL under 1,000). |
 | `pre-release` | Must or should land before the public release. Tracked on the release project board. |
 | `good first issue` | Small, well-scoped, and meant for people learning the codebase, not for AI. |
 
