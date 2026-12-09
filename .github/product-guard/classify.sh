@@ -47,9 +47,11 @@ case "$kind" in
     if ! gh api "repos/$REPO/pulls/$number" -H 'Accept: application/vnd.github.diff' > "$work/diff.txt" 2> /dev/null; then
       echo "[GitHub didn't return the diff; judge from the files and the description]" > "$work/diff.txt"
     fi
-    # The issues the description links, as issue-link.yml reads them: "Closes #12", "Refs #12".
+    # The issues the description links, as issue-link.yml reads them: "Closes #12", "Refs #12",
+    # or the full issue URL.
+    url="https://github\.com/${REPO//./\\.}/issues/"
     linked=$(jq -r '.body // ""' "$work/item.json" \
-      | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+' \
+      | grep -oiE "\\b(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)[[:space:]]*:?[[:space:]]+($url|#)[0-9]+" \
       | grep -oE '[0-9]+$' | awk '!seen[$0]++' | head -3 || true)
     : > "$work/linked.txt"
     for n in $linked; do
