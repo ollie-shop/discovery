@@ -66,8 +66,8 @@ jobs:
               author { __typename login }
               labels(first: 50) { nodes { name } }
               reviews(states: APPROVED, last: 20) { nodes { author { login } commit { oid } } }
-              reviewThreads(first: 100) { nodes { isResolved } }
-              commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
+              reviewThreads(first: 100) { totalCount nodes { isResolved } }
+              commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { totalCount nodes {
                 __typename
                 ... on CheckRun { name status conclusion }
                 ... on StatusContext { context state }
@@ -107,7 +107,12 @@ jobs:
               const labels = pr.labels.nodes.map((l) => l.name);
               for (const name of BLOCKING) if (labels.includes(name)) waits.push(`labelled ${name}`);
 
-              const checks = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+              // More than one page of checks or threads: not read, so not called ready.
+              const contexts = pr.commits.nodes[0]?.commit.statusCheckRollup?.contexts;
+              const checks = contexts?.nodes ?? [];
+              if (contexts && contexts.totalCount > checks.length) {
+                waits.push(`more than ${checks.length} checks; check by hand`);
+              }
               const running = [];
               const failed = [];
               let ci = false;
@@ -133,8 +138,12 @@ jobs:
                 if (!approved) waits.push("open-code-review hasn't approved the latest commit");
               }
 
-              const open = pr.reviewThreads.nodes.filter((t) => !t.isResolved).length;
+              const threads = pr.reviewThreads;
+              const open = threads.nodes.filter((t) => !t.isResolved).length;
               if (open) waits.push(`${open} open review thread${open === 1 ? '' : 's'}`);
+              if (threads.totalCount > threads.nodes.length) {
+                waits.push(`more than ${threads.nodes.length} review threads; check by hand`);
+              }
               return waits;
             }
 
@@ -155,21 +164,29 @@ jobs:
             }
 
             const rows = [];
+            const failed = [];
             for (const pr of await pullRequests()) {
               const waits = notReady(pr);
               const has = pr.labels.nodes.some((l) => l.name === LABEL);
               let change = '';
-              if (!waits.length && !has) {
-                await ensureLabel();
-                await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [LABEL] });
-                change = 'added';
-              } else if (waits.length && has) {
-                try {
-                  await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: LABEL });
-                } catch (error) {
-                  if (error.status !== 404) throw error; // already gone
+              // One pull request's error doesn't stop the others; the run fails at the end.
+              try {
+                if (!waits.length && !has) {
+                  await ensureLabel();
+                  await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [LABEL] });
+                  change = 'added';
+                } else if (waits.length && has) {
+                  try {
+                    await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: LABEL });
+                  } catch (error) {
+                    if (error.status !== 404) throw error; // already gone
+                  }
+                  change = 'removed';
                 }
-                change = 'removed';
+              } catch (error) {
+                core.warning(`#${pr.number}: couldn't update the label: ${error.message}`);
+                failed.push(`#${pr.number}`);
+                change = 'error';
               }
               core.info(`#${pr.number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (label ${change})` : ''}`);
               rows.push([`#${pr.number}`, waits.length ? waits.join('; ') : 'ready', change]);
@@ -182,3 +199,4 @@ jobs:
                 ...rows,
               ])
               .write();
+            if (failed.length) core.setFailed(`Couldn't update the label on ${failed.join(', ')}.`);
