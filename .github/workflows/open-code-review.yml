@@ -21,7 +21,8 @@ name: open-code-review
 #   Contents is write only because GitHub lets a token resolve review threads only when it can
 #   push (resolve_outdated below). The `main` ruleset protects main, and the `tags` ruleset
 #   lets only discovery-releaser create, move or delete tags, so this token can't start a
-#   release.
+#   release. It can't edit workflow files either (no workflows permission), and no workflow runs
+#   on a push to a branch other than main.
 #
 # To pause the reviewer without a commit, disable this workflow in the Actions tab
 # (`gh workflow disable open-code-review`).
