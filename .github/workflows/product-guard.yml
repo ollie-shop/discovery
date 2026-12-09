@@ -233,6 +233,8 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           CLAUDE_TOKEN: ${{ steps.claude.outputs.token }}
+        # The table goes to the log too: `gh run view --log` can read it, the summary needs a browser.
         run: |
+          set -o pipefail
           read -ra sample <<< "$SAMPLE"
-          .github/product-guard/backtest.sh "${sample[@]}" >> "$GITHUB_STEP_SUMMARY"
+          .github/product-guard/backtest.sh "${sample[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
