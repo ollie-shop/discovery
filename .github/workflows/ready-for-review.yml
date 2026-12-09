@@ -258,6 +258,7 @@ jobs:
             const rows = [];
             const failed = [];
             for (let pr of await withMergeable(await pullRequests())) {
+              const { number } = pr;
               let want = wanted(pr);
               const changes = [];
               // One pull request's error doesn't stop the others; the run fails at the end.
@@ -265,20 +266,21 @@ jobs:
                 // Read it again before changing a label: the first read can be 30 seconds old,
                 // and another run may have changed the pull request since.
                 if (differs(pr, want)) {
-                  pr = await pullRequest(pr.number);
+                  pr = await pullRequest(number);
+                  if (!pr) throw new Error('not found when read again');
                   want = wanted(pr);
                 }
                 changes.push(await setLabel(pr, READY, want.ready));
                 changes.push(await setLabel(pr, CONFLICTS, want.conflicts));
               } catch (error) {
-                core.warning(`#${pr.number}: couldn't update the labels: ${error.message}`);
-                failed.push(`#${pr.number}`);
+                core.warning(`#${number}: couldn't update the labels: ${error.message}`);
+                failed.push(`#${number}`);
                 changes.push('error');
               }
               const change = changes.filter(Boolean).join('; ');
               const { waits } = want;
-              core.info(`#${pr.number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (${change})` : ''}`);
-              rows.push([`#${pr.number}`, waits.length ? waits.join('; ') : 'ready', change]);
+              core.info(`#${number}: ${waits.length ? `not ready: ${waits.join('; ')}` : 'ready'}${change ? ` (${change})` : ''}`);
+              rows.push([`#${number}`, waits.length ? waits.join('; ') : 'ready', change]);
             }
 
             await core.summary
