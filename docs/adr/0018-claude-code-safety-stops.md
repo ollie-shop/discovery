@@ -29,8 +29,11 @@ before it, which fits a stopped request plus the continuation; its CLI result wa
 
 **Decision.**
 - A `claude-code` result with `safety_stops > 0` is a `StopReason::Refusal`. A result without the
-  field, from an older CLI, is a refusal when its text contains "safety classifier stopped". The
-  field wins when present: a result with `safety_stops: 0` is never a refusal because of its text.
+  field, from an older CLI, is a refusal when its text opens with "safety classifier stopped"
+  (within its first 32 bytes, as in "A safety classifier stopped my previous reply"). The field
+  wins when present: a result with `safety_stops: 0` is never a refusal because of its text. Both
+  ways the provider calls the CLI, one process per call and one session per agent (#123), read
+  the result the same way.
 - The existing refusal path applies: the turn's tool calls are dropped and the agent ends as
   `refused`, which already marks the run `partial`.
 - The call is not retried. The CLI has already continued once after the stop, and its note asks
@@ -45,11 +48,14 @@ before it, which fits a stopped request plus the continuation; its CLI result wa
   something, that stays in the report and no `skipped` entry is added. This holds even when a stop
   goes undetected, as with an older CLI and a reply worded differently from the text fallback.
 - `LlmResponse` gains an optional `raw` field for provider metadata, and the agent loop writes it
-  to the transcript as one `llm_raw` line per call. `claude-code` fills it with the CLI result
-  minus `result` (the reply, already in the transcript), `credential_expires_at` and
-  `permission_denials` (denied tool inputs could hold anything); every other field is kept,
-  including ones discovery does not read. It adds `wall_ms`, timed by the provider, and the
-  `claude --version` line, read once per run.
+  to the transcript as one `llm_raw` line per call. `claude-code` fills it with a list of known
+  CLI result fields (`cli_result`: `type`, `subtype`, `is_error`, `stop_reason`,
+  `terminal_reason`, `num_turns`, `safety_stops`, `duration_ms`, `duration_api_ms`, `ttft_ms`,
+  `total_cost_usd`, `usage`, `modelUsage`) and the names, without values, of every other field
+  (`cli_unknown_keys`), so the reply, session ids, the login's expiry, denied tool calls and any
+  field a later CLI adds stay out of the transcript, while a new field still shows up by name. It
+  adds `wall_ms`, timed by the provider, and the `claude --version` line, read once per run, in
+  both call modes.
 
 **Consequences.**
 - A stopped shopper shows as missing coverage instead of a clean visit, and its transcript holds
@@ -58,9 +64,10 @@ before it, which fits a stopped request plus the continuation; its CLI result wa
 - The detection relies on CLI behaviour read from its code, not documented. If a later CLI
   renames `safety_stops` or stops continuing after a stop, this ADR and the provider need review;
   the CLI version in each `llm_raw` line shows which behaviour a run had.
-- The text fallback could flag a reply that quotes the sentence for another reason. Only CLIs
-  without the field use it, and a shopper on a store has little reason to write it. It also
-  misses paraphrases ("cut off by a safety check"); the `ended_without_finish` rule covers a
+- The text fallback could flag a reply that opens with the sentence for another reason. Only
+  CLIs without the field use it, and a reply that quotes it further in is not flagged. It is not
+  limited to replies without tool calls: the stopped shopper of #40 wrote the sentence and called
+  `finish` in the same reply. It also misses paraphrases ("cut off by a safety check"); the `ended_without_finish` rule covers a
   stopped shopper that does not call `finish`, one that does is still missed.
 - `max_turns` tasters still count as completed: they walked until the turn limit and usually
   recorded something. `OutcomeStatus::is_success` is unchanged; only the taste count reads the
@@ -77,5 +84,9 @@ before it, which fits a stopped request plus the continuation; its CLI result wa
 - Retry every refusal in the agent loop: would also repeat deliberate refusals from the
   `anthropic` and `openai` providers, which stop today on the first one.
 - Detect the stop by text only: depends on the model's wording, while the CLI counts the stop.
-- Keep only a list of known CLI fields: smaller, but would have dropped `safety_stops`, the field
-  this decision rests on.
+- Keep every CLI field except a few known ones (the first version of this change): would have
+  shown `safety_stops` with its value, but would also write any field a later CLI adds, such as
+  account or path data, to transcripts people share. Listing unknown field names gives the same
+  early warning without the values.
+- Keep only the known fields, without the unknown names: would have hidden `safety_stops`, the
+  field this decision rests on, until someone read the CLI's code.

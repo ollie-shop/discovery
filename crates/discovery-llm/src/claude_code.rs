@@ -23,11 +23,13 @@
 //!   `user` if your auth depends on user settings such as `apiKeyHelper`).
 //!   `--bare` is deliberately **not** used: it disables OAuth/keychain auth.
 //! * The `result` text is parsed with the text tool protocol into `Text` / `ToolUse` blocks.
-//! * A safety stop (`safety_stops > 0`, or the model saying a safety classifier stopped it when
-//!   the CLI does not report the count) is a [`StopReason::Refusal`]: the CLI already continued
-//!   once after the stop, so the reply is not retried and its tool calls are dropped.
-//! * [`LlmResponse::raw`] keeps the CLI result JSON (without the reply text, the login's expiry
-//!   or denied tool calls), the wall-clock time of the call and `claude --version`.
+//! * A safety stop (`safety_stops > 0`, or a reply that opens by saying a safety classifier
+//!   stopped it when the CLI does not report the count) is a [`StopReason::Refusal`]: the CLI
+//!   already continued once after the stop, so the reply is not retried and its tool calls are
+//!   dropped.
+//! * [`LlmResponse::raw`] keeps a list of known fields of the CLI result and the names of the
+//!   others (never the reply text, session ids, the login's expiry or denied tool calls), the
+//!   wall-clock time of the call and `claude --version`.
 //!
 //! Images cannot be passed and are rendered as `[image omitted]`. Timeout: `timeout_secs`
 //! from [`LlmConfig`] (`DISCOVERY_CLAUDE_CODE_TIMEOUT`, default 900s). Binary:
@@ -259,7 +261,6 @@ impl LlmProvider for ClaudeCodeProvider {
         };
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let wall_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
         let next_id = text_tools::count_tool_uses(&request.messages) + 1;
         let mut resp = parse_cli_output(
             &stdout,
@@ -268,11 +269,7 @@ impl LlmProvider for ClaudeCodeProvider {
             &request.model,
             next_id,
         )?;
-        // Measured here, not reported by the CLI: its `duration_ms` can leave time out.
-        if let Some(Value::Object(raw)) = resp.raw.as_mut() {
-            raw.insert("wall_ms".into(), json!(wall_ms));
-            raw.insert("cli_version".into(), json!(cli_version));
-        }
+        add_call_details(&mut resp, elapsed, cli_version);
         Ok(resp)
     }
 }
@@ -347,14 +344,23 @@ fn classify_error(status: Option<u64>, text: &str) -> LlmError {
 /// automated safety check stopped the response"). Lowercase.
 const SAFETY_STOP_TEXT: &str = "safety classifier stopped";
 
+/// How far into the reply [`SAFETY_STOP_TEXT`] may start (in bytes) to count: the model opens
+/// its answer to the note with it ("A safety classifier stopped my previous reply…"), while a
+/// reply that only quotes the phrase, from a page for example, has it further in.
+const SAFETY_STOP_WINDOW: usize = 32;
+
 /// Did a safety stop happen during this call? When the API refuses, the CLI withholds the reply,
 /// continues once with a note, and returns the model's answer to that note as a normal `end_turn`
 /// result. It counts the stop in `safety_stops`; a CLI that does not report the count is judged
-/// by the model's answer.
+/// by how the model's answer opens.
 fn safety_stopped(v: &Value, result: &str) -> bool {
     match v.get("safety_stops").and_then(Value::as_u64) {
         Some(n) => n > 0,
-        None => result.to_lowercase().contains(SAFETY_STOP_TEXT),
+        None => result
+            .trim_start()
+            .to_lowercase()
+            .find(SAFETY_STOP_TEXT)
+            .is_some_and(|at| at <= SAFETY_STOP_WINDOW),
     }
 }
 
@@ -437,24 +443,56 @@ pub fn parse_cli_output(
         stop_reason: stop,
         usage,
         model,
-        raw: Some(json!({ "cli_result": cli_metadata(&v) })),
+        raw: Some(cli_metadata(&v)),
     })
 }
 
-/// Fields of the CLI result that are not kept: the reply text (already in the transcript), the
-/// login's expiry, and denied tool calls (their input could hold anything).
-const DROPPED_CLI_FIELDS: [&str; 3] = ["result", "credential_expires_at", "permission_denials"];
+/// Fields of the CLI result kept in the transcript: how the call ended, its timing and its usage.
+/// Anything else (the reply text, session ids, the login's expiry, denied tool calls, and any
+/// field a later CLI adds) is dropped.
+const KEPT_CLI_FIELDS: [&str; 13] = [
+    "type",
+    "subtype",
+    "is_error",
+    "stop_reason",
+    "terminal_reason",
+    "num_turns",
+    "safety_stops",
+    "duration_ms",
+    "duration_api_ms",
+    "ttft_ms",
+    "total_cost_usd",
+    "usage",
+    "modelUsage",
+];
 
-/// The CLI result minus [`DROPPED_CLI_FIELDS`]. Every other field is kept, including ones this
-/// version of discovery does not read: that is how `safety_stops` would have been found.
+/// `cli_result`: the [`KEPT_CLI_FIELDS`] of the CLI result. `cli_unknown_keys`: the names, never
+/// the values, of the fields left out, so a field a new CLI adds (as `safety_stops` once was)
+/// shows up in transcripts without its content.
 fn cli_metadata(v: &Value) -> Value {
-    let mut kept = v.clone();
-    if let Some(o) = kept.as_object_mut() {
-        for k in DROPPED_CLI_FIELDS {
-            o.remove(k);
+    let mut kept = serde_json::Map::new();
+    let mut unknown: Vec<&str> = Vec::new();
+    if let Some(o) = v.as_object() {
+        for (k, x) in o {
+            if KEPT_CLI_FIELDS.contains(&k.as_str()) {
+                kept.insert(k.clone(), x.clone());
+            } else {
+                unknown.push(k);
+            }
         }
     }
-    kept
+    unknown.sort_unstable();
+    json!({ "cli_result": kept, "cli_unknown_keys": unknown })
+}
+
+/// Add what is measured on this side to a response's CLI metadata: the call's wall-clock time
+/// (the CLI's `duration_ms` can leave time out) and `claude --version`.
+fn add_call_details(resp: &mut LlmResponse, elapsed: Duration, cli_version: Option<String>) {
+    if let Some(Value::Object(raw)) = resp.raw.as_mut() {
+        let wall_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
+        raw.insert("wall_ms".into(), json!(wall_ms));
+        raw.insert("cli_version".into(), json!(cli_version));
+    }
 }
 
 #[cfg(test)]
@@ -556,6 +594,11 @@ mod tests {
         );
         // A CLI that does not report the count: the model's sentence is the fallback.
         assert_eq!(out(None, stopped).stop_reason, StopReason::Refusal);
+        // ...but only when the reply opens with it: a reply that quotes it is not a stop.
+        let quoting = "The help page lists the outage, and its FAQ says a safety classifier stopped \
+                       some checkouts last week.\n\
+                       <tool_call>{\"name\": \"finish\", \"input\": {\"summary\": \"done\"}}</tool_call>";
+        assert_eq!(out(None, quoting).stop_reason, StopReason::ToolUse);
         // A CLI that reports zero stops: the count wins over the text.
         assert_eq!(out(Some(0), stopped).stop_reason, StopReason::ToolUse);
     }
@@ -566,6 +609,7 @@ mod tests {
             "num_turns":1,"terminal_reason":"completed","safety_stops":0,"duration_ms":1200,
             "result":"PONG","session_id":"s-1","credential_expires_at":1796500000,
             "permission_denials":[{"tool_name":"Bash","tool_input":{"command":"ls"}}],
+            "account_hint":"someone@example.com",
             "usage":{"input_tokens":3,"output_tokens":7,"output_tokens_details":{"thinking_tokens":5}}});
         let r = parse_cli_output(&out.to_string(), "", true, "m", 1).unwrap();
         let raw = r.raw.expect("raw CLI metadata kept");
@@ -574,9 +618,28 @@ mod tests {
         assert_eq!(cli["stop_reason"], "end_turn");
         assert_eq!(cli["safety_stops"], 0);
         assert_eq!(cli["usage"]["output_tokens_details"]["thinking_tokens"], 5);
-        for dropped in ["result", "credential_expires_at", "permission_denials"] {
+        // Only listed fields are kept; any other field, including one a later CLI adds, is
+        // dropped and named, so a new field shows up without its value reaching the transcript.
+        for dropped in [
+            "result",
+            "credential_expires_at",
+            "permission_denials",
+            "session_id",
+            "account_hint",
+        ] {
             assert!(cli.get(dropped).is_none(), "{dropped} must not be kept");
         }
+        assert_eq!(
+            raw["cli_unknown_keys"],
+            json!([
+                "account_hint",
+                "credential_expires_at",
+                "permission_denials",
+                "result",
+                "session_id"
+            ])
+        );
+        assert!(!raw.to_string().contains("someone@example.com"));
     }
 
     #[test]
