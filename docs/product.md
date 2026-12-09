@@ -116,8 +116,10 @@ Ask in an issue, and wait for the `accepted` label, before building:
   model, a platform hardwired into the core.
 - A default that changes what a run does or costs: the default model, which phases run, how many
   shoppers.
-- Content tied to one company, market or vendor in the open profiles, the knowledge packs or the
-  core crates.
+- Content tied to one company (its names, stores, data or process) anywhere in this repository,
+  or a platform, vendor or market special-cased in the core crates. An open profile for a
+  platform (`shopify`, `vtex`) and a knowledge pack that says which market it applies to are
+  fine.
 
 These don't need one: bug fixes, tests, documentation, refactors, performance work, and
 additions that follow an existing pattern (a knowledge pack that passes its audience tests, a

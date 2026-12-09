@@ -126,7 +126,7 @@ jobs:
               weakens_principle: 'it would weaken a principle',
               non_goal: 'it moves towards a non-goal',
               default_change: 'a default that changes what a run does or costs',
-              company_specific: 'content tied to one company, market or vendor',
+              company_specific: 'content tied to one company, or a platform special-cased in the core',
             };
             const { owner, repo } = context.repo;
             const number = Number(process.env.NUMBER);

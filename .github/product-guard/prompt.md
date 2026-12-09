@@ -10,7 +10,9 @@ It needs one when it:
 - changes the shape of report.json, the hypothesis contract or the events;
 - weakens a principle in docs/product.md, or moves towards one of its non-goals;
 - changes a default that alters what a run does or costs;
-- ties the open profiles, knowledge packs or core crates to one company, market or vendor.
+- adds content tied to one company (its names, stores, data or process) anywhere, or
+  special-cases a platform, vendor or market in the core crates. An open profile for a platform
+  such as shopify or vtex, or a knowledge pack that says which market it applies to, is fine.
 
 It fits without one when it's a bug fix, a test, documentation, a refactor, performance work, or
 an addition that follows an existing pattern (a knowledge pack, a source adapter for the canonical
