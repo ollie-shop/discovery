@@ -11,8 +11,8 @@ name: product-guard
 # The item is untrusted text: the worst a crafted issue can get is a wrong label, or a comment
 # built from fixed text and the model's short fields with links, mentions and markup removed.
 #
-# Switch: the repository variable PRODUCT_GUARD. Unset: off. `dry-run`: verdicts go to the run
-# summary only. `on`: labels and comments.
+# It runs on every new issue and pull request, whoever opens it, at a few cents each. To stop it,
+# disable this workflow in the Actions tab.
 #
 # Setup: Claude through Workload Identity Federation, like open-code-review (see the top of that
 # file). The Claude Console rule must also trust this workflow's `issues` and
@@ -49,9 +49,7 @@ concurrency:
 
 jobs:
   classify:
-    if: >-
-      github.event_name != 'pull_request'
-      && (vars.PRODUCT_GUARD == 'on' || vars.PRODUCT_GUARD == 'dry-run')
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -121,7 +119,6 @@ jobs:
         env:
           VERDICT: ${{ needs.classify.outputs.verdict }}
           NUMBER: ${{ needs.classify.outputs.number }}
-          MODE: ${{ vars.PRODUCT_GUARD }}
         with:
           script: |
             const MARK = '<!-- product-guard -->';
@@ -160,15 +157,11 @@ jobs:
                 `What it proposes: ${summary}`,
                 ...(flagged ? [`Why: ${why.join('; ') || 'not given'}`, `Question: ${question}`] : []),
                 `Refs: ${refs.join('; ') || 'none'}`,
-                `Confidence: ${confidence}; mode: ${process.env.MODE}`,
+                `Confidence: ${confidence}`,
                 `Tokens: ${JSON.stringify(v.usage ?? {})}`,
               ])
               .write();
             if (!flagged) return;
-            if (process.env.MODE !== 'on') {
-              core.notice(`Dry run: would flag #${number} as needing a product decision.`);
-              return;
-            }
 
             try {
               await github.rest.issues.getLabel({ owner, repo, name: LABEL });

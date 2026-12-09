@@ -40,10 +40,9 @@ team, with the Maintain role on the repository. To add or remove one, change the
 - **Items labelled `needs-product-decision`:** answer the guard's question in the thread, then
   remove the label, and add `accepted` if the work goes ahead. If the decision changes the
   product, update [docs/product.md](product.md) in the same pull request or a follow-up. The
-  guard reads each new issue and pull request with Claude; the repository variable
-  `PRODUCT_GUARD` switches it: unset is off, `dry-run` only writes the verdict to the run
-  summary, `on` labels and comments. A pull request that changes `docs/product.md` or the
-  guard shows its verdicts on a sample of past items in its `product-guard` run summary.
+  guard reads each new issue and pull request with Claude, whoever opens it; to stop it, disable
+  the `product-guard` workflow in the Actions tab. A pull request that changes `docs/product.md`
+  or the guard shows its verdicts on a sample of past items in its `product-guard` run summary.
 - Close contributions that break the [AI policy](../AI_POLICY.md) with a short note linking it.
   There is no need for a detailed review.
 
