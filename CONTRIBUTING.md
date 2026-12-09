@@ -37,12 +37,15 @@ Maintainers and collaborators follow the same flow, but don't need the `accepted
 - Keep pull requests to one issue. Commits inside the branch can be as small as you like.
 - Dependabot and release bots are exempt from the issue rule.
 - **Review:** two AI reviewers read each pull request when it opens and again when new commits
-  are pushed. [Greptile](https://www.greptile.com) follows `.greptile/` and `AGENTS.md`; ask it
-  for another pass with a comment saying `@greptileai review`.
+  are pushed. They comment on the lines they flag and approve when nothing is left to fix.
+  [Greptile](https://www.greptile.com) follows `.greptile/` and `AGENTS.md`; ask it for another
+  pass with a comment saying `@greptileai review`.
   [open-code-review](https://github.com/alibaba/open-code-review) follows `REVIEW.md` and
   `.opencodereview/rule.json`, and runs on pull requests from branches in this repository, not
-  from forks. Fix what they get right and reply when they're wrong. Their comments are advice: a
-  maintainer, assigned automatically, does the review that counts.
+  from forks. It approves once each of its comments above low severity is resolved or its lines
+  have changed. Fix what they get right, reply when they're wrong, and resolve the thread either
+  way. Their comments and approvals are advice: a maintainer, assigned automatically, does the
+  review that counts.
 
 ## Ways to contribute
 

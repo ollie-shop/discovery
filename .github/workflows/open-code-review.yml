@@ -2,18 +2,29 @@ name: open-code-review
 
 # A second AI reviewer next to Greptile (issue #44), with the same scope: every pull request and
 # every push. open-code-review (https://github.com/alibaba/open-code-review) keeps its built-in
-# Rust rules and adds ours from .opencodereview/rule.json, with REVIEW.md as background. Its
-# comments are advice; a maintainer's approval is the review that counts (CONTRIBUTING.md).
+# Rust rules and adds ours from .opencodereview/rule.json, with REVIEW.md as background. It
+# comments on the lines it flags and approves when nothing is left to fix (the last step). Its
+# comments and its approval are advice: main still needs a maintainer's approval as code owner
+# (CONTRIBUTING.md).
 #
-# Setup: no API key. The job trades its GitHub OIDC token for a short-lived Claude API token
-# (Workload Identity Federation): a rule in the Claude Console trusts pull_request runs of this
-# repository, and the repository variables ANTHROPIC_FEDERATION_RULE_ID (fdrl_…) and
-# ANTHROPIC_ORGANIZATION_ID name it. To pause the reviewer without a commit, disable this workflow
-# in the Actions tab (`gh workflow disable open-code-review`).
+# Setup:
+# - Claude, with no API key stored: the job trades its GitHub OIDC token for a short-lived Claude
+#   API token (Workload Identity Federation). A rule in the Claude Console trusts pull_request
+#   runs of this repository, and the repository variables ANTHROPIC_FEDERATION_RULE_ID (fdrl_…)
+#   and ANTHROPIC_ORGANIZATION_ID name it.
+# - GitHub: comments and approvals come from the `discovery-reviewer` GitHub App, installed on
+#   this repository only, with pull requests (write) and contents (read). Its client ID and
+#   private key are the REVIEW_APP_CLIENT_ID variable and the REVIEW_APP_PRIVATE_KEY secret;
+#   generate a new key in the app's settings if one leaks. The workflow token can't approve:
+#   that needs the repository setting that lets Actions approve pull requests, which would let
+#   every workflow approve.
 #
-# Only branches in this repository are reviewed. GitHub doesn't give fork pull requests the secret
-# on `pull_request`, and this workflow must never switch to `pull_request_target` to get it:
-# maintainers review fork pull requests themselves.
+# To pause the reviewer without a commit, disable this workflow in the Actions tab
+# (`gh workflow disable open-code-review`).
+#
+# Only branches in this repository are reviewed. On `pull_request`, GitHub gives fork pull
+# requests neither the app's key nor an OIDC token, and this workflow must never switch to
+# `pull_request_target` to get them: maintainers review fork pull requests themselves.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -37,9 +48,9 @@ jobs:
       && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Comments and the approval go through the app's token, so the workflow token only reads.
     permissions:
       contents: read # the action checks the repository out to read the diff and its context
-      pull-requests: write # inline comments and the summary comment
       id-token: write # the OIDC token traded for a Claude API token
     steps:
       # From the base branch: a change to REVIEW.md applies to the pull requests after it merges.
@@ -58,6 +69,16 @@ jobs:
           fi
           delimiter="REVIEW_MD_$(openssl rand -hex 16)"
           { echo "text<<$delimiter"; printf '%s\n' "$guide"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+
+      # Lasts an hour, longer than the job's 30-minute limit. Scoped to this repository.
+      - name: Get a token for the discovery-reviewer app
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+          permission-contents: read
 
       # The Claude token lives at most about ten minutes (twice what is left of GitHub's
       # five-minute OIDC token), and open-code-review reads it once, so this step runs last before
@@ -96,9 +117,12 @@ jobs:
           echo "Claude API token granted for $(jq -r .expires_in <<<"$response") seconds"
 
       - name: Review
-        # When Dependabot bumps this SHA, set ocr_version to the same release.
+        id: review
+        # When Dependabot bumps this SHA, set ocr_version to the same release, and check that the
+        # approval step below still finds the report.
         uses: alibaba/open-code-review@90457245bcd4a0af3ad32856c8a4f03051c43e5f # v1.14.9
         with:
+          github_token: ${{ steps.app.outputs.token }}
           ocr_version: 1.14.9
           llm_protocol: anthropic
           llm_use_anthropic: "true" # required by the action; llm_protocol above wins
@@ -123,10 +147,6 @@ jobs:
           sticky_summary: "true"
           # Don't repeat a comment already posted on the same lines.
           incremental: "true"
-          # Style and documentation findings, and anything low severity, go to the summary
-          # comment instead of inline. Nothing is dropped.
-          route_categories: style,documentation
-          route_severity_below: low
 
       # alibaba/open-code-review#2075: when git can't find the merge base, the action reviews
       # HEAD..HEAD and posts a green summary without reviewing anything. The action exports
@@ -140,3 +160,65 @@ jobs:
             exit 1
           fi
           echo "Reviewed ${MERGE_BASE}..${HEAD_SHA}"
+
+      # Approve, like Greptile, when nothing above low severity is left to fix:
+      # - this run covered every file it chose: the action records the head as its new checkpoint
+      #   only then;
+      # - this run found nothing above low, a finding without a severity included;
+      # - no earlier comment of the app above low is still open. checkpoint_range reviews only the
+      #   new commits, so an earlier finding counts until its thread is resolved or its lines change
+      #   (GitHub marks the thread outdated, and the new lines were reviewed in this run).
+      # Otherwise the comments speak for themselves. No "changes requested": that would block the
+      # pull request until the app dismissed it. main dismisses approvals on every push, so each
+      # push gets a new decision.
+      - name: Approve when nothing is left to fix
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RANGE_REASON: ${{ steps.review.outputs.range_reason }}
+          COVERED: ${{ steps.review.outputs.checkpoint_after }}
+        run: |
+          if [ "$RANGE_REASON" = "same_head_noop" ]; then
+            echo "Nothing new since the last review of $HEAD_SHA; its decision stands."
+            exit 0
+          fi
+          if [ "$COVERED" != "$HEAD_SHA" ]; then
+            echo "Not approving: the review didn't finish every file at $HEAD_SHA (see the summary comment)."
+            exit 0
+          fi
+          # The action's report. Its path isn't an output of the action, so a new version can move
+          # it: this fails then, instead of approving without reading it.
+          shopt -s nullglob
+          reports=("$RUNNER_TEMP"/ocr-review.*/ocr-result.json)
+          if [ "${#reports[@]}" -ne 1 ]; then
+            echo "::error::Expected one ocr-result.json under RUNNER_TEMP, found ${#reports[@]}."
+            exit 1
+          fi
+          found=$(jq '[.comments[]? | select((.severity // "" | ascii_downcase) != "low")] | length' "${reports[0]}")
+          # GraphQL names a bot without "[bot]". A comment's first line is a badge such as
+          # img.shields.io/badge/bug-low-green; anything without a low badge counts.
+          # shellcheck disable=SC2016 # $owner and the rest are GraphQL variables
+          open=$(gh api graphql --paginate -F owner="${REPO%/*}" -F name="${REPO#*/}" -F pr="$PR" -f query='
+            query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $pr) {
+                  reviewThreads(first: 100, after: $endCursor) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes { isResolved isOutdated comments(first: 1) { nodes { author { login } body } } }
+                  }
+                }
+              }
+            }' --jq '.data.repository.pullRequest.reviewThreads.nodes[]
+              | select((.isResolved or .isOutdated) | not) | .comments.nodes[0]
+              | {login: .author.login, body}' \
+            | jq -s --arg app "$APP" '[.[] | select(.login == $app or .login == "\($app)[bot]")
+              | select(.body | test("img\\.shields\\.io/badge/([a-z]+-)?low-green\\)") | not)] | length')
+          if [ "$found" -gt 0 ] || [ "$open" -gt 0 ]; then
+            echo "Not approving: this run found $found finding(s) above low severity, and $open open thread(s) of the app are above low."
+            exit 0
+          fi
+          gh api "repos/$REPO/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$HEAD_SHA" \
+            -f body="open-code-review found nothing above low severity left to fix. A maintainer still reviews before merge." \
+            --jq '"Approved \(.commit_id): \(.html_url)"'

@@ -1,6 +1,7 @@
 {
   "include": [
     "**/*.md",
+    "**/*.rs",
     "crates/discovery-profile/profiles/**/*.toml"
   ],
   "exclude": [
