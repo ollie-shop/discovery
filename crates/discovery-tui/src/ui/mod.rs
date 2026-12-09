@@ -1084,4 +1084,20 @@ mod tests {
         assert_has(&t, &["日本語のテキスト"]);
         assert!(t.lines().all(|l| width(l) <= 100));
     }
+
+    #[test]
+    fn a_phase_row_keeps_its_duration_when_the_cost_does_not_fit() {
+        let mut app = finished();
+        let t = render_to_text(&mut app, 120, 40);
+        let row = |phase: &str| {
+            t.lines()
+                .find(|l| l.contains(&format!("✔ {phase} ")))
+                .unwrap_or_else(|| panic!("no {phase} row in:\n{t}"))
+                .to_string()
+        };
+        // `hypothesize` plus time and cost is wider than the RUN pane at 120 columns.
+        assert!(row("hypothesize").contains("23s"), "{t}");
+        assert!(!row("hypothesize").contains('$'), "{t}");
+        assert!(row("recon").contains("24s · $0.11"), "{t}");
+    }
 }

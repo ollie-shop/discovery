@@ -12,8 +12,8 @@ use ratatui::widgets::Paragraph;
 use super::{pane_block, title_spans};
 use crate::app::{App, Pane};
 use crate::fmt::{
-    agent_short_name, clip, effort_str, fmt_duration_ms, fmt_num, fmt_pct, kind_str, label_str,
-    size_text, truncate, verdict_str, width, wrap,
+    agent_short_name, clip, effort_str, fmt_cost, fmt_duration_ms, fmt_num, fmt_pct, kind_str,
+    label_str, size_text, truncate, verdict_str, width, wrap,
 };
 use crate::state::{ActivityItem, AgentState, PhaseStatus, RunRow, RunState, ToolCall, ToolStatus};
 use crate::theme;
@@ -108,8 +108,15 @@ pub fn run_pane(app: &mut App, frame: &mut Frame, area: Rect) {
                     Span::styled(truncate(p.phase.as_str(), w.saturating_sub(12)), name_style),
                 ];
                 let right = match p.status {
-                    PhaseStatus::Done => phase_duration(p)
-                        .map(|d| vec![Span::styled(d, theme::dim()), Span::raw(" ")]),
+                    PhaseStatus::Done => phase_duration(p).map(|d| {
+                        let cost = st.phase_usage(p.phase).cost_usd;
+                        let full = cost.map(|_| format!("{d} · {}", fmt_cost(cost)));
+                        // The cost only where it fits beside the name: else the duration alone.
+                        let d = full
+                            .filter(|f| spans_width(&left) + width(f) + 1 < w)
+                            .unwrap_or(d);
+                        vec![Span::styled(d, theme::dim()), Span::raw(" ")]
+                    }),
                     PhaseStatus::Skipped => Some(vec![Span::styled("skipped ", theme::dim())]),
                     _ => None,
                 }

@@ -30,7 +30,7 @@ pub use brief::{KnowledgeProvider, NoKnowledge, ProfileBrief};
 pub use capability::Capability;
 pub use event::{EventBus, EventEnvelope, RunEvent};
 pub use model::*;
-pub use report::{DataCoverage, DataLevel, Report, RunInfo, RunStatus, SCHEMA_VERSION};
+pub use report::{DataCoverage, DataLevel, PhaseStats, Report, RunInfo, RunStatus, SCHEMA_VERSION};
 pub use run::{AgentId, Phase, RunContext, RunId, RunPaths};
 pub use target::{TargetContext, TargetKind};
 pub use tool::{
