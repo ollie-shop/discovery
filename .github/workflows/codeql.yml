@@ -52,10 +52,11 @@ jobs:
             echo "languages=$both" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # What the Rust scan reads: Rust sources, the Cargo manifests and lockfile, the toolchain,
-          # and this workflow.
-          rust='(\.rs$|(^|/)Cargo\.(toml|lock)$|^rust-toolchain|^\.github/workflows/codeql\.yml$)'
-          if ! files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename'); then
+          # What the Rust scan reads: Rust sources, the Cargo manifests, lockfile and config, the
+          # toolchain, and this workflow. A renamed file counts under its old name too.
+          rust='(\.rs$|(^|/)Cargo\.(toml|lock)$|(^|/)\.cargo/|^rust-toolchain|^\.github/workflows/codeql\.yml$)'
+          if ! files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)'); then
             echo "Couldn't list the changed files; scanning both."
             echo "languages=$both" >> "$GITHUB_OUTPUT"
             exit 0
