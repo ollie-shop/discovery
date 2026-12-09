@@ -55,7 +55,7 @@ pub enum RuntimeError {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[error("no cache folder on this system: set browser.cache_dir")]
+    #[error("no cache folder for the browser runtime (is HOME set?)")]
     NoCacheDir,
     #[error("{0}")]
     NoBrowser(String),
