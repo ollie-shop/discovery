@@ -13,12 +13,16 @@ real shoppers, and hands you segment-targeted, sized, falsifiable hypotheses in 
 `report.json`, ready for a test, a human or another agent.
 
 It encodes a method that small changes aimed at specific segments, tested fast, beat one
-change for everyone. The method runs as modules:
+change for everyone. A run is the analysis, by default:
 
 - **Data:** cluster users, find drop-offs, broken flows and trends, from any source mapped to
   one data model.
 - **Experience taster:** synthetic shoppers open the app and try the flows.
 - **Hypothesize and judge:** propose sized hypotheses; an independent critic judges them.
+
+Modules that a profile or a single run turns on
+([#10](https://github.com/ollie-shop/discovery/issues/10)):
+
 - **Prototype:** a recipe, CSS, JS or code sketch for each hypothesis.
 - **Draft:** apply the change at runtime, with no deploy, and show it before and after.
 - **Test (planned):** launch an A/B test through the platform and read the KPIs.
@@ -41,9 +45,11 @@ Later: agencies (batch runs, run diffs) and designers (a run viewer).
 
 Each one is a test for a change: a change that weakens one needs a decision and usually an ADR.
 
-1. **Segment first.** A hypothesis targets a segment, a persona (new, returning, promotion
-   hunter) or a flow type (pickup only, a high-value cart), never "the store". The playbook
-   starts from the segment tree (ADR 0004).
+1. **Segment first.** A hypothesis targets a segment, never "the store": a fixed dimension
+   (device, new or returning, checkout step) or a flow named by what shoppers do (tried a
+   coupon, pickup only, a high-value cart), sized on the target's own data. Named groups only
+   suggest where to cut; discovery never invents a persona to fill a gap (ADR 0004,
+   [#18](https://github.com/ollie-shop/discovery/issues/18)).
 2. **Small changes, tested fast.** discovery looks for changes a team can draft and test
    quickly: a UI fix, a removed friction, an optimization, a small feature.
 3. **Sized, not scored.** Impact is a size in orders per month, low–central–high, with its label
@@ -89,8 +95,8 @@ Each one is a test for a change: a change that weakens one needs a decision and 
   that wins is implemented by the team or its coding agent, not deployed by discovery.
 - **Scores and promised uplifts.** No opaque scores, and no case-study results presented as what
   a store should expect.
-- **Being an analytics or data platform.** It reads from sources for a run; it doesn't collect
-  events or keep customer data.
+- **Being an analytics or data platform.** It reads a store's data from its sources for a run,
+  on the user's machine; it isn't where that data is collected or stored.
 - **Completing transactions on real stores**, under any setting that's on by default.
 - **Company-specific content in this repository.** Private profiles carry it.
 - **A free-form autonomous agent.** The playbook is the product; custom phase graphs come later,
