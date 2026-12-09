@@ -58,20 +58,25 @@ jobs:
       contents: read # the action checks the repository out to read the diff and its context
       id-token: write # the OIDC token traded for a Claude API token
     steps:
-      # From the base branch: a change to REVIEW.md applies to the pull requests after it merges.
+      # From the base branch: a change to REVIEW.md or docs/product.md applies to the pull
+      # requests after it merges, so a pull request can't rewrite the rules it's reviewed by.
       # .opencodereview/rule.json is different: the action checks out the merge commit, so a
       # pull request's own rule.json applies to its review.
-      - name: Read REVIEW.md from the base branch
+      - name: Read REVIEW.md and docs/product.md from the base branch
         id: guide
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if ! guide=$(gh api "repos/$REPO/contents/REVIEW.md?ref=$BASE_SHA" -H 'Accept: application/vnd.github.raw'); then
-            echo "::warning::REVIEW.md isn't on the base branch yet; reviewing without it."
-            guide=""
-          fi
+          guide=""
+          for file in REVIEW.md docs/product.md; do
+            if text=$(gh api "repos/$REPO/contents/$file?ref=$BASE_SHA" -H 'Accept: application/vnd.github.raw'); then
+              guide+="${guide:+$'\n\n'}$text"
+            else
+              echo "::warning::$file isn't on the base branch yet; reviewing without it."
+            fi
+          done
           delimiter="REVIEW_MD_$(openssl rand -hex 16)"
           { echo "text<<$delimiter"; printf '%s\n' "$guide"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
 

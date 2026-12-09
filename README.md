@@ -11,7 +11,7 @@ test, a human, or another agent.
 
 `discovery -t www.your-store.com -p commerce`
 
-[Methodology](docs/methodology.md) · [Architecture](docs/architecture.md) · [Profiles](docs/profiles.md) · [Data model](docs/data-model.md) · [Claude Code plugin](integrations/claude-code) · [ADRs](docs/adr)
+[Product](docs/product.md) · [Methodology](docs/methodology.md) · [Architecture](docs/architecture.md) · [Profiles](docs/profiles.md) · [Data model](docs/data-model.md) · [Claude Code plugin](integrations/claude-code) · [ADRs](docs/adr)
 
 </div>
 
