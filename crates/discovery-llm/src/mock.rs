@@ -228,6 +228,7 @@ fn parse_entry(item: Value, next_call: &mut usize) -> Result<LlmResponse, String
             ..Usage::default()
         },
         model,
+        raw: None,
     })
 }
 

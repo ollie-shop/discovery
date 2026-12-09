@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
-use super::{ClaudeCodeProvider, parse_cli_output};
+use super::{ClaudeCodeProvider, add_call_details, parse_cli_output};
 use crate::http_util::truncate;
 use crate::text_tools;
 use crate::types::{ContentBlock, LlmError, LlmRequest, LlmResponse, Message, Role, StopReason};
@@ -169,6 +169,9 @@ impl ClaudeCodeProvider {
         let system = Self::build_system_prompt(req);
         let setup = hash(&(&system, &req.model, req.effort.map(|e| e.as_str())));
         let mut guard = slot.lock().await;
+        // Counted from here, so a call that starts a session includes the process start, as a
+        // one-shot call does.
+        let started = Instant::now();
         // The session leaves its slot for the call: a call dropped mid-turn (a cancelled run)
         // drops the session too, which kills its process.
         let mut session = match guard.take() {
@@ -180,25 +183,35 @@ impl ClaudeCodeProvider {
         };
         let next_id = text_tools::count_tool_uses(&req.messages) + 1;
         let prompt = new_turns(&req.messages, session.len);
-        let res = match tokio::time::timeout(self.timeout, session.turn(&prompt)).await {
-            Ok(Ok(Some(line))) => {
+        let run = async {
+            let out = session.turn(&prompt).await;
+            (out, started.elapsed())
+        };
+        // As in a one-shot call, the version lookup runs beside the turn, within its timeout.
+        let (cli_version, finished) =
+            tokio::join!(self.cli_version(), tokio::time::timeout(self.timeout, run));
+        let res = match finished {
+            Ok((Ok(Some(line)), elapsed)) => {
                 let mut r =
                     parse_cli_output(&line, &session.stderr_text(), true, &req.model, next_id);
                 // Turn the session's running total into this call's cost (tokens are per turn).
                 let total = serde_json::from_str::<Value>(&line)
                     .ok()
                     .and_then(|v| v.get("total_cost_usd")?.as_f64());
-                if let (Ok(resp), Some(total)) = (r.as_mut(), total) {
-                    resp.usage.cost_usd = Some((total - session.cost).max(0.0));
-                    session.cost = total;
+                if let Ok(resp) = r.as_mut() {
+                    if let Some(total) = total {
+                        resp.usage.cost_usd = Some((total - session.cost).max(0.0));
+                        session.cost = total;
+                    }
+                    add_call_details(resp, elapsed, cli_version);
                 }
                 r
             }
-            Ok(Ok(None)) => {
+            Ok((Ok(None), _)) => {
                 let stderr = session.final_stderr().await;
                 parse_cli_output("", &stderr, false, &req.model, next_id)
             }
-            Ok(Err(e)) => Err(LlmError::Transport(format!(
+            Ok((Err(e), _)) => Err(LlmError::Transport(format!(
                 "claude CLI session failed: {e} {}",
                 truncate(session.stderr_text().trim(), 300)
             ))),
@@ -407,7 +420,7 @@ mod tests {
             .replace("@OUT@", &out.display().to_string())
             .replace("@DIR@", &dir.display().to_string());
         let script = format!(
-            "#!/bin/sh\necho start >> '{d}/starts.txt'\n{body}\n",
+            "#!/bin/sh\n[ \"$1\" = --version ] && {{ echo '9.9.9 (Claude Code)'; exit 0; }}\necho start >> '{d}/starts.txt'\n{body}\n",
             d = dir.display()
         );
         let path = dir.join("fake-claude");
@@ -525,6 +538,28 @@ mod tests {
             slot.try_lock().unwrap().is_none(),
             "the session left with the cancelled call"
         );
+    }
+
+    /// A session turn carries the same call details as a one-shot call: the time measured here
+    /// and the CLI version.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn session_calls_keep_wall_time_and_cli_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = fake_stream_cli(dir.path(), ANSWER_EACH_LINE);
+        let p = ClaudeCodeProvider::new(&LlmConfig::default()).with_binary(&bin);
+        let mut r = req("tester-1", "Walk the home page");
+        let first = p.complete(r.clone(), None).await.unwrap();
+        r.messages.push(first.message());
+        r.messages.push(Message::user_text("next"));
+        let second = p.complete(r, None).await.unwrap();
+        assert_eq!(lines(dir.path(), "starts.txt").len(), 1, "one session");
+        for resp in [&first, &second] {
+            let raw = resp.raw.as_ref().expect("raw CLI metadata kept");
+            assert_eq!(raw["cli_version"], "9.9.9 (Claude Code)");
+            assert!(raw["wall_ms"].is_u64(), "wall_ms: {raw}");
+            assert_eq!(raw["cli_result"]["subtype"], "success");
+        }
     }
 
     #[cfg(unix)]

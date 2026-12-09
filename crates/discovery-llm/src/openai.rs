@@ -517,6 +517,7 @@ pub fn parse_chat_response(
         stop_reason: stop,
         usage,
         model,
+        raw: None,
     })
 }
 

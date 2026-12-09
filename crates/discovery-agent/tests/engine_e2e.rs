@@ -1,14 +1,22 @@
 mod common;
 
-use std::sync::Arc;
+use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
+use async_trait::async_trait;
 use common::*;
 use discovery_agent::engine::EngineDeps;
 use discovery_agent::{AgentRuntime, DemoProvider, EngineConfig, run_engine};
 use discovery_core::{
-    DataCoverage, DataLevel, HypothesisStatus, Phase, Report, RunEvent, RunStatus,
+    CoverageEntry, CoverageStatus, DataCoverage, DataLevel, HypothesisStatus, Phase, Report,
+    RunEvent, RunStatus,
 };
+use discovery_llm::{
+    ContentBlock, LlmError, LlmProvider, LlmRequest, LlmResponse, ProviderCapabilities, StopReason,
+    StreamSink,
+};
+use serde_json::json;
 
 #[tokio::test]
 async fn demo_run_produces_a_complete_report() {
@@ -161,6 +169,159 @@ async fn demo_run_produces_a_complete_report() {
     }
     assert!(started && finished);
     assert_eq!(phases, 8);
+}
+
+/// The demo provider, except that `taster-2` plays `replies`, then answers in plain text (no
+/// tool call) for as long as it is asked.
+struct Taster2 {
+    demo: DemoProvider,
+    replies: Mutex<VecDeque<Result<LlmResponse, LlmError>>>,
+}
+
+impl Taster2 {
+    fn new(replies: Vec<Result<LlmResponse, LlmError>>) -> Self {
+        Taster2 {
+            demo: DemoProvider::new(),
+            replies: Mutex::new(replies.into()),
+        }
+    }
+}
+
+#[async_trait]
+impl LlmProvider for Taster2 {
+    fn id(&self) -> &str {
+        self.demo.id()
+    }
+    fn capabilities(&self) -> ProviderCapabilities {
+        self.demo.capabilities()
+    }
+    async fn complete(
+        &self,
+        req: LlmRequest,
+        on: Option<StreamSink<'_>>,
+    ) -> Result<LlmResponse, LlmError> {
+        if req.agent_id != "taster-2" {
+            return self.demo.complete(req, on).await;
+        }
+        let next = self.replies.lock().unwrap().pop_front();
+        next.unwrap_or_else(|| text("I'm stopping the walk here."))
+    }
+}
+
+/// Runs the engine with two tasters, `taster-2` scripted; returns the report and the taste
+/// phase summary.
+async fn run_with_taster2(replies: Vec<Result<LlmResponse, LlmError>>) -> (Report, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let run = run_context(dir.path());
+    let mut rx = run.events.subscribe();
+    let rt = AgentRuntime::new(Arc::new(Taster2::new(replies)), "mock/demo", run.clone());
+    let mut deps = EngineDeps::new(rt);
+    deps.data = Some(fake_data_tools());
+    deps.browser = Some(Arc::new(FakeBrowser::default()));
+    let cfg = EngineConfig {
+        tasters: 2,
+        top_k: 1,
+        ..Default::default()
+    };
+    let report = run_engine(cfg, deps).await.unwrap();
+    let mut taste = String::new();
+    while let Ok(env) = rx.try_recv() {
+        if let RunEvent::PhaseFinished {
+            phase: Phase::Taste,
+            summary,
+        } = env.event
+        {
+            taste = summary;
+        }
+    }
+    (report, taste)
+}
+
+/// Coverage entries the engine wrote for tasters it could not count as a visit.
+fn skipped_tasters(report: &Report) -> Vec<&CoverageEntry> {
+    report
+        .coverage
+        .iter()
+        .filter(|c| {
+            c.status == CoverageStatus::Skipped
+                && c.created_by == "engine"
+                && c.area.starts_with("taste: ")
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn taster_stopped_by_the_provider_is_skipped_not_completed() {
+    // A safety stop as seen in a real `claude-code` run: the reply says so and calls `finish`.
+    let (report, taste) = run_with_taster2(vec![resp(
+        vec![
+            ContentBlock::text(
+                "A safety classifier stopped my previous reply, and I won't recreate it.",
+            ),
+            tool_use("fin", "finish", json!({"summary": "stopped"})),
+        ],
+        StopReason::Refusal,
+    )])
+    .await;
+    assert_eq!(
+        taste,
+        "1/2 synthetic shoppers completed, 1 stopped by the provider"
+    );
+    let skipped = skipped_tasters(&report);
+    assert_eq!(skipped.len(), 1, "coverage: {:?}", report.coverage);
+    assert!(
+        skipped[0].conclusion.contains("provider stopped")
+            && skipped[0].conclusion.contains("transcripts/taster-2.jsonl"),
+        "{}",
+        skipped[0].conclusion
+    );
+    assert_eq!(report.run.status, RunStatus::Partial);
+}
+
+#[tokio::test]
+async fn taster_that_ends_without_finish_and_records_nothing_is_skipped() {
+    // As in a real run: the shopper talks twice without calling a tool, then the loop ends it.
+    let (report, taste) = run_with_taster2(vec![]).await;
+    assert_eq!(
+        taste,
+        "1/2 synthetic shoppers completed, 1 ended without finish"
+    );
+    let skipped = skipped_tasters(&report);
+    assert_eq!(skipped.len(), 1, "coverage: {:?}", report.coverage);
+    assert!(
+        skipped[0].conclusion.contains("without calling `finish`")
+            && skipped[0].conclusion.contains("recorded nothing")
+            && skipped[0].conclusion.contains("transcripts/taster-2.jsonl"),
+        "{}",
+        skipped[0].conclusion
+    );
+}
+
+#[tokio::test]
+async fn taster_that_ends_without_finish_after_recording_is_not_completed_or_skipped() {
+    let (report, taste) = run_with_taster2(vec![calls(vec![tool_use(
+        "c1",
+        "record_coverage",
+        json!({"area": "home page (mobile)", "status": "checked", "conclusion": "Home loads."}),
+    )])])
+    .await;
+    assert_eq!(
+        taste,
+        "1/2 synthetic shoppers completed, 1 ended without finish"
+    );
+    assert!(
+        skipped_tasters(&report).is_empty(),
+        "what it recorded stays; no skipped entry: {:?}",
+        report.coverage
+    );
+    assert!(
+        report
+            .coverage
+            .iter()
+            .any(|c| c.created_by == "taster-2" && c.area == "home page (mobile)"),
+        "coverage: {:?}",
+        report.coverage
+    );
 }
 
 #[tokio::test]

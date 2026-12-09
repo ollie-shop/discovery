@@ -567,6 +567,7 @@ impl LlmProvider for DemoProvider {
             } else {
                 req.model
             },
+            raw: None,
         })
     }
 }

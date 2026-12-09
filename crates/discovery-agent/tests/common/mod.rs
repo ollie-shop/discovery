@@ -79,6 +79,7 @@ pub fn resp(content: Vec<ContentBlock>, stop: StopReason) -> Result<LlmResponse,
             ..Default::default()
         },
         model: "test-model".into(),
+        raw: None,
     })
 }
 
