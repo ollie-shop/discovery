@@ -70,7 +70,9 @@ The tag and the release PR are created through the `discovery-releaser` GitHub A
 trigger the other workflows (the default workflow token can't). Its client ID and private key are
 the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY` secret. Generate a new key
 in the app's settings if one leaks. Publishing runs in the `release` environment, which only
-`main` can deploy to.
+`main` can deploy to. `release.yml` starts on any tag with a version number, so the `tags`
+ruleset lets only `discovery-releaser` create, move or delete tags. If the app is ever broken,
+an admin can switch the ruleset off to push a tag by hand.
 
 `release.yml` is generated: change `dist-workspace.toml`, then run `dist generate`. Don't edit the
 workflow by hand: every run starts by checking that it matches what dist would generate. For the
