@@ -2,11 +2,20 @@
 //! (`claude -p --output-format json`), so anyone with a Claude Code login can run discovery
 //! without an API key.
 //!
-//! Every call is stateless:
+//! Each agent (`request.agent_id`) keeps one CLI process for its whole conversation
+//! ([`session`]): it runs with `--input-format stream-json --output-format stream-json
+//! --verbose`, the first call sends the conversation so far and every later call only the new
+//! user turn, so the model keeps its earlier replies and the prompt cache instead of re-reading a
+//! pasted transcript. When the history does not continue the session (or after an error, a
+//! timeout, a refusal or a cancelled call) the process is closed and the next call starts a new
+//! one. Calls without an agent id, with `DISCOVERY_CLAUDE_CODE_SESSIONS=0`, or made while every
+//! session is busy run one process per call instead.
+//!
+//! Either way:
 //! * the system prompt (+ the [`text_tools`] protocol section for `request.tools`) is written
 //!   to a file passed with `--system-prompt-file`;
-//! * the conversation is serialized with [`text_tools::render_transcript`] and piped on
-//!   **stdin** (never argv);
+//! * the conversation is serialized with [`text_tools::render_transcript`] (a new turn with
+//!   [`text_tools::render_message`]) and piped on **stdin** (never argv);
 //! * the process runs in a fresh temporary directory (no project `CLAUDE.md` is picked up)
 //!   with `--tools ""` (no built-in tools), `--strict-mcp-config` (no MCP servers),
 //!   `--disable-slash-commands`, `--no-session-persistence`, `--max-turns 1` and
@@ -37,17 +46,21 @@ use crate::types::{
     StreamSink,
 };
 
+mod session;
+
 /// Claude Code CLI provider. See the module docs.
 #[derive(Debug, Clone)]
 pub struct ClaudeCodeProvider {
     bin: PathBuf,
     timeout: Duration,
     setting_sources: String,
+    reuse_sessions: bool,
+    sessions: session::Sessions,
 }
 
 impl ClaudeCodeProvider {
-    /// Build from `cfg` (`timeout_secs`), `DISCOVERY_CLAUDE_BIN` and
-    /// `DISCOVERY_CLAUDE_CODE_SETTING_SOURCES`.
+    /// Build from `cfg` (`timeout_secs`), `DISCOVERY_CLAUDE_BIN`,
+    /// `DISCOVERY_CLAUDE_CODE_SETTING_SOURCES` and `DISCOVERY_CLAUDE_CODE_SESSIONS`.
     pub fn new(cfg: &LlmConfig) -> Self {
         let env = |k: &str| std::env::var(k).ok().map(|v| v.trim().to_string());
         ClaudeCodeProvider {
@@ -57,6 +70,25 @@ impl ClaudeCodeProvider {
                 .unwrap_or_else(|| "claude".into()),
             timeout: Duration::from_secs(cfg.timeout_secs.max(1)),
             setting_sources: env("DISCOVERY_CLAUDE_CODE_SETTING_SOURCES").unwrap_or_default(),
+            reuse_sessions: env("DISCOVERY_CLAUDE_CODE_SESSIONS").as_deref() != Some("0"),
+            sessions: session::Sessions::default(),
+        }
+    }
+
+    /// Keep one CLI process per agent (`true`, the default) or start one per call.
+    pub fn with_sessions(mut self, on: bool) -> Self {
+        self.reuse_sessions = on;
+        self
+    }
+
+    fn spawn_error(&self, e: std::io::Error) -> LlmError {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            LlmError::Config(format!(
+                "Claude Code CLI `{}` not found: install it (https://claude.com/claude-code) or set DISCOVERY_CLAUDE_BIN",
+                self.bin.display()
+            ))
+        } else {
+            LlmError::Transport(format!("cannot start `{}`: {e}", self.bin.display()))
         }
     }
 
@@ -137,6 +169,12 @@ impl LlmProvider for ClaudeCodeProvider {
                 "claude-code: request has no messages".into(),
             ));
         }
+        if self.reuse_sessions
+            && !request.agent_id.is_empty()
+            && let Some(res) = self.complete_in_session(&request).await
+        {
+            return res;
+        }
         let dir = tempfile::Builder::new()
             .prefix("discovery-claude-code-")
             .tempdir()
@@ -155,16 +193,7 @@ impl LlmProvider for ClaudeCodeProvider {
             .stderr(Stdio::piped())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|e| {
-                if e.kind() == std::io::ErrorKind::NotFound {
-                    LlmError::Config(format!(
-                        "Claude Code CLI `{}` not found: install it (https://claude.com/claude-code) or set DISCOVERY_CLAUDE_BIN",
-                        self.bin.display()
-                    ))
-                } else {
-                    LlmError::Transport(format!("cannot start `{}`: {e}", self.bin.display()))
-                }
-            })?;
+            .map_err(|e| self.spawn_error(e))?;
         let stdin = child.stdin.take();
         let write = async move {
             if let Some(mut s) = stdin {

@@ -171,6 +171,18 @@ async fn evidence_ids_must_exist() {
     let text = ok.text_content();
     assert!(text.contains("unsized"), "unsized warning: {text}");
     assert!(text.contains("segment `device:mobile` is not on the board"));
+
+    // A measurement item is sized by the line it gates, in `validation`, not by `sizing`.
+    let ok = f
+        .call(
+            "propose_hypothesis",
+            hypothesis("measurement", json!([]), json!(["E-001"]), None),
+        )
+        .await
+        .unwrap();
+    let text = ok.text_content();
+    assert!(!text.contains("unsized"), "{text}");
+    assert!(text.contains("the line it gates"), "{text}");
 }
 
 #[tokio::test]

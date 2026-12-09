@@ -106,6 +106,8 @@ pub fn validate_hypothesis(h: &Hypothesis, state: &BoardState) -> Result<Vec<Str
                 );
             }
         }
+        // A measurement item adds no orders: it names the line it gates in `validation` instead.
+        None if h.kind == HypothesisKind::Measurement => {}
         None => warnings.push(
             "unsized: unsized hypotheses rank last and cannot be accepted; add `sizing` with update_hypothesis"
                 .to_string(),
@@ -149,6 +151,10 @@ pub fn validate_hypothesis(h: &Hypothesis, state: &BoardState) -> Result<Vec<Str
                 ));
             }
         }
+        None if h.kind == HypothesisKind::Measurement => warnings.push(
+            "no `validation`: a measurement item names the threshold its check settles and the line it gates, with its size"
+                .to_string(),
+        ),
         None => warnings.push("no `validation` plan: write it before cutting data".to_string()),
     }
     if h.evidence.is_empty() {
@@ -421,9 +427,9 @@ pub struct JudgeHypothesisInput {
     pub id: String,
     /// `accept`, `revise` (fixable: say exactly what to fix) or `reject`.
     pub verdict: Verdict,
-    /// Fill every check honestly. `accept` requires evidence_backed, sized, falsifiable, correctly_typed,
-    /// no_unverified_rules, not_already_present, measurement_sound (and segment_specific unless bug /
-    /// measurement).
+    /// Fill every check honestly. `accept` requires evidence_backed, falsifiable, correctly_typed,
+    /// no_unverified_rules, not_already_present, measurement_sound, sized unless measurement, and
+    /// segment_specific unless bug / measurement.
     pub checks: JudgeChecks,
     /// Why, in 2–5 sentences: what holds, what does not, what would change the verdict.
     pub critique: String,
