@@ -29,3 +29,27 @@ journey_steps = ["cart", "identification", "shipping", "payment", "confirmation"
 [prompts]
 all = "This is a commerce experience. The unit of value is a completed order; size every finding in orders (conversions) per month, not in percentages alone."
 taster = "Walk the purchase journey (cart, identification, shipping, payment) as your shopper would, up to but never including the final confirmation click. Note anything that makes this shopper hesitate, backtrack or abandon."
+# Bounds the data phase; this text was measured as is on the demo shop (#9). Edit it only with a new
+# measurement: the same rules spread through `data_analyst.md` did not keep the speed-up.
+data_analyst = """
+## Working rules for this phase
+- The data tools already compute rates, z-scores (data_segment_tree, data_segments), confidence
+  intervals and lift (data_compare), weekly or daily series for replication (data_timeseries) and
+  shopper profiles (data_shopper_profiles). Use their numbers as they come; do not recompute them by
+  hand or re-derive them in SQL.
+- Mark a check `fail` only when a KPI you will use is broken for part of the traffic (an event that
+  does not fire, a denominator that mixes units). Fields that only exist after a step (for example a
+  payment method before the payment step), counts that are cumulative per funnel step, and anything
+  you are not sure about are `warn`, with the deciding number. A `fail` blocks every verdict in the run.
+- Ask for everything you already know you need in one turn: several queries and records per turn.
+
+## Scope for this run
+- Ruler: run only the checks the data can answer; skip the others in one `record_check` line each.
+- Gap: first walk all four fixed levels (device → visitor type → top browsers → funnel step). Then
+  open free levels (payment, ticket band, coupon, shipping type) only under the two worst nodes, at
+  most three of them, and stop once the bugs and segments explain at least 80% of N; the rest is the
+  `unexplained` residual.
+- Record the synthetic shoppers right after `record_gap`, before observations and coverage.
+- Record evidence only for numbers you cite in an observation or in the gap, and coverage once per
+  dimension (one entry listing the cuts and the deciding number).
+"""
