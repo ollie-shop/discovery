@@ -232,7 +232,8 @@ fn runtime_lines(rt: &runtime::Runtime) -> [CheckLine; 2] {
 impl ToolsetFactory for BrowserFactory {
     fn describe(&self) -> String {
         let launcher = match self.cfg.command.as_deref() {
-            Some(cmd) if !cmd.is_empty() => format!("custom launcher `{}`", cmd.join(" ")),
+            // Only the program: arguments may carry tokens, and this line reaches logs.
+            Some(cmd) if !cmd.is_empty() => format!("custom launcher `{}`", cmd[0]),
             _ => format!("playwright-core@{PLAYWRIGHT_CORE_VERSION}"),
         };
         format!(

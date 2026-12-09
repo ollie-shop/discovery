@@ -896,6 +896,7 @@ mod tests {
             ..Default::default()
         };
         let custom = Launcher::custom(&["node".into(), "cli.js".into()]);
+        assert_eq!(custom.describe(), "custom command `node` (1 argument(s))");
         let (prog, args) = playwright_command(
             &headed,
             &custom,

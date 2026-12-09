@@ -622,7 +622,12 @@ impl Launcher {
                 },
                 rt.node.version
             ),
-            None => format!("custom command `{} {}`", self.program, self.args.join(" ")),
+            // Only the program: arguments may carry tokens, and this line reaches logs.
+            None => format!(
+                "custom command `{}` ({} argument(s))",
+                self.program,
+                self.args.len()
+            ),
         }
     }
 }
