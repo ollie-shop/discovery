@@ -34,24 +34,79 @@ pub fn validate(path: impl AsRef<Path>) -> Vec<Diagnostic> {
 /// [`validate`] with an explicit search configuration.
 pub fn validate_with(path: impl AsRef<Path>, search: &ProfileSearch) -> Vec<Diagnostic> {
     let path = path.as_ref();
-    let mut out = vec![];
-    let Some(loc) = disk_located(path) else {
-        out.push(Diagnostic::error(
-            "not a profile directory (no profile.toml found)",
-            Some(path.display().to_string()),
-        ));
-        return out;
+    match disk_located(path) {
+        Some(loc) => validate_located(&loc, search).0,
+        None => vec![not_a_profile_dir(path)],
+    }
+}
+
+/// What [`validate_profile`] checked and found.
+#[derive(Debug, Clone)]
+pub struct Validation {
+    /// The profile that was validated: its directory, or `builtin:profiles/<name>` for an
+    /// embedded one. The argument itself when nothing was found.
+    pub location: String,
+    /// Every problem found; empty when the profile is clean.
+    pub diagnostics: Vec<Diagnostic>,
+    /// The resolved profile (`extends` merged), when it loads, for checks that live outside
+    /// this crate.
+    pub profile: Option<Profile>,
+}
+
+/// Validate a profile given by name or by path. A path to a profile directory (or its
+/// `profile.toml`) is validated as it is; anything else is looked up by name the way
+/// [`Profile::load`] does, so this checks the same profile `--profile` would load, builtins
+/// included.
+pub fn validate_profile(name_or_path: &str, search: &ProfileSearch) -> Validation {
+    let path = Path::new(name_or_path);
+    let loc = match disk_located(path) {
+        Some(loc) => loc,
+        None => match search.locate(name_or_path, None) {
+            Ok(loc) => loc,
+            Err(e) => {
+                // An existing directory without `profile.toml` is a wrong path, not a name.
+                let diag = if path.exists() {
+                    not_a_profile_dir(path)
+                } else {
+                    Diagnostic::error(format!("{e:#}"), None)
+                };
+                return Validation {
+                    location: name_or_path.to_string(),
+                    diagnostics: vec![diag],
+                    profile: None,
+                };
+            }
+        },
     };
+    let (diagnostics, profile) = validate_located(&loc, search);
+    Validation {
+        location: loc.root.display().to_string(),
+        diagnostics,
+        profile,
+    }
+}
+
+fn not_a_profile_dir(path: &Path) -> Diagnostic {
+    Diagnostic::error(
+        "not a profile directory (no profile.toml found)",
+        Some(path.display().to_string()),
+    )
+}
+
+/// Validate a profile that has been found, on disk or embedded. Also returns the resolved
+/// profile when it loads.
+fn validate_located(loc: &Located, search: &ProfileSearch) -> (Vec<Diagnostic>, Option<Profile>) {
+    let mut out = vec![];
     let file = loc.tree.describe("profile.toml");
     let Some(text) = loc.tree.read("profile.toml") else {
         out.push(Diagnostic::error("cannot read profile.toml", Some(file)));
-        return out;
+        return (out, None);
     };
     let raw: toml::Value = match toml::from_str(&text) {
         Ok(v) => v,
         Err(e) => {
             out.push(Diagnostic::error(format!("invalid TOML: {e}"), Some(file)));
-            return out;
+            return (out, None);
         }
     };
     let manifest: ProfileManifest = match toml::from_str(&text) {
@@ -62,7 +117,7 @@ pub fn validate_with(path: impl AsRef<Path>, search: &ProfileSearch) -> Vec<Diag
                 msg.push_str(" (hint: [segmentation] entries must be a path to a TOML file or a complete inline table)");
             }
             out.push(Diagnostic::error(msg, Some(file)));
-            return out;
+            return (out, None);
         }
     };
 
@@ -80,19 +135,20 @@ pub fn validate_with(path: impl AsRef<Path>, search: &ProfileSearch) -> Vec<Diag
         }
     }
 
-    check_identity(&manifest, &loc, &file, &mut out);
+    check_identity(&manifest, loc, &file, &mut out);
     check_manifest(&manifest, &file, &mut out);
 
     match Profile::load_located(loc.clone(), search) {
         Err(e) => {
             out.push(Diagnostic::error(format!("{e:#}"), Some(file)));
+            (out, None)
         }
         Ok(profile) => {
             out.extend(profile.warnings.iter().cloned());
-            check_profile(&profile, &loc, &file, &mut out);
+            check_profile(&profile, loc, &file, &mut out);
+            (out, Some(profile))
         }
     }
-    out
 }
 
 fn check_identity(m: &ProfileManifest, loc: &Located, file: &str, out: &mut Vec<Diagnostic>) {

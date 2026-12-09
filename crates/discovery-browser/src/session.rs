@@ -674,11 +674,51 @@ pub fn clean_response(text: &str) -> String {
         if line.contains("](./") || line.contains("](/") || line.contains(".log#L") {
             continue; // links to Playwright output files
         }
+        if let Some(counts) = line.trim().strip_prefix("- Console: ")
+            && !counts.starts_with("0 errors")
+        {
+            // Requests to blocked analytics hosts fail in the page and count as console errors.
+            current.push(format!(
+                "{line} (may include requests the harness blocked; `browser_console` leaves those out)"
+            ));
+            continue;
+        }
         current.push(line.to_string());
     }
     flush(&mut current, &mut out, skip);
     mask_emails(out.join("\n").trim())
 }
+
+/// The console error Chrome logs for a request the harness aborted itself (`block_hosts`).
+const BLOCKED_BY_HARNESS: &str = "[ERROR] Failed to load resource: net::ERR_BLOCKED_BY_CLIENT";
+
+/// Console messages without the failed requests the harness caused by blocking analytics and
+/// tracking hosts (they are not page errors), and how many it dropped. Playwright's
+/// "Total messages: N (Errors: E, …)" line is recounted without them. Only Chrome's own error
+/// entry counts: a warning or log that mentions the same reason stays.
+pub fn drop_blocked_requests(console: &str) -> (String, usize) {
+    let blocked = |l: &str| l.trim_start().starts_with(BLOCKED_BY_HARNESS);
+    let dropped = console.lines().filter(|l| blocked(l)).count();
+    let kept: Vec<String> = console
+        .lines()
+        .filter(|l| !blocked(l))
+        .map(|l| match TOTAL_MESSAGES.captures(l) {
+            Some(c) if dropped > 0 => {
+                let less = |i: usize| {
+                    c[i].parse::<usize>()
+                        .map_or(c[i].to_string(), |n| n.saturating_sub(dropped).to_string())
+                };
+                format!("Total messages: {} (Errors: {}{}", less(1), less(2), &c[3])
+            }
+            _ => l.to_string(),
+        })
+        .collect();
+    (kept.join("\n"), dropped)
+}
+
+static TOTAL_MESSAGES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^Total messages: (\d+) \(Errors: (\d+)(.*)$").expect("valid regex")
+});
 
 static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}").expect("valid regex")
@@ -741,6 +781,13 @@ mod tests {
                 && !c.contains("Events")
         );
         assert!(c.contains("- Page URL: http://localhost:8765/"));
+        assert!(
+            c.contains("- Console: 2 errors, 0 warnings (may include requests the harness blocked")
+        );
+        assert!(
+            clean_response("### Page\n- Console: 0 errors, 1 warnings")
+                .ends_with("- Console: 0 errors, 1 warnings")
+        );
         assert_eq!(
             parse_page_info(NAV),
             (Some("http://localhost:8765/".into()), Some("Probe".into()))
@@ -748,6 +795,27 @@ mod tests {
         let eval = "### Result\n{\n  \"t\": 1\n}\n### Ran Playwright code\n```js\nx\n```";
         assert_eq!(section(eval, "Result").unwrap(), "{\n  \"t\": 1\n}");
         assert!(section(eval, "Missing").is_none());
+    }
+
+    #[test]
+    fn drops_requests_the_harness_blocked() {
+        let console = "Total messages: 3 (Errors: 3, Warnings: 0)\n\
+                       [ERROR] Failed to load resource: net::ERR_BLOCKED_BY_CLIENT @ https://www.google-analytics.com/g/collect:0\n\
+                       [ERROR] TypeError: x is undefined @ http://shop/app.js:10\n\
+                       [ERROR] Failed to load resource: net::ERR_BLOCKED_BY_CLIENT @ https://www.googletagmanager.com/gtm.js:0";
+        let (kept, dropped) = drop_blocked_requests(console);
+        assert_eq!(dropped, 2);
+        assert_eq!(
+            kept,
+            "Total messages: 1 (Errors: 1, Warnings: 0)\n[ERROR] TypeError: x is undefined @ http://shop/app.js:10"
+        );
+        let clean = "Total messages: 1 (Errors: 1, Warnings: 0)\n[ERROR] TypeError";
+        assert_eq!(drop_blocked_requests(clean), (clean.to_string(), 0));
+        // A warning that mentions the reason is the page's own message, not a blocked request.
+        let warning = "Total messages: 2 (Errors: 1, Warnings: 1)\n\
+                       [WARNING] Ad script failed: net::ERR_BLOCKED_BY_CLIENT @ http://shop/app.js:3\n\
+                       [ERROR] TypeError: x is undefined @ http://shop/app.js:10";
+        assert_eq!(drop_blocked_requests(warning), (warning.to_string(), 0));
     }
 
     #[test]

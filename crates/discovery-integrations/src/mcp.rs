@@ -795,7 +795,20 @@ mod tests {
     #[tokio::test]
     async fn failed_servers_become_warnings() {
         let bad = McpServerConfig::stdio("bad", "definitely-not-a-real-binary-xyz", vec![]);
+        // A process that never answers the handshake. Windows has no `sleep`; there the test also
+        // waits for the process to exit, so keep it short.
+        #[cfg(not(windows))]
         let mut slow = McpServerConfig::stdio("slow", "sleep", vec!["30".into()]);
+        #[cfg(windows)]
+        let mut slow = McpServerConfig::stdio(
+            "slow",
+            "powershell",
+            vec![
+                "-NoProfile".into(),
+                "-Command".into(),
+                "Start-Sleep 5".into(),
+            ],
+        );
         slow.timeout_secs = 1;
         let mgr = McpManager::start(&[bad.clone(), slow, bad]).await.unwrap();
         assert!(mgr.servers().is_empty());

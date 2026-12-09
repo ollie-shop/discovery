@@ -16,7 +16,8 @@ use crate::run::Phase;
 use crate::target::TargetContext;
 use crate::usage::Usage;
 
-pub const SCHEMA_VERSION: &str = "0.1";
+/// `0.2` added `run.phase_stats` (ADR 0017).
+pub const SCHEMA_VERSION: &str = "0.2";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -43,6 +44,24 @@ pub struct RunInfo {
     pub model: String,
     pub phases: Vec<Phase>,
     pub status: RunStatus,
+    #[serde(default)]
+    pub usage: Usage,
+    /// Wall time and LLM usage of each phase that started, in run order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub phase_stats: Vec<PhaseStats>,
+}
+
+/// One phase's share of the run. Phases run one at a time, so the entries add up to the
+/// run's `usage`; their durations leave out the setup before the first phase.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct PhaseStats {
+    pub phase: Phase,
+    pub started_at: DateTime<Utc>,
+    pub finished_at: DateTime<Utc>,
+    pub duration_ms: u64,
+    /// The phase had nothing to do, e.g. no accepted hypothesis to prototype.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skipped: bool,
     #[serde(default)]
     pub usage: Usage,
 }

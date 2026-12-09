@@ -1,4 +1,4 @@
-# 0017 — `claude-code` safety stops are refusals, not retried; stopped or unfinished shoppers are not counted as completed
+# 0018 — `claude-code` safety stops are refusals, not retried; stopped or unfinished shoppers are not counted as completed
 
 **Status.** Proposed (2026-12-07). Refines ADR 0005, which added the `claude-code` provider.
 

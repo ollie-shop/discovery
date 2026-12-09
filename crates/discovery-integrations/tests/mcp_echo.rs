@@ -11,36 +11,43 @@ use discovery_integrations::{McpManager, McpServerConfig};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-/// Locate (building if needed) the `echo_mcp` example next to this test binary.
+/// Locate (building if needed) the `echo_mcp` example.
+///
+/// Where cargo puts this test binary depends on its version (`target/<profile>/deps/`, or
+/// `target/<profile>/build/<package>/<hash>/out/` in newer cargo), so look for
+/// `examples/echo_mcp` in every ancestor instead of at a fixed depth.
 fn echo_server_path() -> PathBuf {
+    let name = format!("echo_mcp{}", std::env::consts::EXE_SUFFIX);
     let exe = std::env::current_exe().expect("current exe");
-    let profile_dir = exe
-        .parent()
-        .and_then(|p| p.parent())
-        .expect("target/<profile>")
-        .to_path_buf();
-    let bin = profile_dir
-        .join("examples")
-        .join(format!("echo_mcp{}", std::env::consts::EXE_SUFFIX));
-    if !bin.exists() {
-        // `cargo test` builds examples, but `cargo test --test mcp_echo` does not.
-        let target_dir = profile_dir.parent().expect("target dir");
-        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let status = std::process::Command::new(cargo)
-            .args([
-                "build",
-                "-p",
-                "discovery-integrations",
-                "--example",
-                "echo_mcp",
-                "--target-dir",
-            ])
-            .arg(target_dir)
-            .status()
-            .expect("cargo build --example echo_mcp");
-        assert!(status.success(), "building echo_mcp failed");
+    if let Some(bin) = exe
+        .ancestors()
+        .map(|dir| dir.join("examples").join(&name))
+        .find(|p| p.is_file())
+    {
+        return bin;
     }
-    bin
+    // `cargo test` builds examples, but `cargo test --test mcp_echo` does not: build it and
+    // take the path cargo reports.
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let out = std::process::Command::new(cargo)
+        .args([
+            "build",
+            "-p",
+            env!("CARGO_PKG_NAME"),
+            "--example",
+            "echo_mcp",
+            "--message-format=json-render-diagnostics",
+        ])
+        .stderr(std::process::Stdio::inherit())
+        .output()
+        .expect("cargo build --example echo_mcp");
+    assert!(out.status.success(), "building echo_mcp failed");
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|m| m["reason"] == "compiler-artifact" && m["target"]["name"] == "echo_mcp")
+        .find_map(|m| m["executable"].as_str().map(PathBuf::from))
+        .expect("cargo reported no echo_mcp executable")
 }
 
 fn config(name: &str) -> McpServerConfig {

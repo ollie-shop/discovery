@@ -1,0 +1,254 @@
+name: product-guard
+
+# Reads each new issue and pull request against docs/product.md, and flags the ones that need a
+# maintainer's product decision before work goes ahead: the `needs-product-decision` label and one
+# comment with the question to decide. It never removes the label, closes anything or fails a
+# check. Maintainers decide (docs/maintainers.md).
+#
+# How: .github/product-guard/classify.sh sends the vision (docs/product.md, the roadmap, the ADR
+# list) and the item to Claude, which returns a verdict as JSON (schema.json). The model gets no
+# tools and no GitHub token, and the job that labels and comments never sees the model's token.
+# The item is untrusted text: the worst a crafted issue can get is a wrong label, or a comment
+# built from fixed text and the model's short fields with links, mentions and markup removed.
+#
+# It runs on every new issue and pull request, whoever opens it, at a few cents each. To stop it,
+# disable this workflow in the Actions tab.
+#
+# Setup: Claude through Workload Identity Federation, like open-code-review (see the top of that
+# file). The Claude Console rule must also trust this workflow's `issues` and
+# `pull_request_target` runs, which run on main.
+#
+# issues and pull_request_target runs check out main, never pull request code: the guard and the
+# vision come from main, so a pull request can't change how it's judged.
+#
+# Backtest: a pull request that changes the vision or the guard classifies a fixed sample of past
+# issues and pull requests with its own version of those files, and lists the verdicts in the run
+# summary, so a change to docs/product.md shows what it would flag. It labels nothing. It runs
+# the pull request's own scripts with a Claude token, which any branch of this repository can
+# already get through the `pull_request` federation rule; pushing a branch needs write access,
+# and fork pull requests get no OIDC token. Keep the rule for the live jobs separate, limited
+# to main.
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target: # zizmor: ignore[dangerous-triggers] checks out main only; no PR code runs
+    types: [opened, reopened, ready_for_review]
+  pull_request:
+    paths:
+      - docs/product.md
+      - docs/roadmap.md
+      - docs/adr/README.md
+      - .github/product-guard/**
+      - .github/workflows/product-guard.yml
+
+permissions: {}
+
+concurrency:
+  group: product-guard-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out main
+      issues: read
+      pull-requests: read
+      id-token: write # the OIDC token traded for a Claude API token
+    outputs:
+      kind: ${{ steps.item.outputs.kind }}
+      number: ${{ steps.item.outputs.number }}
+      verdict: ${{ steps.classify.outputs.verdict }}
+    steps:
+      - name: Decide whether to read this item
+        id: item
+        run: |
+          item=$(jq '.issue // .pull_request' "$GITHUB_EVENT_PATH")
+          kind=issue
+          [ "$GITHUB_EVENT_NAME" = pull_request_target ] && kind="pr"
+          skip() { echo "Skipped: $1"; exit 0; }
+          jq -e '.user.type == "Bot"' <<< "$item" > /dev/null && skip "opened by a bot"
+          jq -e '.draft == true' <<< "$item" > /dev/null && skip "a draft; it's read when marked ready"
+          jq -e 'any(.labels[]; .name == "accepted")' <<< "$item" > /dev/null && skip "already accepted"
+          jq -e 'any(.labels[]; .name == "needs-product-decision")' <<< "$item" > /dev/null && skip "already flagged"
+          { echo "kind=$kind"; echo "number=$(jq -r .number <<< "$item")"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.item.outputs.number
+        with:
+          # main, even for a pull request aimed at another branch
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/product-guard
+            docs
+
+      - name: Get a Claude API token
+        if: steps.item.outputs.number
+        id: claude
+        env:
+          RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORG_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+        run: .github/product-guard/claude-token.sh
+
+      - name: Read it against docs/product.md
+        if: steps.item.outputs.number
+        id: classify
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          CLAUDE_TOKEN: ${{ steps.claude.outputs.token }}
+          KIND: ${{ steps.item.outputs.kind }}
+          NUMBER: ${{ steps.item.outputs.number }}
+        run: |
+          verdict=$(.github/product-guard/classify.sh "$KIND" "$NUMBER")
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
+  act:
+    needs: classify
+    if: needs.classify.outputs.verdict
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # label and comment on issues, and create the label
+      pull-requests: write # label and comment on pull requests
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          VERDICT: ${{ needs.classify.outputs.verdict }}
+          NUMBER: ${{ needs.classify.outputs.number }}
+        with:
+          script: |
+            const MARK = '<!-- product-guard -->';
+            const LABEL = 'needs-product-decision';
+            const WHY = {
+              new_capability: "a user-facing capability the roadmap doesn't list",
+              contract_change: 'a change to report.json, the hypothesis contract or the events',
+              weakens_principle: 'it would weaken a principle',
+              non_goal: 'it moves towards a non-goal',
+              default_change: 'a default that changes what a run does or costs',
+              company_specific: 'content tied to one company, or a platform special-cased in the core',
+            };
+            const { owner, repo } = context.repo;
+            const number = Number(process.env.NUMBER);
+            const v = JSON.parse(process.env.VERDICT);
+
+            // The model's text is untrusted: one line, capped, without links, mentions or markup.
+            // Markup goes first, so removing it can't turn the text into a link or a mention.
+            const clean = (text, max) => String(text ?? '')
+              .replace(/[<>[\]`*_|~\\]/g, '')
+              .replace(/\s+/g, ' ')
+              .replace(/\b(?:https?|ftp):\/\/\S+|\bwww\.\S+/gi, '(link removed)')
+              .replace(/@(?=[A-Za-z0-9-])/g, '@\u200b')
+              .trim()
+              .slice(0, max);
+            const summary = clean(v.summary, 300);
+            const question = clean(v.question, 400);
+            const why = (v.triggers ?? []).filter((t) => t in WHY).map((t) => WHY[t]);
+            const refs = (v.refs ?? []).slice(0, 5).map((r) => clean(r, 120)).filter(Boolean);
+            const confidence = ['high', 'medium', 'low'].includes(v.confidence) ? v.confidence : 'low';
+            const flagged = v.verdict === 'needs_decision';
+
+            await core.summary
+              .addHeading(`#${number}: ${flagged ? 'needs a product decision' : 'fits docs/product.md'}`, 3)
+              .addList([
+                `What it proposes: ${summary}`,
+                ...(flagged ? [`Why: ${why.join('; ') || 'not given'}`, `Question: ${question}`] : []),
+                `Refs: ${refs.join('; ') || 'none'}`,
+                `Confidence: ${confidence}`,
+                `Tokens: ${JSON.stringify(v.usage ?? {})}`,
+              ])
+              .write();
+            if (!flagged) return;
+
+            // The labels now, not when the item was opened: a maintainer may have accepted it since.
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner, repo, issue_number: number, per_page: 100,
+            });
+            if (labels.some((l) => l.name === 'accepted')) {
+              core.info(`#${number} was accepted while the guard read it; leaving it alone.`);
+              return;
+            }
+
+            // The question goes first: if labelling fails, the item isn't left flagged without one.
+            const vision = `https://github.com/${owner}/${repo}/blob/main/docs/product.md`;
+            const body = [
+              MARK,
+              `This may need a product decision before work goes ahead. That's the product guard's reading of [docs/product.md](${vision}), not a decision.`,
+              '',
+              `- **What it proposes:** ${summary}`,
+              `- **Why it may need one:** ${why.join('; ') || 'see below'}${refs.length ? ` (${refs.join('; ')})` : ''}`,
+              `- **The question:** ${question}`,
+              '',
+              `A maintainer answers here and removes \`${LABEL}\`. The guard's confidence: ${confidence}.`,
+            ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: number, per_page: 100,
+            });
+            const previous = comments.find((c) => c.user.type === 'Bot' && c.body.includes(MARK));
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+            }
+
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: LABEL });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: LABEL, color: '5319e7',
+                  description: "Needs a maintainer's product decision (docs/product.md)",
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error; // another run created it first
+              }
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: [LABEL] });
+
+  backtest:
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      id-token: write # the OIDC token traded for a Claude API token
+    env:
+      # Past items with a known answer: direction-setting ones first, then fixes that fit.
+      SAMPLE: >-
+        issue:49 issue:51 issue:46 issue:10 issue:18 issue:13 issue:43 issue:101
+        issue:117 issue:125 issue:106 issue:39 issue:37 issue:128 issue:132 issue:29
+        pr:112 pr:123
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/product-guard
+            docs
+
+      - name: Get a Claude API token
+        id: claude
+        env:
+          RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORG_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+        run: .github/product-guard/claude-token.sh
+
+      - name: Classify the sample with this pull request's files
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          CLAUDE_TOKEN: ${{ steps.claude.outputs.token }}
+        # The table goes to the log too: `gh run view --log` can read it, the summary needs a browser.
+        run: |
+          set -o pipefail
+          read -ra sample <<< "$SAMPLE"
+          .github/product-guard/backtest.sh "${sample[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

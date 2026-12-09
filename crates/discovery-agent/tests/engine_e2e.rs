@@ -88,6 +88,19 @@ async fn demo_run_produces_a_complete_report() {
     assert!(report.summary.contains("Recommended"), "{}", report.summary);
     assert!(!report.next_steps.is_empty());
 
+    // One stats entry per phase, in run order, adding up to the run's usage.
+    let stats = &report.run.phase_stats;
+    let order: Vec<Phase> = stats.iter().map(|p| p.phase).collect();
+    assert_eq!(order.first(), Some(&Phase::Recon));
+    assert_eq!(order.last(), Some(&Phase::Report));
+    assert_eq!(order.len(), 8, "{order:?}");
+    assert!(stats.iter().all(|p| p.finished_at >= p.started_at));
+    let calls: u64 = stats.iter().map(|p| p.usage.llm_calls).sum();
+    let tokens: u64 = stats.iter().map(|p| p.usage.total_tokens()).sum();
+    assert_eq!(calls, report.run.usage.llm_calls);
+    assert_eq!(tokens, report.run.usage.total_tokens());
+    assert!(stats.iter().all(|p| p.usage.llm_calls > 0 || p.skipped));
+
     // Every browser session was closed.
     assert!(
         browser.created.load(Ordering::SeqCst) >= 4,
@@ -116,6 +129,7 @@ async fn demo_run_produces_a_complete_report() {
         "## Hypotheses",
         "## Coverage",
         "## Evidence index",
+        "## Time and cost by phase",
     ] {
         assert!(md.contains(section), "report.md misses {section}");
     }

@@ -185,8 +185,11 @@ pub enum ProfilesCmd {
     List,
     /// Show a resolved profile (after `extends`).
     Show { name: String },
-    /// Validate a profile directory.
-    Validate { path: PathBuf },
+    /// Validate a profile, by name (as `--profile` finds it, builtins included) or by path.
+    Validate {
+        /// Profile name, profile directory or `profile.toml`.
+        profile: String,
+    },
     /// Scaffold a new profile.
     New {
         name: String,

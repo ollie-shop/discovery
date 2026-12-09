@@ -9,7 +9,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::session::{
-    BrowserSession, SessionState, clean_response, mask_emails, section, truncate_chars,
+    BrowserSession, SessionState, clean_response, drop_blocked_requests, mask_emails, section,
+    truncate_chars,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,7 +213,7 @@ fn spec(op: Op) -> ToolSpec {
              selector or ref — use it to prove an element is hidden or covered on this device.",
             json!({"type": "object", "properties": {
                 "what": {"type": "string", "enum": ["timings", "element"]},
-                "selector": {"type": "string", "description": "CSS selector (for `element`; up to 10 matches)."},
+                "selector": {"type": "string", "description": "Plain CSS selector, as for document.querySelectorAll (for `element`; up to 10 matches). Playwright syntax such as `:has-text()`, `text=` or `>>` fails: to target an element by its text, pass its `ref` from the snapshot."},
                 "ref": {"type": "string", "description": "Element ref from the snapshot (for `element`)."},
                 "element": {"type": "string", "description": "Description of the element (with `ref`)."}
             }, "required": ["what"]}),
@@ -226,6 +227,48 @@ fn spec(op: Op) -> ToolSpec {
         read_only,
         category: "browser".into(),
     }
+}
+
+/// Playwright-only selector syntax that `document.querySelectorAll` rejects. Models reach for
+/// it when they know an element by its text.
+fn playwright_only_syntax(selector: &str) -> Option<&'static str> {
+    let engine = ["text=", "xpath=", "internal:", "//"]
+        .into_iter()
+        .find(|prefix| selector.trim_start().starts_with(prefix));
+    let code = outside_strings(selector);
+    engine.or_else(|| {
+        [
+            ":has-text(",
+            ":text(",
+            ":text-is(",
+            ":text-matches(",
+            ":visible",
+            ":nth-match(",
+            ">>",
+        ]
+        .into_iter()
+        .find(|syntax| code.contains(syntax))
+    })
+}
+
+/// `selector` without its quoted strings and escaped characters, which are data in CSS
+/// (`[aria-label="Next >>"]`, `.a\:visible`), not syntax.
+fn outside_strings(selector: &str) -> String {
+    let mut code = String::with_capacity(selector.len());
+    let mut quote = None;
+    let mut chars = selector.chars();
+    while let Some(c) = chars.next() {
+        match (quote, c) {
+            (_, '\\') => {
+                chars.next();
+            }
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(q), _) if c == q => quote = None,
+            (None, _) => code.push(c),
+            (Some(_), _) => {}
+        }
+    }
+    code
 }
 
 #[derive(Deserialize)]
@@ -533,12 +576,20 @@ impl Tool for BrowserTool {
                 let res = s.call(st, "browser_console_messages", args).await?;
                 let body =
                     section(&res.text(), "Result").unwrap_or_else(|| clean_response(&res.text()));
+                let (body, blocked) = drop_blocked_requests(&body);
                 let body = truncate_chars(&mask_emails(&body), 8000, "filter by level");
-                Ok(ToolOutput::text(if body.trim().is_empty() {
-                    "No console messages.".into()
+                let mut text = if body.trim().is_empty() {
+                    "No console messages.".to_string()
                 } else {
                     body
-                }))
+                };
+                if blocked > 0 {
+                    text.push_str(&format!(
+                        "\n({blocked} failed request(s) to hosts the harness blocks, such as analytics \
+                         and trackers, left out: they are not page errors.)"
+                    ));
+                }
+                Ok(ToolOutput::text(text))
             }
             Op::Network => {
                 let i: NetworkIn = parse_input(input)?;
@@ -574,6 +625,13 @@ impl Tool for BrowserTool {
                             .await?
                         }
                         (None, Some(sel)) => {
+                            if let Some(syntax) = playwright_only_syntax(sel) {
+                                return Err(ToolError::invalid(format!(
+                                    "`{syntax}` is Playwright selector syntax, but `selector` takes plain CSS \
+                                     (document.querySelectorAll). To target an element by its text, pass its \
+                                     `ref` from the snapshot instead."
+                                )));
+                            }
                             let sel = serde_json::to_string(sel).unwrap_or_default();
                             let js = format!(
                                 "() => {{ {DESCRIBE_JS} const all = Array.from(document.querySelectorAll({sel})); \
@@ -849,6 +907,32 @@ const TIMINGS_JS: &str = r#"async () => {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spots_playwright_only_selectors() {
+        for sel in [
+            "button:has-text(\"Comprar\")",
+            "text=Finalizar",
+            "#cart >> .total",
+            "div:visible",
+            "//button",
+        ] {
+            assert!(playwright_only_syntax(sel).is_some(), "{sel}");
+        }
+        for sel in [
+            "#place-order",
+            "input[type=text]",
+            "a[href*=\"text=\"]",
+            ".cart > .total",
+            "button:not(:disabled)",
+            "[aria-label=\"Next >>\"]",
+            "[title='shown when :visible']",
+            "[data-x=\"a\\\" >> b\"]",
+            ".a\\:visible",
+        ] {
+            assert_eq!(playwright_only_syntax(sel), None, "{sel}");
+        }
+    }
 
     #[test]
     fn specs_are_well_formed() {

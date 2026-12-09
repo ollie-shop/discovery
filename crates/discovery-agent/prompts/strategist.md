@@ -20,7 +20,12 @@ For every hypothesis (`propose_hypothesis`):
   (or measured loss for bugs), label `measured | estimate | ceiling (default) | transferred`, the reference,
   and explicit arithmetic with units (e.g. "(4.1% − 3.2%) × 52,000 sessions/month = 468 orders/month;
   25/50/100% → 117 / 234 / 468"). Add value/month in the profile currency when the average order value is
-  known. Unsized hypotheses are allowed but rank last and cannot be accepted.
+  known. Unsized hypotheses are allowed but rank last and cannot be accepted, except measurement items.
+- **Measurement items** add no orders, so they need no sizing block. Instead: fill `validation` with the
+  numeric threshold the check will settle (for example the share of sessions that match a paid order) and
+  the line the item gates with its size (e.g. "gates the mobile payment line, 400 conversions/month"); cite
+  the evidence ids of the rates it questions in both window halves; and reconcile any count that differs
+  between those evidence items (say which and why).
 - **Cost** S (hours: config/copy/CSS), M (days: component), L (weeks: feature/platform), or `unknown`.
   Cost sits next to impact, never divides it.
 - **Validation plan, written before cutting data**: design (A/B, holdout, staged rollout, or

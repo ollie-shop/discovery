@@ -12,8 +12,8 @@ use ratatui::widgets::Paragraph;
 use super::{pane_block, title_spans};
 use crate::app::{App, Pane};
 use crate::fmt::{
-    agent_short_name, clip, effort_str, fmt_duration_ms, fmt_num, fmt_pct, kind_str, label_str,
-    size_text, truncate, verdict_str, width, wrap,
+    agent_short_name, clip, effort_str, fmt_cost, fmt_duration_ms, fmt_num, fmt_pct, kind_str,
+    label_str, size_text, truncate, verdict_str, width, wrap,
 };
 use crate::state::{ActivityItem, AgentState, PhaseStatus, RunRow, RunState, ToolCall, ToolStatus};
 use crate::theme;
@@ -40,10 +40,10 @@ fn agent_icon(status: AgentStatus, tick: u64) -> Span<'static> {
         AgentStatus::Pending => Span::styled("○", theme::dim()),
         AgentStatus::Running => Span::styled(theme::spinner(tick), theme::accent()),
         AgentStatus::Thinking => {
-            Span::styled(theme::spinner(tick), Style::new().fg(theme::MINT_DIM))
+            Span::styled(theme::spinner(tick), Style::new().fg(theme::ACCENT_DIM))
         }
         AgentStatus::Acting => Span::styled(theme::spinner(tick), theme::accent_bold()),
-        AgentStatus::Done => Span::styled("✔", theme::accent()),
+        AgentStatus::Done => Span::styled("✔", theme::ok()),
         AgentStatus::Failed => Span::styled("✗", theme::red()),
         AgentStatus::Cancelled => Span::styled("■", theme::amber()),
     }
@@ -53,7 +53,7 @@ fn phase_icon(status: PhaseStatus, tick: u64) -> Span<'static> {
     match status {
         PhaseStatus::Pending => Span::styled("○", theme::dim()),
         PhaseStatus::Running => Span::styled(theme::phase_spinner(tick), theme::accent_bold()),
-        PhaseStatus::Done => Span::styled("✔", theme::accent()),
+        PhaseStatus::Done => Span::styled("✔", theme::ok()),
         PhaseStatus::Skipped => Span::styled("–", theme::dim()),
         PhaseStatus::Failed => Span::styled("✗", theme::red()),
     }
@@ -108,8 +108,15 @@ pub fn run_pane(app: &mut App, frame: &mut Frame, area: Rect) {
                     Span::styled(truncate(p.phase.as_str(), w.saturating_sub(12)), name_style),
                 ];
                 let right = match p.status {
-                    PhaseStatus::Done => phase_duration(p)
-                        .map(|d| vec![Span::styled(d, theme::dim()), Span::raw(" ")]),
+                    PhaseStatus::Done => phase_duration(p).map(|d| {
+                        let cost = st.phase_usage(p.phase).cost_usd;
+                        let full = cost.map(|_| format!("{d} · {}", fmt_cost(cost)));
+                        // The cost only where it fits beside the name: else the duration alone.
+                        let d = full
+                            .filter(|f| spans_width(&left) + width(f) + 1 < w)
+                            .unwrap_or(d);
+                        vec![Span::styled(d, theme::dim()), Span::raw(" ")]
+                    }),
                     PhaseStatus::Skipped => Some(vec![Span::styled("skipped ", theme::dim())]),
                     _ => None,
                 }
@@ -202,7 +209,7 @@ fn tool_lines(t: &ToolCall, w: usize, show_results: bool, tick: u64) -> Vec<Line
     let right: Vec<Span<'static>> = match t.status {
         ToolStatus::Running => vec![Span::styled(theme::spinner(tick), theme::accent())],
         ToolStatus::Ok => {
-            let mut v = vec![Span::styled("✓", theme::accent())];
+            let mut v = vec![Span::styled("✓", theme::ok())];
             if let Some(ms) = t.duration_ms {
                 v.push(Span::styled(
                     format!(" {}", fmt_duration_ms(ms)),
@@ -227,7 +234,7 @@ fn tool_lines(t: &ToolCall, w: usize, show_results: bool, tick: u64) -> Vec<Line
     let tool = truncate(&t.tool, max_left.saturating_sub(2));
     let key_max = max_left.saturating_sub(2 + width(&tool) + 2);
     let mut left = vec![
-        Span::styled("→ ", Style::new().fg(theme::MINT_DIM)),
+        Span::styled("→ ", Style::new().fg(theme::ACCENT_DIM)),
         Span::styled(tool, theme::bold()),
     ];
     if key_max >= 4 && !t.key_arg.is_empty() {
@@ -335,7 +342,7 @@ fn activity_lines(
         for (i, l) in task.into_iter().enumerate() {
             let lead = if i == 0 { "◆ " } else { "  " };
             out.push(Line::from(vec![
-                Span::styled(lead, Style::new().fg(theme::MINT_DIM)),
+                Span::styled(lead, Style::new().fg(theme::ACCENT_DIM)),
                 Span::styled(l, theme::dim().add_modifier(Modifier::ITALIC)),
             ]));
         }
@@ -441,16 +448,14 @@ pub fn activity_pane(app: &mut App, frame: &mut Frame, area: Rect) {
 
 pub fn verdict_style(h: &Hypothesis) -> Style {
     match h.status {
-        HypothesisStatus::Accepted
-        | HypothesisStatus::Picked
-        | HypothesisStatus::Testing
-        | HypothesisStatus::Won => theme::accent(),
+        HypothesisStatus::Accepted | HypothesisStatus::Won => theme::ok(),
+        HypothesisStatus::Picked | HypothesisStatus::Testing => theme::accent(),
         HypothesisStatus::NeedsRevision => theme::amber(),
         HypothesisStatus::Rejected | HypothesisStatus::Lost | HypothesisStatus::Dropped => {
             theme::red()
         }
         HypothesisStatus::Candidate => match h.judgement.as_ref().map(|j| j.verdict) {
-            Some(discovery_core::Verdict::Accept) => theme::accent(),
+            Some(discovery_core::Verdict::Accept) => theme::ok(),
             Some(discovery_core::Verdict::Revise) => theme::amber(),
             Some(discovery_core::Verdict::Reject) => theme::red(),
             None => theme::dim(),
@@ -461,7 +466,7 @@ pub fn verdict_style(h: &Hypothesis) -> Style {
 pub fn kind_color(k: ContributionKind) -> ratatui::style::Color {
     match k {
         ContributionKind::Bug => theme::RED,
-        ContributionKind::Segment => theme::MINT,
+        ContributionKind::Segment => theme::ACCENT,
         ContributionKind::Step => theme::BLUE,
         ContributionKind::Measurement => theme::AMBER,
         ContributionKind::Unexplained => theme::DIM,
@@ -590,7 +595,7 @@ pub fn findings_pane(app: &mut App, frame: &mut Frame, area: Rect) {
             r.push(Span::styled(format!(" · {} warn", rs.warn), theme::amber()));
         }
         if rs.fail == 0 && rs.warn == 0 && rs.pass > 0 {
-            r.push(Span::styled(" · checks pass", theme::accent()));
+            r.push(Span::styled(" · checks pass", theme::ok()));
         }
         if st.ruler.verdicts_blocked {
             r.push(Span::styled(" · verdicts blocked", theme::red()));

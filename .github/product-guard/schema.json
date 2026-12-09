@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "One neutral sentence: what the item proposes or reports."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["fits", "needs_decision"]
+    },
+    "triggers": {
+      "type": "array",
+      "description": "Which cases from the last section of docs/product.md apply. Empty when it fits.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "new_capability",
+          "contract_change",
+          "weakens_principle",
+          "non_goal",
+          "default_change",
+          "company_specific"
+        ]
+      }
+    },
+    "refs": {
+      "type": "array",
+      "description": "The principles, non-goals, roadmap items or ADRs relied on, by their names in the documents, e.g. 'Principle 9: Private data stays out'.",
+      "items": { "type": "string" }
+    },
+    "question": {
+      "type": "string",
+      "description": "The decision a maintainer has to make, as one question. Empty when it fits."
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    }
+  },
+  "required": ["summary", "verdict", "triggers", "refs", "question", "confidence"],
+  "additionalProperties": false
+}

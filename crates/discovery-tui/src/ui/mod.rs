@@ -72,7 +72,7 @@ pub fn buffer_text(buf: &Buffer) -> String {
 
 // ------------------------------------------------------------------ chrome
 
-/// A rounded pane with a mint border when focused.
+/// A rounded pane with an accent border when focused.
 pub fn pane_block<'a>(title: Vec<Span<'a>>, focused: bool) -> Block<'a> {
     let border = if focused {
         theme::accent()
@@ -107,7 +107,7 @@ fn status_badge(app: &App) -> Option<Span<'static>> {
     }
     if app.state.finished {
         let (word, style) = match app.state.status {
-            RunStatus::Completed => ("completed", theme::accent_bold()),
+            RunStatus::Completed => ("completed", theme::ok_bold()),
             RunStatus::Partial => ("partial", theme::amber()),
             RunStatus::Cancelled => ("cancelled", theme::amber()),
             RunStatus::Failed => ("failed", theme::red()),
@@ -855,7 +855,7 @@ mod tests {
     }
 
     #[test]
-    fn errors_are_red_ok_is_mint_and_summaries_are_dim() {
+    fn errors_are_red_ok_is_green_and_summaries_are_dim() {
         let mut app = finished();
         // select the failed taster
         app.auto_follow = false;
@@ -875,7 +875,7 @@ mod tests {
                 if c.symbol() == "✗" && c.fg == theme::RED {
                     found_fail = true;
                 }
-                if c.symbol() == "✓" && c.fg == theme::MINT {
+                if c.symbol() == "✓" && c.fg == theme::OK {
                     found_ok = true;
                 }
             }
@@ -1083,5 +1083,21 @@ mod tests {
         let t = render_to_text(&mut app, 100, 20);
         assert_has(&t, &["日本語のテキスト"]);
         assert!(t.lines().all(|l| width(l) <= 100));
+    }
+
+    #[test]
+    fn a_phase_row_keeps_its_duration_when_the_cost_does_not_fit() {
+        let mut app = finished();
+        let t = render_to_text(&mut app, 120, 40);
+        let row = |phase: &str| {
+            t.lines()
+                .find(|l| l.contains(&format!("✔ {phase} ")))
+                .unwrap_or_else(|| panic!("no {phase} row in:\n{t}"))
+                .to_string()
+        };
+        // `hypothesize` plus time and cost is wider than the RUN pane at 120 columns.
+        assert!(row("hypothesize").contains("23s"), "{t}");
+        assert!(!row("hypothesize").contains('$'), "{t}");
+        assert!(row("recon").contains("24s · $0.11"), "{t}");
     }
 }

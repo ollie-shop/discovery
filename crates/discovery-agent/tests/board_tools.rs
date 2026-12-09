@@ -171,6 +171,18 @@ async fn evidence_ids_must_exist() {
     let text = ok.text_content();
     assert!(text.contains("unsized"), "unsized warning: {text}");
     assert!(text.contains("segment `device:mobile` is not on the board"));
+
+    // A measurement item is sized by the line it gates, in `validation`, not by `sizing`.
+    let ok = f
+        .call(
+            "propose_hypothesis",
+            hypothesis("measurement", json!([]), json!(["E-001"]), None),
+        )
+        .await
+        .unwrap();
+    let text = ok.text_content();
+    assert!(!text.contains("unsized"), "{text}");
+    assert!(text.contains("the line it gates"), "{text}");
 }
 
 #[tokio::test]
@@ -377,7 +389,7 @@ async fn taster_findings_are_capped() {
 async fn shoppers_are_collected_and_pii_is_rejected() {
     let f = fixture(BoardConfig::default());
     let err = f
-        .call("record_shopper", json!({"label": "x", "device": "mobile", "mission": "buy", "context": {"email": "ana@example.com"}}))
+        .call("record_shopper", json!({"label": "x", "device": "mobile", "mission": "buy", "context": {"email": "ana@shop.com.br"}}))
         .await
         .unwrap_err();
     assert!(matches!(err, ToolError::Denied(_)));
@@ -396,6 +408,11 @@ async fn shoppers_are_collected_and_pii_is_rejected() {
     assert_eq!(shoppers.len(), 1);
     assert_eq!(shoppers[0].id, "shopper-1");
     assert_eq!(shoppers[0].device, "mobile");
+    // A test address on a reserved example domain, as an operator writes it in the goal, passes.
+    f.call("record_shopper", json!({"id": "test-buyer", "label": "Test buyer", "device": "desktop", "mission": "check out as qa+1@example.com"}))
+        .await
+        .unwrap();
+    assert_eq!(f.kit.shoppers().len(), 2);
 }
 
 #[tokio::test]

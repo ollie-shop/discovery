@@ -117,11 +117,14 @@ pub fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
             }
             println!("\n{}", toml::to_string_pretty(&p.manifest)?);
         }
-        ProfilesCmd::Validate { path } => {
-            let mut diags = discovery_profile::validate_with(&path, &search);
-            diags.extend(source_mapping_diagnostics(&path, &search));
+        ProfilesCmd::Validate { profile } => {
+            let v = discovery_profile::validate_profile(&profile, &search);
+            let mut diags = v.diagnostics;
+            if let Some(p) = &v.profile {
+                diags.extend(source_mapping_diagnostics(p, &v.location));
+            }
             if diags.is_empty() {
-                println!("✓ {} is valid", path.display());
+                println!("✓ {profile} is valid ({})", v.location);
             }
             let mut errors = 0;
             for d in &diags {
@@ -181,19 +184,11 @@ pub fn cmd_knowledge(cmd: KnowledgeCmd, cfg: &Config) -> anyhow::Result<()> {
 
 /// `columns` mappings whose keys aren't columns of the source's table, which fail the source at
 /// run time. The profile crate doesn't know the canonical schema, so this check lives here.
+/// `location` is where the profile was found, for the diagnostics.
 fn source_mapping_diagnostics(
-    path: &Path,
-    search: &ProfileSearch,
+    profile: &Profile,
+    location: &str,
 ) -> Vec<discovery_profile::Diagnostic> {
-    // Absolute, so `Profile::load` reads it as a path and never as a profile name: `validate`
-    // accepts `profile.toml` or a bare directory name, which `load` would look up by name.
-    // If loading fails, `validate_with` has already reported why.
-    let Ok(abs) = std::path::absolute(path) else {
-        return vec![];
-    };
-    let Ok(profile) = Profile::load(&abs.to_string_lossy(), search) else {
-        return vec![];
-    };
     let mut out = vec![];
     for s in &profile.data_sources {
         let (Some(table), Some(cols)) = (
@@ -216,7 +211,7 @@ fn source_mapping_diagnostics(
         for problem in discovery_data::schema::mapping_problems(def, &cols) {
             out.push(discovery_profile::Diagnostic::error(
                 format!("data source `{id}`: {problem}"),
-                Some(path.display().to_string()),
+                Some(location.to_string()),
             ));
         }
     }
@@ -248,8 +243,8 @@ columns = { order_id = "conversion_id", value = "total / 100.0" }
 "#,
         )
         .unwrap();
-        let search = ProfileSearch::builtin_only();
-        let diags = source_mapping_diagnostics(&dir, &search);
+        let profile = Profile::load(dir.to_str().unwrap(), &ProfileSearch::builtin_only()).unwrap();
+        let diags = source_mapping_diagnostics(&profile, "acme");
         assert_eq!(diags.len(), 1, "{diags:?}");
         let msg = diags[0].to_string();
         assert!(

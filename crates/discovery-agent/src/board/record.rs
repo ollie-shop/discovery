@@ -737,7 +737,46 @@ fn looks_like_pii(s: &str) -> bool {
         .map(|chunk| chunk.chars().filter(|c| c.is_ascii_digit()).count())
         .max()
         .unwrap_or(0);
-    (s.contains('@') && s.contains('.')) || digits_run >= 9
+    let email_like = s.contains('@') && s.contains('.');
+    (email_like && !only_reserved_emails(s)) || digits_run >= 9
+}
+
+/// Every `@` in `s` belongs to an address on a domain reserved for examples and tests
+/// (RFC 2606, RFC 6761): `example.com`, `example.org`, `example.net` or a `.test`, `.example`,
+/// `.invalid` or `.localhost` name. Operators put such addresses in goals for test checkouts.
+/// Doubtful tokens count as personal: words split only where an address can't continue, so
+/// `buyer@testé.fr` keeps its whole domain instead of passing as `buyer@test`.
+fn only_reserved_emails(s: &str) -> bool {
+    let mut any = false;
+    for token in s.split(|c: char| c.is_whitespace() || ",;()<>[]{}\"'`".contains(c)) {
+        let Some((_, domain)) = token.rsplit_once('@') else {
+            continue;
+        };
+        any = true;
+        // `ana@shop.com.br+qa@example.com` hides a real address before the reserved one.
+        if token.matches('@').count() > 1 {
+            return false;
+        }
+        let domain = domain
+            .trim_end_matches(['.', ':', '!', '?'])
+            .to_ascii_lowercase();
+        if !domain
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        {
+            return false;
+        }
+        let reserved = ["example.com", "example.org", "example.net"]
+            .iter()
+            .any(|d| domain == *d || domain.ends_with(&format!(".{d}")))
+            || ["test", "example", "invalid", "localhost"]
+                .iter()
+                .any(|tld| domain == *tld || domain.ends_with(&format!(".{tld}")));
+        if !reserved {
+            return false;
+        }
+    }
+    any
 }
 
 impl SyncTool for RecordShopper {
@@ -824,8 +863,22 @@ mod tests {
 
     #[test]
     fn pii_detection() {
-        assert!(looks_like_pii("ana@example.com"));
+        assert!(looks_like_pii("ana@shop.com.br"));
+        assert!(looks_like_pii("write to ana @ shop.com.br"));
         assert!(looks_like_pii("123.456.789-00"));
+        // Addresses on reserved example and test domains (RFC 2606, RFC 6761) are not personal.
+        assert!(!looks_like_pii("checkout as qa+1@example.com"));
+        assert!(!looks_like_pii(
+            "use buyer@shop.example.org or x@checkout.test."
+        ));
+        assert!(looks_like_pii("qa@example.com, then ana@shop.com.br"));
+        assert!(looks_like_pii("ana@example.com.br"));
+        assert!(looks_like_pii("ana@shop.com.br+qa@example.com"));
+        assert!(looks_like_pii("ana@@example.com"));
+        assert!(looks_like_pii("buyer@testé.fr"));
+        assert!(looks_like_pii("buyer@test/x.fr"));
+        assert!(!looks_like_pii("pay as (qa@example.com): done!"));
+        assert!(!looks_like_pii("buyers <a@example.net>; b@shop.test?"));
         assert!(!looks_like_pii("cart band 100-200"));
         assert!(!looks_like_pii("pix"));
     }
