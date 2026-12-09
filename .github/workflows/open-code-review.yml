@@ -182,6 +182,11 @@ jobs:
       # Otherwise the comments speak for themselves. No "changes requested": that would block the
       # pull request until the app dismissed it. main dismisses approvals on every push, so each
       # push gets a new decision.
+      # Resolving a thread starts no workflow, so after resolving the last one without a push,
+      # re-run this check (CONTRIBUTING.md). The action then reviews nothing new: it does that only
+      # when its last finished review covered this commit with the same settings. This step
+      # checks the threads again. A finding of that review that GitHub couldn't place on a line,
+      # and that only the summary comment lists, isn't checked again.
       - name: Approve when nothing is left to fix
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -191,25 +196,25 @@ jobs:
           RANGE_REASON: ${{ steps.review.outputs.range_reason }}
           COVERED: ${{ steps.review.outputs.checkpoint_after }}
         run: |
-          if [ "$RANGE_REASON" = "same_head_noop" ]; then
-            echo "Nothing new since the last review of $HEAD_SHA; its decision stands."
-            exit 0
-          fi
           # HEAD_SHA is the pull request's head, exported by the action; the step above fails the
           # job when it's missing.
-          if [ "$COVERED" != "$HEAD_SHA" ]; then
+          if [ "$RANGE_REASON" = "same_head_noop" ]; then
+            echo "Re-run at $HEAD_SHA, which the last review covered: checking its threads again."
+            found=0
+          elif [ "$COVERED" != "$HEAD_SHA" ]; then
             echo "Not approving: the review didn't finish every file at $HEAD_SHA (see the summary comment)."
             exit 0
+          else
+            # The action's report. Its path isn't an output of the action, so a new version can
+            # move it: this fails then, instead of approving without reading it.
+            shopt -s nullglob
+            reports=("$RUNNER_TEMP"/ocr-review.*/ocr-result.json)
+            if [ "${#reports[@]}" -ne 1 ]; then
+              echo "::error::Expected one ocr-result.json under RUNNER_TEMP, found ${#reports[@]}."
+              exit 1
+            fi
+            found=$(jq '[.comments[]? | select((.severity // "" | ascii_downcase) != "low")] | length' "${reports[0]}")
           fi
-          # The action's report. Its path isn't an output of the action, so a new version can move
-          # it: this fails then, instead of approving without reading it.
-          shopt -s nullglob
-          reports=("$RUNNER_TEMP"/ocr-review.*/ocr-result.json)
-          if [ "${#reports[@]}" -ne 1 ]; then
-            echo "::error::Expected one ocr-result.json under RUNNER_TEMP, found ${#reports[@]}."
-            exit 1
-          fi
-          found=$(jq '[.comments[]? | select((.severity // "" | ascii_downcase) != "low")] | length' "${reports[0]}")
           # GraphQL names a bot without "[bot]". A comment's first line is a badge such as
           # img.shields.io/badge/bug-low-green; anything without a low badge counts.
           # shellcheck disable=SC2016 # $owner and the rest are GraphQL variables
@@ -230,6 +235,13 @@ jobs:
               | select(.body | test("img\\.shields\\.io/badge/([a-z]+-)?low-green\\)") | not)] | length')
           if [ "$found" -gt 0 ] || [ "$open" -gt 0 ]; then
             echo "Not approving: this run found $found finding(s) above low severity, and $open open thread(s) of the app are above low."
+            exit 0
+          fi
+          approved=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
+            | jq -s --arg app "${APP}[bot]" --arg head "$HEAD_SHA" \
+              '[add[] | select(.user.login == $app and .state == "APPROVED" and .commit_id == $head)] | length')
+          if [ "$approved" -gt 0 ]; then
+            echo "Already approved $HEAD_SHA."
             exit 0
           fi
           gh api "repos/$REPO/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$HEAD_SHA" \
