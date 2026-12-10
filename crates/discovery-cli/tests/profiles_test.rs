@@ -18,6 +18,7 @@ fn profiles_test(cwd: &Path, args: &[&str]) -> (bool, String) {
         .env("XDG_CONFIG_HOME", cwd.join("config"))
         .env_remove("DISCOVERY_PROFILE_PATH")
         .env_remove("DISCOVERY_PROFILE")
+        .env_remove("DISCOVERY_CONFIG")
         .output()
         .unwrap();
     let text = format!(
