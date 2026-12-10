@@ -70,25 +70,35 @@ pub async fn cmd_doctor(profile: Option<String>, cfg: &Config) -> anyhow::Result
         None => line(None, "claude CLI", "not found (optional)"),
     }
 
-    // Browser
-    let node = version_of("node", "--version");
-    line(
-        Some(node.is_some()),
-        "node",
-        node.clone()
-            .unwrap_or_else(|| "not found — taste/draft phases need Node.js (npx)".into()),
-    );
-    if node.is_some() {
-        let factory = BrowserFactory::new(BrowserConfig::default());
-        match tokio::time::timeout(Duration::from_secs(120), factory.check()).await {
-            Ok(Ok(info)) => line(Some(true), "browser", info),
-            Ok(Err(e)) => line(Some(false), "browser", format!("{e:#}")),
-            Err(_) => line(
-                Some(false),
-                "browser",
-                "timed out starting Playwright MCP (first run downloads it)",
-            ),
+    // Browser: which Node and playwright-core a run uses (installed now when automatic
+    // downloads are on, so the first run starts without waiting), and which browser.
+    let browser_cfg = BrowserConfig {
+        auto_download: cfg.browser_auto_download(),
+        ..BrowserConfig::default()
+    };
+    let factory = BrowserFactory::new(browser_cfg);
+    let progress = crate::commands::browser::StderrProgress::new();
+    match tokio::time::timeout(Duration::from_secs(600), factory.check(&progress)).await {
+        Ok(lines) => {
+            for l in lines {
+                line(l.ok, l.label, l.detail);
+            }
         }
+        Err(_) => line(
+            Some(false),
+            "browser",
+            "timed out setting up the browser runtime (downloads took over 10 minutes)",
+        ),
+    }
+    if !cfg.browser_auto_download() {
+        line(
+            None,
+            "  downloads",
+            format!(
+                "automatic downloads are off ({} or [browser] auto_download)",
+                crate::config::AUTO_DOWNLOAD_ENV
+            ),
+        );
     }
 
     // Data engine

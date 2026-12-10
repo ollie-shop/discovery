@@ -161,7 +161,7 @@ fn enabled() -> bool {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs node/npx + Chrome; set DISCOVERY_BROWSER_TESTS=1"]
+#[ignore = "needs Chrome and the managed runtime (downloads it); set DISCOVERY_BROWSER_TESTS=1"]
 async fn demo_shop_end_to_end() {
     if !enabled() {
         return;
@@ -173,7 +173,10 @@ async fn demo_shop_end_to_end() {
     let h_id = run.blackboard.add_hypothesis(hypothesis());
 
     let factory = BrowserFactory::new(BrowserConfig::default());
-    println!("doctor: {}", factory.check().await.expect("doctor check"));
+    for line in factory.check(&discovery_browser::NoProgress).await {
+        println!("doctor: {} {}", line.label, line.detail);
+        assert_ne!(line.ok, Some(false), "{}: {}", line.label, line.detail);
+    }
     let ctx = |agent: &str| ToolCtx {
         run: run.clone(),
         agent_id: agent.into(),

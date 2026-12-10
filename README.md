@@ -100,14 +100,30 @@ cargo skips otherwise. It compiles DuckDB from source (a few minutes).
 Binaries and checksums for every release are on the
 [releases page](https://github.com/ollie-shop/discovery/releases).
 
-The synthetic shoppers drive a browser through Playwright MCP, so they also need
-[Node.js](https://nodejs.org) and Google Chrome, which don't come with the binary.
-`discovery doctor` checks both.
+The synthetic shoppers drive Google Chrome through Playwright MCP. You don't install Node or
+Playwright: the first run (or `discovery doctor`) downloads a pinned `playwright-core` (about
+3 MB) into your cache folder and runs it on your `node` when it is version 20 or later, or on a
+pinned Node.js (about 50 MB more) when it isn't. Downloads are checked against hashes built into
+`discovery` before anything is unpacked. No Chrome, for example in a Linux container? Run
+`discovery browser install` to add Playwright's Chromium (about 150 MB; `--with-deps` also
+installs its system libraries on Linux).
+
+To turn automatic downloads off, set `DISCOVERY_BROWSER_AUTO_DOWNLOAD=0` or add this to
+`~/.config/discovery/config.toml` (`~/Library/Application Support/shop.ollie.discovery/config.toml`
+on macOS):
+
+```toml
+[browser]
+auto_download = false
+```
+
+Runs then use what is already installed and say what is missing; `discovery browser install`
+still downloads when you run it. `discovery doctor` shows which Node and Playwright a run uses.
 
 ## Quick start
 
 ```bash
-# check your setup (LLM, browser, node)
+# check your setup (LLM, browser runtime, Chrome); downloads the pinned runtime once
 discovery doctor
 
 # offline demo: the demo shop and synthetic data from this repo + a deterministic demo model
@@ -201,6 +217,7 @@ discovery knowledge list|show|search
 discovery data synth|import|query
 discovery schema report|profile
 discovery doctor
+discovery browser install [--with-deps]          Node/Playwright now; Chromium if Chrome is missing
 discovery mcp
 ```
 

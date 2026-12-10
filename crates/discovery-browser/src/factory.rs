@@ -1,6 +1,5 @@
 //! `BrowserFactory`: one isolated browser session per agent (`ToolsetFactory`).
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -12,12 +11,35 @@ use discovery_integrations::command::{self, CommandSpec};
 
 use crate::config::{BrowserConfig, DraftMode};
 use crate::draft::draft_tools;
+use crate::runtime::{
+    self, EventProgress, Launcher, PLAYWRIGHT_CORE_VERSION, Progress, RuntimeError, RuntimeOptions,
+};
 use crate::session::{BrowserSession, host_matches, slug};
 use crate::tools::browser_tools;
 
 pub struct BrowserFactory {
     cfg: BrowserConfig,
     counter: AtomicU32,
+    /// Resolved once (first session or [`BrowserFactory::launcher`]), shared by every session.
+    launcher: tokio::sync::Mutex<Option<Arc<Launcher>>>,
+}
+
+/// One line of `discovery doctor` (`ok`: `Some(true)` ✔, `Some(false)` ✗, `None` ·).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckLine {
+    pub ok: Option<bool>,
+    pub label: &'static str,
+    pub detail: String,
+}
+
+impl CheckLine {
+    fn new(ok: Option<bool>, label: &'static str, detail: impl Into<String>) -> CheckLine {
+        CheckLine {
+            ok,
+            label,
+            detail: detail.into(),
+        }
+    }
 }
 
 impl BrowserFactory {
@@ -25,11 +47,40 @@ impl BrowserFactory {
         BrowserFactory {
             cfg,
             counter: AtomicU32::new(0),
+            launcher: tokio::sync::Mutex::new(None),
         }
     }
 
     pub fn config(&self) -> &BrowserConfig {
         &self.cfg
+    }
+
+    /// Where the managed runtime lives and whether it may download.
+    pub fn runtime_options(&self) -> Result<RuntimeOptions, RuntimeError> {
+        RuntimeOptions::from_config(&self.cfg)
+    }
+
+    /// Pick the launcher and install what it needs (downloads when `auto_download`), once.
+    /// Call it before a run's UI starts to show download progress there.
+    pub async fn launcher(&self, progress: &dyn Progress) -> Result<Arc<Launcher>, RuntimeError> {
+        let mut slot = self.launcher.lock().await;
+        if let Some(l) = slot.as_ref() {
+            return Ok(l.clone());
+        }
+        let opts = self.runtime_options()?;
+        let l = Arc::new(runtime::resolve_launcher(&self.cfg, &opts, progress).await?);
+        tracing::info!(launcher = %l.describe(), "browser runtime ready");
+        *slot = Some(l.clone());
+        Ok(l)
+    }
+
+    /// What would stop a session from starting, without downloading anything (`None`: it can
+    /// start, possibly after an automatic download).
+    pub async fn blocker(&self) -> Option<RuntimeError> {
+        match self.runtime_options() {
+            Ok(opts) => runtime::blocker(&self.cfg, &opts).await,
+            Err(e) => Some(e),
+        }
     }
 
     /// Start a session and return it with its tool registry (what `create` wraps).
@@ -38,6 +89,10 @@ impl BrowserFactory {
         run: &RunContext,
         label: &str,
     ) -> Result<(Arc<BrowserSession>, ToolRegistry), ToolError> {
+        let launcher = self
+            .launcher(&EventProgress::new(run.events.clone()))
+            .await
+            .map_err(|e| ToolError::Unavailable(format!("browser runtime: {e}")))?;
         let n = self.counter.fetch_add(1, Ordering::SeqCst) + 1;
         let dir_name = format!("{}-{n}", slug(label));
         let output_dir = match &self.cfg.output_dir {
@@ -47,86 +102,142 @@ impl BrowserFactory {
         let (device, ua) = self.cfg.device_for_label(label);
         let mut cfg = self.cfg.clone();
         cfg.draft = effective_draft(&cfg.draft, label, &run.target.hosts);
-        let session =
-            Arc::new(BrowserSession::start(cfg, run.clone(), label, output_dir, device, ua).await?);
+        let session = Arc::new(
+            BrowserSession::start(cfg, launcher, run.clone(), label, output_dir, device, ua)
+                .await?,
+        );
         let mut tools = ToolRegistry::new();
         tools.extend(browser_tools(&session));
         tools.extend(draft_tools(&session));
         Ok((session, tools))
     }
 
-    /// Environment check for `discovery doctor`: launcher available, Playwright MCP runnable,
-    /// browser present. Returns a one-paragraph status.
-    pub async fn check(&self) -> anyhow::Result<String> {
-        let (program, base_args): (String, Vec<String>) = match &self.cfg.command {
-            Some(cmd) if !cmd.is_empty() => (cmd[0].clone(), cmd[1..].to_vec()),
-            _ => (
-                "npx".into(),
-                vec![
-                    "-y".into(),
-                    format!("@playwright/mcp@{}", self.cfg.playwright_version),
-                ],
-            ),
+    /// Environment check for `discovery doctor`: which Node and which `playwright-core` a run
+    /// uses (installing them when `auto_download` is on), whether the server starts, and which
+    /// browser it drives.
+    pub async fn check(&self, progress: &dyn Progress) -> Vec<CheckLine> {
+        let mut lines = vec![];
+        let launcher = match self.launcher(progress).await {
+            Ok(l) => l,
+            Err(e) => {
+                // Without a browser the runtime is still installed: say which one it is.
+                if matches!(e, RuntimeError::NoBrowser(_))
+                    && let Some(rt) = self.installed_runtime().await
+                {
+                    lines.extend(runtime_lines(&rt));
+                }
+                lines.push(CheckLine::new(Some(false), e.part(), e.to_string()));
+                return lines;
+            }
         };
-        let resolved = which::which(&program).map_err(|_| {
-            anyhow::anyhow!("`{program}` not found on PATH (install Node.js ≥ 18 for npx)")
-        })?;
-        let out = command::run(
-            &CommandSpec::new(resolved.to_string_lossy())
-                .args(base_args.iter().cloned())
-                .arg("--version")
-                .timeout_secs(240),
-        )
-        .await?;
-        if !out.success() {
-            anyhow::bail!(
-                "Playwright MCP did not run ({}): {}",
-                if out.timed_out {
-                    "timed out".to_string()
-                } else {
-                    format!("exit {:?}", out.status)
-                },
-                out.stderr.lines().last().unwrap_or("").trim()
-            );
+        match &launcher.runtime {
+            Some(rt) => lines.extend(runtime_lines(rt)),
+            None => lines.push(CheckLine::new(None, "launcher", launcher.describe())),
         }
-        let version = out.stdout.trim().lines().last().unwrap_or("?").to_string();
-        let browser = match self.cfg.browser.as_str() {
-            "chrome" => match find_chrome() {
-                Some(p) => format!("chrome at {}", p.display()),
-                None => "chrome NOT found (install Google Chrome or run `npx playwright install chrome`)".into(),
+        let out = command::run(
+            &CommandSpec::new(&launcher.program)
+                .args(launcher.args.iter().cloned())
+                .arg("--version")
+                .timeout_secs(120),
+        )
+        .await;
+        match out {
+            Ok(o) if o.success() => lines.push(CheckLine::new(
+                Some(true),
+                "mcp server",
+                format!(
+                    "Playwright MCP starts ({})",
+                    o.stdout.trim().lines().last().unwrap_or("?")
+                ),
+            )),
+            Ok(o) => lines.push(CheckLine::new(
+                Some(false),
+                "mcp server",
+                format!(
+                    "Playwright MCP did not run ({}): {}",
+                    if o.timed_out {
+                        "timed out".to_string()
+                    } else {
+                        format!("exit {:?}", o.status)
+                    },
+                    o.stderr.lines().last().unwrap_or("").trim()
+                ),
+            )),
+            Err(e) => lines.push(CheckLine::new(Some(false), "mcp server", format!("{e:#}"))),
+        }
+        let browser = match (launcher.browser.as_deref(), self.cfg.browser.as_str()) {
+            (Some("chromium"), _) => {
+                let version = launcher
+                    .runtime
+                    .as_ref()
+                    .and_then(|rt| rt.chromium())
+                    .unwrap_or_else(|| "?".into());
+                CheckLine::new(
+                    Some(true),
+                    "browser",
+                    format!(
+                        "chromium {version} (Google Chrome not found; installed by `discovery browser install`)"
+                    ),
+                )
+            }
+            (_, "chrome") => match runtime::find_chrome() {
+                Some(p) => {
+                    CheckLine::new(Some(true), "browser", format!("chrome at {}", p.display()))
+                }
+                None => CheckLine::new(Some(false), "browser", runtime::NO_CHROME),
             },
-            other => format!("{other} (managed by Playwright)"),
+            (_, other) => {
+                CheckLine::new(None, "browser", format!("{other} (managed by Playwright)"))
+            }
         };
-        Ok(format!(
-            "{} — Playwright MCP {version} via {program}; {browser}",
-            self.describe()
-        ))
+        lines.push(browser);
+        lines.push(CheckLine::new(None, "browser cfg", self.describe()));
+        lines
     }
 }
 
-fn find_chrome() -> Option<PathBuf> {
-    let candidates = [
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/opt/google/chrome/chrome",
-        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    ];
-    candidates
-        .iter()
-        .map(PathBuf::from)
-        .find(|p| p.exists())
-        .or_else(|| {
-            ["google-chrome", "google-chrome-stable", "chrome"]
-                .iter()
-                .find_map(|b| which::which(b).ok())
-        })
+impl BrowserFactory {
+    /// The runtime already in the cache for this machine's Node choice (never downloads).
+    async fn installed_runtime(&self) -> Option<runtime::Runtime> {
+        let opts = self.runtime_options().ok()?;
+        let custom = self.cfg.command.as_deref().filter(|c| !c.is_empty());
+        let system = runtime::probe_system_node().await;
+        match runtime::plan_launcher(custom, system) {
+            runtime::LauncherPlan::Node(choice) => {
+                runtime::ensure_runtime(choice, &opts, false, &runtime::NoProgress)
+                    .await
+                    .ok()
+            }
+            runtime::LauncherPlan::Command(_) => None,
+        }
+    }
+}
+
+/// `node` and `playwright` lines of `doctor`.
+fn runtime_lines(rt: &runtime::Runtime) -> [CheckLine; 2] {
+    [
+        CheckLine::new(Some(true), "node", rt.node.to_string()),
+        CheckLine::new(
+            Some(true),
+            "playwright",
+            format!(
+                "playwright-core {PLAYWRIGHT_CORE_VERSION} at {}",
+                rt.playwright_dir.display()
+            ),
+        ),
+    ]
 }
 
 #[async_trait]
 impl ToolsetFactory for BrowserFactory {
     fn describe(&self) -> String {
+        let launcher = match self.cfg.command.as_deref() {
+            // Only the program: arguments may carry tokens, and this line reaches logs.
+            Some(cmd) if !cmd.is_empty() => format!("custom launcher `{}`", cmd[0]),
+            _ => format!("playwright-core@{PLAYWRIGHT_CORE_VERSION}"),
+        };
         format!(
-            "playwright-mcp@{} ({}, {}, default device {}, transactions {}, draft {})",
-            self.cfg.playwright_version,
+            "{launcher} ({}, {}, default device {}, transactions {}, draft {})",
             self.cfg.browser,
             if self.cfg.headless {
                 "headless"

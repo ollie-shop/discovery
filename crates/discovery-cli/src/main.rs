@@ -108,6 +108,14 @@ async fn dispatch(cli: Cli) -> anyhow::Result<i32> {
             commands::doctor::cmd_doctor(profile, &cfg).await?;
             Ok(0)
         }
+        Command::Browser { cmd } => {
+            match cmd {
+                discovery_cli::cli::BrowserCmd::Install { with_deps } => {
+                    commands::browser::cmd_install(with_deps).await?
+                }
+            }
+            Ok(0)
+        }
         Command::Mcp => {
             discovery_cli::backend::serve(cfg).await?;
             Ok(0)

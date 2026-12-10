@@ -11,3 +11,7 @@ evidence recording, analytics blocking and draft injection.
 
 **Consequences.** Requires Node/npx at runtime (checked by `discovery doctor`). A native CDP
 backend can be added behind the same `ToolsetFactory` later.
+
+**Refined by [ADR 0019](0019-managed-browser-runtime.md)** (2026-12-09): sessions no longer use
+`npx`. They run a pinned `playwright-core` on `node` from PATH (≥ 20) or on a pinned Node that
+`discovery` downloads into its cache, so users don't install Node.

@@ -39,7 +39,9 @@ pub struct Prepared {
     pub engine: EngineConfig,
     pub mcp: Option<McpManager>,
     pub range: DateRange,
-    pub browser: Option<Arc<dyn ToolsetFactory>>,
+    /// The browser, when the run browses and its runtime can start. Call
+    /// [`BrowserFactory::launcher`] before the UI to download the runtime with visible progress.
+    pub browser: Option<Arc<BrowserFactory>>,
     pub warnings: Vec<String>,
     pub fail_on: Option<f64>,
 }
@@ -136,8 +138,12 @@ fn browser_config(
     args: &RunArgs,
     target: &TargetContext,
     paths: &RunPaths,
+    user: &Config,
 ) -> BrowserConfig {
-    let mut cfg = BrowserConfig::default();
+    let mut cfg = BrowserConfig {
+        auto_download: user.browser_auto_download(),
+        ..BrowserConfig::default()
+    };
     let prefs = &profile.browser;
     cfg.headless = !args.headed;
     cfg.allow_transactions = args.allow_transactions || prefs.allow_transactions;
@@ -170,6 +176,11 @@ fn browser_config(
     };
     cfg.request_headers = prefs.headers.clone();
     cfg
+}
+
+/// The warning when the browser cannot start: taste/draft (and recon browsing) are skipped.
+pub fn browser_disabled(e: &discovery_browser::RuntimeError) -> String {
+    format!("browser: {e} — taste/draft phases disabled")
 }
 
 /// Load everything needed for a run. Prints nothing; returns warnings.
@@ -303,22 +314,23 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
     }
     engine.budget_usd = args.budget_usd.or(cfg.budget_usd);
 
-    // Browser (only for browsable targets, and only if npx exists)
+    // Browser (only for browsable targets, and only if its runtime can start: downloads
+    // happen later, in `BrowserFactory::launcher`, so this only checks what would stop them)
     let wants_browser = engine
         .phases
         .iter()
         .any(|p| matches!(p, Phase::Taste | Phase::Draft | Phase::Recon));
-    let browser: Option<Arc<dyn ToolsetFactory>> = if !wants_browser || target.urls.is_empty() {
-        None
-    } else if which::which("npx").is_err() {
-        warnings.push(
-            "browser: `npx` not found — taste/draft phases disabled (install Node.js)".into(),
-        );
+    let browser = if !wants_browser || target.urls.is_empty() {
         None
     } else {
-        Some(Arc::new(BrowserFactory::new(browser_config(
-            &profile, args, &target, &paths,
-        ))))
+        let factory = BrowserFactory::new(browser_config(&profile, args, &target, &paths, cfg));
+        match factory.blocker().await {
+            Some(e) => {
+                warnings.push(browser_disabled(&e));
+                None
+            }
+            None => Some(Arc::new(factory)),
+        }
     };
 
     Ok(Prepared {
@@ -446,7 +458,7 @@ pub async fn execute(p: Prepared) -> anyhow::Result<Report> {
     deps.knowledge = knowledge;
     deps.data = data;
     deps.profile_tools = profile_tools;
-    deps.browser = p.browser.clone();
+    deps.browser = p.browser.clone().map(|b| b as Arc<dyn ToolsetFactory>);
     deps.coverage = coverage;
 
     let report = run_engine(p.engine.clone(), deps).await;

@@ -258,6 +258,10 @@ built-in list) or against URLs. A profile fails to load, so a run stops before b
 `discovery profiles validate` reports it, when an entry does not compile (the guard would skip it)
 or matches empty text (it would block every click). A leading `re:` is accepted and ignored.
 
+How the browser runtime is installed (Node, Playwright, automatic downloads) is a setting of
+the machine, not of a profile: see `[browser] auto_download` in `config.toml` (README, Install)
+and [ADR 0019](adr/0019-managed-browser-runtime.md).
+
 `headers` reach only the target's hosts, never third parties. Write a secret as a whole-value
 `${VAR}` (or `${VAR:-}`): the browser process reads it from the environment at request time, so it
 never lands in the run directory. An unset variable drops the header.
