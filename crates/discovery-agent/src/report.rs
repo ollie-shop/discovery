@@ -338,7 +338,6 @@ fn verdict_str(h: &Hypothesis) -> String {
     }
 }
 
-/// Escape a value for a markdown table cell.
 /// Marks an experience observation whose screenshots the model could not view (ADR 0021): its
 /// claims about layout and looks come from page text and measurements, not from the screen.
 pub(crate) fn dom_only_mark(o: &Observation) -> &'static str {
@@ -355,6 +354,7 @@ fn basis_str(o: &Observation) -> String {
         .unwrap_or_default()
 }
 
+/// Escape a value for a markdown table cell.
 fn cell(s: &str) -> String {
     let s = s
         .replace('|', "\\|")
@@ -724,7 +724,6 @@ pub fn render_markdown(r: &Report, highlight_cap: u32) -> String {
     s
 }
 
-/// `850ms`, `4.6s`, `15m10s`, as in the TUI.
 /// The observations table and list. Experience observations made without viewing their
 /// screenshots carry [`dom_only_mark`].
 fn observations_section(s: &mut String, observations: &[Observation]) {
@@ -768,6 +767,7 @@ fn observations_section(s: &mut String, observations: &[Observation]) {
     }
 }
 
+/// `850ms`, `4.6s`, `15m10s`, as in the TUI.
 fn fmt_ms(ms: u64) -> String {
     match ms {
         0..1_000 => format!("{ms}ms"),
