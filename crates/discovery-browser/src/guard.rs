@@ -84,10 +84,21 @@ pub struct TransactionGuard {
     forbidden: Vec<Matcher>,
     payment_fields: Vec<Matcher>,
     forbidden_fields: Vec<Matcher>,
+    /// `forbidden_field_patterns` entries that didn't parse. Any of them blocks all typing:
+    /// the field the entry was meant to protect can't be told apart from the others.
+    broken_fields: Vec<String>,
 }
 
 impl TransactionGuard {
     pub fn new(cfg: &BrowserConfig) -> Self {
+        let mut forbidden_fields = Vec::new();
+        let mut broken_fields = Vec::new();
+        for p in &cfg.forbidden_field_patterns {
+            match Matcher::parse(p) {
+                Some(m) => forbidden_fields.push(m),
+                None => broken_fields.push(p.clone()),
+            }
+        }
         TransactionGuard {
             allow: cfg.allow_transactions,
             forbidden: cfg
@@ -100,11 +111,8 @@ impl TransactionGuard {
                 .iter()
                 .filter_map(|p| Matcher::parse(p))
                 .collect(),
-            forbidden_fields: cfg
-                .forbidden_field_patterns
-                .iter()
-                .filter_map(|p| Matcher::parse(p))
-                .collect(),
+            forbidden_fields,
+            broken_fields,
         }
     }
 
@@ -157,6 +165,15 @@ impl TransactionGuard {
                 "transaction guard: typing into payment fields (card number, CVV/security code, expiry, \
                  card holder) is blocked (matched \"{pattern}\" in \"{}\"). {STOP_ADVICE}",
                 clip(text, 120)
+            ));
+        }
+        // Fail closed: profile loading rejects such entries, so this only fires when a
+        // `BrowserConfig` is built some other way.
+        if let Some(p) = self.broken_fields.first() {
+            return Err(format!(
+                "transaction guard: the forbidden-field pattern \"{p}\" is invalid, so typing is \
+                 blocked in this run. Don't type: take a browser_screenshot, note what the field \
+                 asks for and record it as an observation instead."
             ));
         }
         // Only the pattern goes in the refusal: the matched text can be the field's current
@@ -499,6 +516,21 @@ mod tests {
         assert!(g.check_click(&["CPF"]).is_ok());
         // empty by default
         assert!(guard().check_type(&["CPF"], "123", &[]).is_ok());
+    }
+
+    #[test]
+    fn an_invalid_forbidden_field_pattern_blocks_all_typing() {
+        let mut cfg = BrowserConfig::default();
+        cfg.add_profile_forbidden_fields(&[r"\bcpf\b".into(), "documento (".into()]);
+        let g = TransactionGuard::new(&cfg);
+        // the entry meant to protect some field didn't compile: no field is safe to type into
+        let err = g.check_type(&["Nome completo"], "Maria", &[]).unwrap_err();
+        assert!(
+            err.contains(r#""re:documento (" is invalid"#) && err.contains("typing is blocked"),
+            "{err}"
+        );
+        // clicks are not affected by the field list
+        assert!(g.check_click(&["Continuar"]).is_ok());
     }
 
     #[test]

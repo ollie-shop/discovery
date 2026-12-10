@@ -27,7 +27,9 @@ entry like `\bcpf\b` blocked clicking a "CPF" label and still let the agent type
   already covered by the built-in list.
 - It fails closed like `forbidden`: an entry that does not compile or matches empty text (it would
   block every field) fails loading, and `discovery profiles validate` reports it under
-  `[browser] forbidden_fields`.
+  `[browser] forbidden_fields`. The guard also fails closed on its own, for a `BrowserConfig` built
+  without a profile: an entry it can't parse blocks all typing, since the field it was meant to
+  protect can't be told apart from the others.
 - `allow_transactions` lifts it, as it lifts the rest of the guard.
 
 **Consequences.**
@@ -42,7 +44,8 @@ entry like `\bcpf\b` blocked clicking a "CPF" label and still let the agent type
 - Add profile entries to the payment-field list: one list, but the refusal would call a CPF field
   a payment field and give advice about the payment step.
 - Check `forbidden` entries against fields as well: an entry written for a button
-  (`\bconfirmar\b`) would also block fields such as "Confirmar e-mail", and an author could not block a button without the field or the reverse.
+  (`\bconfirmar\b`) would also block fields such as "Confirmar e-mail", and an author could not
+  block a button without the field or the reverse.
 - Block CPF and other identity documents in `generic`: stops Brazilian checkout journeys for every
   run, including the ones on test stores that need them.
 - Only an input mode (#38): covers runs that should type nothing, not a profile that allows typing
