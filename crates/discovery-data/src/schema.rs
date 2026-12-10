@@ -302,8 +302,27 @@ fn sql_str(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
-/// SQL for the `session_features` view.
-pub fn session_features_sql(step_order: &[String], ticket_edges: &[f64]) -> String {
+/// SQL predicate for "this conversion counts as converted", over `{prefix}status`.
+/// No statuses: every status except `cancelled`. Otherwise only the listed (normalized)
+/// statuses. A missing status counts either way: the source didn't say, and dropping those
+/// rows would silently empty a source that has no status column.
+pub fn converted_predicate(statuses: &[String], prefix: &str) -> String {
+    let col = format!("{prefix}status");
+    if statuses.is_empty() {
+        format!("({col} IS NULL OR {col} <> 'cancelled')")
+    } else {
+        let list: Vec<String> = statuses.iter().map(|s| sql_str(s)).collect();
+        format!("({col} IS NULL OR {col} IN ({}))", list.join(", "))
+    }
+}
+
+/// SQL for the `session_features` view. `converted` is the predicate from
+/// [`converted_predicate`] with the `c.` prefix.
+pub fn session_features_sql(
+    step_order: &[String],
+    ticket_edges: &[f64],
+    converted: &str,
+) -> String {
     let steps_case = if step_order.is_empty() {
         "NULL::INTEGER".to_string()
     } else {
@@ -360,7 +379,7 @@ cv AS (
     FROM conversions c
     LEFT JOIN (SELECT conversion_id, max(unit_price) AS max_price FROM conversion_items GROUP BY conversion_id) ci
            ON ci.conversion_id = c.conversion_id
-    WHERE c.session_id IS NOT NULL AND (c.status IS NULL OR c.status <> 'cancelled')
+    WHERE c.session_id IS NOT NULL AND {converted}
     GROUP BY c.session_id
 ),
 er AS (

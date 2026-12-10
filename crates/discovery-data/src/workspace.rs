@@ -75,6 +75,11 @@ pub struct FeatureSpec {
     /// Inactivity gap used to sessionize events without `session_id`.
     #[serde(default = "default_gap", deserialize_with = "null_as_gap")]
     pub session_gap_minutes: u32,
+    /// Conversion statuses that count as converted (`sessions.converted`, `revenue`,
+    /// `session_features` and `from_conversions` funnel steps). Empty = every status except
+    /// `cancelled`. A conversion without a status always counts.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub converted_statuses: Vec<String>,
 }
 
 fn default_gap() -> u32 {
@@ -99,6 +104,7 @@ impl Default for FeatureSpec {
             step_order: vec![],
             ticket_bands: None,
             session_gap_minutes: 30,
+            converted_statuses: vec![],
         }
     }
 }
@@ -262,6 +268,7 @@ pub(crate) fn render_table(columns: &[String], rows: &[Vec<String>]) -> String {
 struct WsState {
     step_order: Vec<String>,
     ticket_edges: Vec<f64>,
+    converted_statuses: Vec<String>,
     finalized: bool,
     warnings: Vec<String>,
 }
@@ -312,12 +319,21 @@ impl DataWorkspace {
         ddl.push_str(";\n");
         conn.execute_batch(&ddl)
             .context("creating canonical tables")?;
-        conn.execute_batch(&schema::session_features_sql(&[], &[]))
+        // A reopened workspace keeps the `session_features` view and the settings its last
+        // `finalize` built it with (step order, ticket bands, converted statuses).
+        let state = saved_state(&conn).unwrap_or_default();
+        if !state.finalized {
+            conn.execute_batch(&schema::session_features_sql(
+                &[],
+                &[],
+                &schema::converted_predicate(&[], "c."),
+            ))
             .context("creating session_features")?;
+        }
         Ok(DataWorkspace {
             conn: Mutex::new(conn),
             path,
-            state: Mutex::new(WsState::default()),
+            state: Mutex::new(state),
         })
     }
 
@@ -381,6 +397,20 @@ impl DataWorkspace {
             .lock()
             .map(|s| s.ticket_edges.clone())
             .unwrap_or_default()
+    }
+
+    /// Statuses that count as converted (set by [`Self::finalize`]; empty = all but `cancelled`).
+    pub fn converted_statuses(&self) -> Vec<String> {
+        self.state
+            .lock()
+            .map(|s| s.converted_statuses.clone())
+            .unwrap_or_default()
+    }
+
+    /// The "counts as converted" predicate over `{prefix}status` (see
+    /// [`schema::converted_predicate`]).
+    pub(crate) fn converted_predicate(&self, prefix: &str) -> String {
+        schema::converted_predicate(&self.converted_statuses(), prefix)
     }
 
     pub fn is_finalized(&self) -> bool {
@@ -532,14 +562,42 @@ DROP TABLE _sess;"#
             ))?;
             self.warn(format!("sessions derived from events ({n} sessions)"));
         }
-        // conversion flags
+        // conversion flags: start from what the session source supplied, so finalizing again
+        // (another status list, a reopened workspace) never builds on values derived before
+        self.exec(&format!(
+            r#"CREATE TABLE IF NOT EXISTS {SESSION_FLAGS_TABLE} (session_id VARCHAR, converted BOOLEAN, revenue DOUBLE);
+INSERT INTO {SESSION_FLAGS_TABLE}
+SELECT session_id, any_value(converted), any_value(revenue) FROM sessions
+WHERE session_id IS NOT NULL AND session_id NOT IN (SELECT session_id FROM {SESSION_FLAGS_TABLE})
+GROUP BY session_id;
+UPDATE sessions SET converted = f.converted, revenue = f.revenue
+FROM {SESSION_FLAGS_TABLE} f WHERE f.session_id = sessions.session_id;"#
+        ))?;
+        let converted_statuses: Vec<String> = spec
+            .converted_statuses
+            .iter()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let converted = schema::converted_predicate(&converted_statuses, "");
         if self.count("conversions")? > 0 {
-            self.exec(
-                r#"UPDATE sessions SET converted = session_id IN (SELECT session_id FROM conversions WHERE session_id IS NOT NULL AND (status IS NULL OR status <> 'cancelled'))
+            self.exec(&format!(
+                r#"UPDATE sessions SET converted = session_id IN (SELECT session_id FROM conversions WHERE session_id IS NOT NULL AND {converted})
 WHERE converted IS NULL;
-UPDATE sessions SET revenue = r.v FROM (SELECT session_id, sum(value) AS v FROM conversions WHERE status IS NULL OR status <> 'cancelled' GROUP BY session_id) r
+UPDATE sessions SET revenue = r.v FROM (SELECT session_id, sum(value) AS v FROM conversions WHERE {converted} GROUP BY session_id) r
 WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
-            )?;
+            ))?;
+            if !converted_statuses.is_empty() {
+                // An explicit status list is a claim about orders: for every session that has
+                // conversion rows they decide `converted` and `revenue`, even over values the
+                // session source supplied (PostHog derives both from purchase events).
+                self.exec(&format!(
+                    r#"UPDATE sessions SET converted = q.ok, revenue = q.v
+FROM (SELECT session_id, bool_or({converted}) AS ok, sum(value) FILTER (WHERE {converted}) AS v
+      FROM conversions WHERE session_id IS NOT NULL GROUP BY session_id) q
+WHERE q.session_id = sessions.session_id;"#,
+                ))?;
+            }
         } else if self.count("events")? > 0 {
             self.exec(&format!(
                 "UPDATE sessions SET converted = session_id IN (SELECT session_id FROM events WHERE lower(name) IN ({})) WHERE converted IS NULL",
@@ -553,7 +611,12 @@ WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             detect_step_order(self)?
         };
         // ticket bands
-        self.exec(&schema::session_features_sql(&step_order, &[]))?;
+        let converted_c = schema::converted_predicate(&converted_statuses, "c.");
+        self.exec(&schema::session_features_sql(
+            &step_order,
+            &[],
+            &converted_c,
+        ))?;
         let edges = match &spec.ticket_bands {
             Some(e) => {
                 let mut e = e.clone();
@@ -564,13 +627,28 @@ WHERE sessions.revenue IS NULL AND r.session_id = sessions.session_id;"#,
             }
             None => derive_edges(self)?,
         };
-        self.exec(&schema::session_features_sql(&step_order, &edges))?;
+        self.exec(&schema::session_features_sql(
+            &step_order,
+            &edges,
+            &converted_c,
+        ))?;
+        self.with_conn(|c| {
+            save_features(
+                c,
+                &SavedFeatures {
+                    step_order: step_order.clone(),
+                    ticket_edges: edges.clone(),
+                    converted_statuses: converted_statuses.clone(),
+                },
+            )
+        })?;
         let mut st = self
             .state
             .lock()
             .map_err(|_| anyhow!("workspace lock poisoned"))?;
         st.step_order = step_order;
         st.ticket_edges = edges;
+        st.converted_statuses = converted_statuses;
         st.finalized = true;
         Ok(())
     }
@@ -744,6 +822,56 @@ fn parse_ts(s: &str) -> Option<chrono::DateTime<Utc>> {
         }
     }
     None
+}
+
+/// Settings of the last [`DataWorkspace::finalize`], saved next to the view it built.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct SavedFeatures {
+    step_order: Vec<String>,
+    ticket_edges: Vec<f64>,
+    converted_statuses: Vec<String>,
+}
+
+const FEATURES_TABLE: &str = "_features";
+/// `sessions.converted` / `revenue` as the session source supplied them, before `finalize`
+/// derived anything.
+const SESSION_FLAGS_TABLE: &str = "_session_flags";
+
+fn save_features(c: &Connection, f: &SavedFeatures) -> anyhow::Result<()> {
+    let json = serde_json::to_string(f)?;
+    c.execute_batch(&format!(
+        "CREATE OR REPLACE TABLE {FEATURES_TABLE} (spec VARCHAR); INSERT INTO {FEATURES_TABLE} VALUES ({});",
+        sql_str(&json)
+    ))
+    .context("saving the session_features settings")
+}
+
+/// The state of a workspace that was finalized before, if both its settings and its view are
+/// there. `None` for a new workspace.
+fn saved_state(c: &Connection) -> Option<WsState> {
+    let has = |sql: &str| {
+        run_query(c, sql, 1)
+            .ok()
+            .and_then(|r| r.rows.first().and_then(|row| row.first()).and_then(as_f64))
+            .unwrap_or(0.0)
+            > 0.0
+    };
+    if !has(&format!(
+        "SELECT count(*) FROM duckdb_tables() WHERE table_name = '{FEATURES_TABLE}'"
+    )) || !has("SELECT count(*) FROM duckdb_views() WHERE view_name = 'session_features'")
+    {
+        return None;
+    }
+    let r = run_query(c, &format!("SELECT spec FROM {FEATURES_TABLE}"), 1).ok()?;
+    let spec = r.rows.first()?.first()?.as_str()?.to_string();
+    let f: SavedFeatures = serde_json::from_str(&spec).ok()?;
+    Some(WsState {
+        step_order: f.step_order,
+        ticket_edges: f.ticket_edges,
+        converted_statuses: f.converted_statuses,
+        finalized: true,
+        warnings: vec![],
+    })
 }
 
 pub(crate) fn run_query(c: &Connection, sql: &str, cap: usize) -> anyhow::Result<QueryResult> {

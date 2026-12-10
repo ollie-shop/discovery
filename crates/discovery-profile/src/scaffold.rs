@@ -121,6 +121,7 @@ range = "30d"
 # dimensions = ["taxonomies/dimensions.toml"]
 # funnels = ["taxonomies/funnels.toml"]
 # primary_funnel = "checkout"   # the funnel the data tools use by default
+# converted_statuses = ["paid"] # statuses that count as converted (default: all but cancelled)
 # shoppers = ["taxonomies/shoppers.toml"]
 
 # [browser]

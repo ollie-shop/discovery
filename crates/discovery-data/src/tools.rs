@@ -398,6 +398,17 @@ fn catalog(s: &Shared, _ctx: &ToolCtx, _input: Value) -> Result<ToolOutput, Tool
                     .join(" | ")
             ));
         }
+        if cov.tables.contains_key("conversions") {
+            let statuses = s.ws.converted_statuses();
+            out.push_str(&if statuses.is_empty() {
+                "converted / conversions / revenue: conversions with any status except cancelled (pending included) or no status\n".to_string()
+            } else {
+                format!(
+                    "converted / conversions / revenue: conversions with status {} or no status\n",
+                    statuses.join(", ")
+                )
+            });
+        }
     }
     let dims: Vec<String> = s
         .cfg

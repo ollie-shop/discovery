@@ -171,6 +171,7 @@ personas   = ["taxonomies/personas.toml"]
 flows      = ["taxonomies/flows.toml"]
 funnels    = ["taxonomies/funnels.toml"]
 primary_funnel = "checkout"              # optional: the funnel the data tools use by default
+converted_statuses = ["paid"]            # optional: statuses that count as converted (default: all but cancelled)
 shoppers   = ["taxonomies/shoppers.toml"]
 features_sql = "sql/features.sql"        # optional: replaces the session_features view
 ```
@@ -318,7 +319,7 @@ included once). Merge rules, base then child:
 |---|---|
 | dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
-| scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
+| scalars (`industry`, `currency`, `range`, `primary_funnel`, `converted_statuses`, `allow_transactions`, caps...) | child wins when set |
 | `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
 | `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |
 | capabilities | per capability, child wins (`none` disables) |
@@ -327,7 +328,16 @@ included once). Merge rules, base then child:
 Items from the base appear first, so `generic`'s `web` funnel would come before `commerce`'s
 `checkout`. `primary_funnel` moves one funnel to the front, and the data tools use it when no
 funnel is named: `commerce` sets `checkout`, `saas` sets `signup`. An id that isn't a funnel of
-the profile is an error. **Secrets are never expanded while loading**: `${VAR}` stays raw in data
+the profile is an error.
+
+`converted_statuses` decides which conversions count as converted in `sessions.converted`,
+`revenue`, `session_features` and `from_conversions` funnel steps. Without it every status except
+`cancelled` counts, so `pending` orders (Pix, boleto, bank transfer) inflate the last step; set
+`["paid"]` when they shouldn't. Statuses are the normalized `paid`, `pending` and `cancelled`; an
+empty list or another value is an error. A conversion without a status always counts, so a source
+with no status column isn't emptied. When the list is set, a session's orders also override the
+`converted` and `revenue` its session source supplied (PostHog derives them from purchase
+events). **Secrets are never expanded while loading**: `${VAR}` stays raw in data
 sources, MCP `env` and resolver headers until the moment of use.
 
 ## Knowledge packs
