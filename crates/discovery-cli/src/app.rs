@@ -258,16 +258,20 @@ pub async fn load_profile_and_target(args: &RunArgs, cfg: &Config) -> anyhow::Re
 }
 
 /// The data window: `--range`, else the config, else the profile, else 30 days, ending today.
-pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> DateRange {
-    let range_s = args
-        .range
-        .clone()
-        .or_else(|| cfg.range.clone())
-        .or_else(|| profile.manifest.data.range.clone())
-        .unwrap_or_else(|| "30d".into());
-    let days = parse_range_days(&range_s).unwrap_or(30).max(1);
+/// An invalid value is an error wherever it comes from, not a silent 30 days.
+pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> anyhow::Result<DateRange> {
+    let (range_s, from) = if let Some(r) = &args.range {
+        (r.as_str(), "--range")
+    } else if let Some(r) = &cfg.range {
+        (r.as_str(), "config `range`")
+    } else if let Some(r) = &profile.manifest.data.range {
+        (r.as_str(), "profile `[data] range`")
+    } else {
+        ("30d", "default range")
+    };
+    let days = parse_range_days(range_s).context(from)?.max(1);
     let today = Utc::now().date_naive();
-    DateRange::new(today - Duration::days(days as i64), today)
+    Ok(DateRange::new(today - Duration::days(days as i64), today))
 }
 
 /// Settings every data source of `profile` gets: relative paths resolve against its directory.
@@ -295,6 +299,9 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
         mut warnings,
     } = load_profile_and_target(args, cfg).await?;
 
+    // Data range: checked before the run directory exists, so a bad value leaves nothing behind.
+    let range = data_range(args, cfg, &profile)?;
+
     // Run directory + context
     let out = out_dir(args.out.clone(), cfg);
     let run_id = new_run_id(&target.display_name);
@@ -317,9 +324,6 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
         cancel: CancellationToken::new(),
         settings: Arc::new(settings),
     };
-
-    // Data range
-    let range = data_range(args, cfg, &profile);
 
     // Engine config
     let phases = parse_phases(&args.phases)?;
@@ -578,4 +582,54 @@ pub fn emit_failure(events: &EventBus, err: &anyhow::Error) {
         report_path: None,
         usage: Default::default(),
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use discovery_profile::ProfileSearch;
+
+    use super::*;
+
+    fn commerce() -> Profile {
+        Profile::load("commerce", &ProfileSearch::builtin_only()).unwrap()
+    }
+
+    #[test]
+    fn an_invalid_range_is_an_error_wherever_it_comes_from() {
+        let args = |r: Option<&str>| RunArgs {
+            range: r.map(str::to_string),
+            ..RunArgs::default()
+        };
+        let cfg = |r: Option<&str>| Config {
+            range: r.map(str::to_string),
+            ..Config::default()
+        };
+        let mut bad_profile = commerce();
+        bad_profile.manifest.data.range = Some("2q".into());
+
+        let e = data_range(&args(Some("3x")), &cfg(None), &commerce()).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("--range: invalid range unit in '3x'"),
+            "{e:#}"
+        );
+        let e = data_range(&args(None), &cfg(Some("abc")), &commerce()).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("config `range`: invalid range"),
+            "{e:#}"
+        );
+        let e = data_range(&args(None), &cfg(None), &bad_profile).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("profile `[data] range`: invalid range unit in '2q'"),
+            "{e:#}"
+        );
+
+        // The first value set wins, so a valid flag overrides a bad config.
+        let r = data_range(&args(Some("7d")), &cfg(Some("abc")), &bad_profile).unwrap();
+        assert_eq!((r.end - r.start).num_days(), 7);
+        // Nothing set: 30 days.
+        let mut none = commerce();
+        none.manifest.data.range = None;
+        let r = data_range(&args(None), &cfg(None), &none).unwrap();
+        assert_eq!((r.end - r.start).num_days(), 30);
+    }
 }

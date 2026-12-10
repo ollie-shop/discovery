@@ -19,7 +19,7 @@ use serde_json::Value;
 
 use crate::app::{self, Loaded, McpBridge};
 use crate::cli::RunArgs;
-use crate::config::{Config, parse_range_days};
+use crate::config::Config;
 
 /// What `discovery profiles test` found. `ok` is false when a source failed or loaded no rows,
 /// or a funnel or segment rule could not be evaluated; `problems` says which.
@@ -151,11 +151,7 @@ async fn run_sources(
             discovery_data::BUILTIN_CONNECTORS.join("|")
         );
     }
-    // A typo in `--range` would otherwise test a 30-day window without saying so.
-    if let Some(r) = &args.range {
-        parse_range_days(r)?;
-    }
-    let range = app::data_range(args, cfg, profile);
+    let range = app::data_range(args, cfg, profile)?;
     let ws = DataWorkspace::in_memory()?;
     let bridge = mcp.map(McpBridge);
     // Private to this call and removed when it ends: `command` sources write files named after
