@@ -180,7 +180,7 @@ fn observation(
     ev: &[&str],
     by: &str,
 ) -> Observation {
-    // The fixture run used a model that views screenshots (ADR 0019).
+    // The fixture run used a model that views screenshots (ADR 0021).
     let basis = (kind == ObservationKind::Experience).then_some(ObservationBasis::Visual);
     Observation {
         id: id.into(),

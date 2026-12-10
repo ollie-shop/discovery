@@ -339,7 +339,7 @@ fn verdict_str(h: &Hypothesis) -> String {
 }
 
 /// Escape a value for a markdown table cell.
-/// Marks an experience observation whose screenshots the model could not view (ADR 0019): its
+/// Marks an experience observation whose screenshots the model could not view (ADR 0021): its
 /// claims about layout and looks come from page text and measurements, not from the screen.
 pub(crate) fn dom_only_mark(o: &Observation) -> &'static str {
     if o.kind == ObservationKind::Experience && o.basis == Some(ObservationBasis::Dom) {

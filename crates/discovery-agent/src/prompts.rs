@@ -72,7 +72,7 @@ pub struct PromptInputs<'a> {
     pub coverage: &'a DataCoverage,
     pub tools: &'a ToolRegistry,
     /// Whether the model can view images (the provider's `images` capability). Templates use it
-    /// to stop asking a model that can't for visual judgement (ADR 0019).
+    /// to stop asking a model that can't for visual judgement (ADR 0021).
     pub images: bool,
 }
 

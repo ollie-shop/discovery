@@ -1,4 +1,4 @@
-# 0019 — Models that can't view images are told so; observations record whether their screen was seen (schema `0.3`)
+# 0021 — Models that can't view images are told so; observations record whether their screen was seen (schema `0.3`)
 
 **Status.** Proposed (2026-12-10). Bumps the report schema to `0.3`.
 

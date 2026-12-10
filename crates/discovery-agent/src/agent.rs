@@ -506,7 +506,7 @@ impl LoopState {
     }
 }
 
-/// Stands in for a tool's image when the provider cannot pass images (ADR 0019). It must not read
+/// Stands in for a tool's image when the provider cannot pass images (ADR 0021). It must not read
 /// like a limit that runs out, or the model keeps taking screenshots to look at.
 const IMAGE_NOT_VIEWABLE: &str = "[image not shown: this model cannot view images. A screenshot is still saved as \
      evidence (its id is above) for the report's readers; judge the page with browser_snapshot (text and \

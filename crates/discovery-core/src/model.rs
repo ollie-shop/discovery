@@ -324,7 +324,7 @@ pub enum Severity {
     Critical,
 }
 
-/// What an experience or technical observation rests on (ADR 0019). Set by the harness, not
+/// What an experience or technical observation rests on (ADR 0021). Set by the harness, not
 /// the model: it knows whether the model could view the screenshots the observation cites.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

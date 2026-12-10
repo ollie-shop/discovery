@@ -553,7 +553,7 @@ pub struct RecordObservationInput {
 
 pub struct RecordObservation {
     pub cap: u32,
-    /// Whether the model can view the screenshots it takes; decides `basis` (ADR 0019).
+    /// Whether the model can view the screenshots it takes; decides `basis` (ADR 0021).
     pub model_sees_images: bool,
 }
 
@@ -648,7 +648,7 @@ impl SyncTool for RecordObservation {
     }
 }
 
-/// What an observation rests on (ADR 0019). Only screen observations get one: every `experience`
+/// What an observation rests on (ADR 0021). Only screen observations get one: every `experience`
 /// observation, and a `technical` one that cites a screenshot or page snapshot (one sized from
 /// error events doesn't). Among those, `visual` needs a model that can view images and a cited
 /// screenshot; the rest are `dom`.

@@ -20,6 +20,6 @@
 | [0016](0016-profile-forbidden-entries-are-regexes.md) | Profile `forbidden` entries are regexes, matched without regard to case or accents | Proposed |
 | [0017](0017-per-phase-time-and-cost.md) | `report.json` records time and cost per phase (schema `0.2`) | Proposed |
 | [0018](0018-claude-code-safety-stops.md) | `claude-code` safety stops are refusals, not retried; stopped or unfinished shoppers are not counted as completed | Proposed |
-| [0019](0019-observation-basis-and-blind-screenshots.md) | Models that can't view images are told so; observations record whether their screen was seen (schema `0.3`) | Proposed |
+| [0021](0021-observation-basis-and-blind-screenshots.md) | Models that can't view images are told so; observations record whether their screen was seen (schema `0.3`) | Proposed |
 
 Template: Context → Decision → Consequences (→ Alternatives).
