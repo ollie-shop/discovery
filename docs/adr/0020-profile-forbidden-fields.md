@@ -19,7 +19,9 @@ entry like `\bcpf\b` blocked clicking a "CPF" label and still let the agent type
   field can't be read. The text being typed is not matched against them.
 - The list is separate from the payment-field list (`BrowserConfig::forbidden_field_patterns`),
   so the refusal tells the agent this run forbids the field instead of calling it a payment
-  field, and asks it to record what the field asks for as an observation.
+  field, and asks it to record what the field asks for as an observation. The refusal names the
+  pattern that matched, not the text: that text can be the field's current value, such as a
+  prefilled e-mail, and the refusal goes to the model and the transcript.
 - It is empty by default, and the open profiles add nothing to it. Brazilian checkouts ask for a
   CPF before shipping; blocking it in `generic` would stop those journeys, and card data is
   already covered by the built-in list.

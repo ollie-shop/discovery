@@ -159,12 +159,13 @@ impl TransactionGuard {
                 clip(text, 120)
             ));
         }
-        if let Some((pattern, text)) = first_match(&self.forbidden_fields, field_texts) {
+        // Only the pattern goes in the refusal: the matched text can be the field's current
+        // value (a prefilled e-mail, a document number), which must not reach the transcript.
+        if let Some((pattern, _)) = first_match(&self.forbidden_fields, field_texts) {
             return Err(format!(
-                "transaction guard: this run forbids typing into this field (matched \"{pattern}\" \
-                 in \"{}\"). Leave it empty: take a browser_screenshot, note what the field asks \
-                 for and record it as an observation instead.",
-                clip(text, 120)
+                "transaction guard: this run forbids typing into this field (matched \"{pattern}\"). \
+                 Leave it empty: take a browser_screenshot, note what the field asks for and record \
+                 it as an observation instead."
             ));
         }
         if looks_like_card_number(typed) {
@@ -498,6 +499,20 @@ mod tests {
         assert!(g.check_click(&["CPF"]).is_ok());
         // empty by default
         assert!(guard().check_type(&["CPF"], "123", &[]).is_ok());
+    }
+
+    #[test]
+    fn forbidden_field_refusal_does_not_echo_the_field_value() {
+        let mut cfg = BrowserConfig::default();
+        cfg.add_profile_forbidden_fields(&["e-?mail|@".into()]);
+        // the field's current value is among the texts, and it is what matches "@"
+        let err = TransactionGuard::new(&cfg)
+            .check_type(&["textbox", "maria.silva@example.com"], "x", &[])
+            .unwrap_err();
+        assert!(
+            err.contains("forbids typing into this field") && !err.contains("maria"),
+            "{err}"
+        );
     }
 
     #[test]
