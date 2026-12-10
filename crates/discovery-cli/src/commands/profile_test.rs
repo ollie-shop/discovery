@@ -19,7 +19,7 @@ use serde_json::Value;
 
 use crate::app::{self, Loaded, McpBridge};
 use crate::cli::RunArgs;
-use crate::config::Config;
+use crate::config::{Config, parse_range_days};
 
 /// What `discovery profiles test` found. `ok` is false when a source failed or loaded no rows,
 /// or a funnel or segment rule could not be evaluated; `problems` says which.
@@ -111,7 +111,8 @@ pub struct ProfileTestArgs {
 
 /// Load the profile and target, ingest every source into an in-memory workspace, finalize it and
 /// size the funnels and segments. Errors only when nothing can be tested (unknown profile,
-/// target that doesn't resolve, no data source); everything else lands in the report.
+/// target that doesn't resolve, invalid `--range`, no data source); everything else lands in the
+/// report.
 pub async fn test_profile(a: ProfileTestArgs, cfg: &Config) -> anyhow::Result<ProfileTestReport> {
     let args = RunArgs {
         target: Some(a.target),
@@ -150,14 +151,23 @@ async fn run_sources(
             discovery_data::BUILTIN_CONNECTORS.join("|")
         );
     }
+    // A typo in `--range` would otherwise test a 30-day window without saying so.
+    if let Some(r) = &args.range {
+        parse_range_days(r)?;
+    }
     let range = app::data_range(args, cfg, profile);
     let ws = DataWorkspace::in_memory()?;
     let bridge = mcp.map(McpBridge);
+    // Private to this call and removed when it ends: `command` sources write files named after
+    // the source id, so a shared directory would mix concurrent tests.
+    let cache = tempfile::Builder::new()
+        .prefix("discovery-profile-test-")
+        .tempdir()?;
     let ctx = SourceContext {
         target,
         range,
         mcp: bridge.as_ref().map(|b| b as &dyn McpCaller),
-        cache_dir: std::env::temp_dir().join("discovery-profile-test"),
+        cache_dir: cache.path().to_path_buf(),
         settings: app::source_settings(profile),
     };
     let outcomes = ingest_all(&profile.data_sources, &ctx, &ws).await;
@@ -199,14 +209,23 @@ async fn run_sources(
 
     let mut funnels = vec![];
     let mut segments = vec![];
-    match ws.finalize(&app::feature_spec(profile)?) {
+    match app::feature_spec(profile).and_then(|spec| ws.finalize(&spec)) {
         Err(e) => problems.push(format!("finalize failed: {e:#}")),
         Ok(()) => {
-            warnings.extend(ws.coverage()?.warnings);
-            let defs = if profile.funnels.is_empty() {
-                default_funnel(&ws)?.into_iter().collect()
-            } else {
+            match ws.coverage() {
+                Ok(c) => warnings.extend(c.warnings),
+                Err(e) => problems.push(format!("coverage: {e:#}")),
+            }
+            let defs = if !profile.funnels.is_empty() {
                 profile.funnels.clone()
+            } else {
+                match default_funnel(&ws) {
+                    Ok(f) => f.into_iter().collect(),
+                    Err(e) => {
+                        problems.push(format!("default funnel: {e:#}"));
+                        vec![]
+                    }
+                }
             };
             for def in &defs {
                 match run_funnel(&ws, def, None) {

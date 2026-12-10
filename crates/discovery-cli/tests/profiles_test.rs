@@ -164,3 +164,24 @@ fn a_profile_without_data_sources_says_how_to_add_one() {
     assert!(text.contains("declares no data source"), "{text}");
     assert!(text.contains("--data DIR"), "{text}");
 }
+
+#[test]
+fn an_invalid_range_is_an_error_not_thirty_days() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = demo_data();
+    let (ok, text) = profiles_test(
+        tmp.path(),
+        &[
+            "commerce",
+            "-t",
+            "http://localhost:8765",
+            "--data",
+            data.to_str().unwrap(),
+            "--range",
+            "3x",
+        ],
+    );
+    assert!(!ok, "{text}");
+    assert!(text.contains("invalid range unit in '3x'"), "{text}");
+    assert!(!text.contains("source local:"), "{text}");
+}

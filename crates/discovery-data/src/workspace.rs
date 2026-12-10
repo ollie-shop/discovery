@@ -947,24 +947,30 @@ fn ingest_staged(
     }
     // Time range of what this source loaded: the canonical rows don't record their source, so
     // it can't be read back from the table later.
+    // Informational: the rows are already in, so a failure here is a warning, not a failed load.
     let (min_ts, max_ts) = match &ts_cast {
-        Some(cast) => {
-            let r = run_query(
-                c,
-                &format!(
-                    "SELECT CAST(min(_t) AS VARCHAR), CAST(max(_t) AS VARCHAR) FROM (SELECT {cast} AS _t FROM _mapped)"
-                ),
-                1,
-            )?;
-            let get = |i: usize| {
-                r.rows
-                    .first()
-                    .and_then(|row| row.get(i))
-                    .map(as_str)
-                    .and_then(|s| parse_ts(&s))
-            };
-            (get(0), get(1))
-        }
+        Some(cast) => match run_query(
+            c,
+            &format!(
+                "SELECT CAST(min(_t) AS VARCHAR), CAST(max(_t) AS VARCHAR) FROM (SELECT {cast} AS _t FROM _mapped)"
+            ),
+            1,
+        ) {
+            Ok(r) => {
+                let get = |i: usize| {
+                    r.rows
+                        .first()
+                        .and_then(|row| row.get(i))
+                        .map(as_str)
+                        .and_then(|s| parse_ts(&s))
+                };
+                (get(0), get(1))
+            }
+            Err(e) => {
+                warnings.push(format!("time range not read: {e}"));
+                (None, None)
+            }
+        },
         None => (None, None),
     };
     Ok(IngestReport {

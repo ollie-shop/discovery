@@ -322,8 +322,8 @@ impl DiscoveryMcp {
         rows per table, mapped / props / dropped columns and time range, then funnel step counts and \
         segment sizes. `ok` is false, with `problems`, when a source fails or loads no rows or a funnel or \
         segment rule fails. Call it after discovery_profile_validate and before discovery_run with a new \
-        or changed profile.",
-        annotations(read_only_hint = true)
+        or changed profile. It runs the profile's data sources (commands, MCP servers, HTTP requests) as \
+        a run would."
     )]
     async fn discovery_profile_test(
         &self,
