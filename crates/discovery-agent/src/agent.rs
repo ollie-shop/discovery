@@ -478,7 +478,11 @@ impl LoopState {
         }
         for c in out.content {
             if let ToolContent::Image { media_type, data } = c {
-                if allow_images && self.images_used < rt.max_images {
+                if !allow_images {
+                    content.push(ToolResultContent::Text {
+                        text: IMAGE_NOT_VIEWABLE.into(),
+                    });
+                } else if self.images_used < rt.max_images {
                     self.images_used += 1;
                     content.push(ToolResultContent::Image { media_type, data });
                 } else {
@@ -501,6 +505,12 @@ impl LoopState {
         content
     }
 }
+
+/// Stands in for a tool's image when the provider cannot pass images (ADR 0019). It must not read
+/// like a limit that runs out, or the model keeps taking screenshots to look at.
+const IMAGE_NOT_VIEWABLE: &str = "[image not shown: this model cannot view images. A screenshot is still saved as \
+     evidence (its id is above) for the report's readers; judge the page with browser_snapshot (text and \
+     structure) and browser_measure (sizes and positions) instead.]";
 
 /// Execute calls: consecutive read-only calls run concurrently, others one at a time, `finish`
 /// last. Results are returned in the original order.

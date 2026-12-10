@@ -31,7 +31,8 @@
 //!   others (never the reply text, session ids, the login's expiry or denied tool calls), the
 //!   wall-clock time of the call and `claude --version`.
 //!
-//! Images cannot be passed and are rendered as `[image omitted]`. Timeout: `timeout_secs`
+//! Images cannot be passed (`images: false`): the agent loop tells the model so instead of
+//! sending them (ADR 0019), and any that still arrive are rendered as `[image omitted]`. Timeout: `timeout_secs`
 //! from [`LlmConfig`] (`DISCOVERY_CLAUDE_CODE_TIMEOUT`, default 900s). Binary:
 //! `DISCOVERY_CLAUDE_BIN` (default `claude` on `PATH`).
 

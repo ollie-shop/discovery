@@ -71,6 +71,9 @@ pub struct PromptInputs<'a> {
     pub goal: Option<&'a str>,
     pub coverage: &'a DataCoverage,
     pub tools: &'a ToolRegistry,
+    /// Whether the model can view images (the provider's `images` capability). Templates use it
+    /// to stop asking a model that can't for visual judgement (ADR 0019).
+    pub images: bool,
 }
 
 fn caps(profile: &ProfileBrief) -> (u32, u32) {
@@ -88,10 +91,11 @@ fn caps(profile: &ProfileBrief) -> (u32, u32) {
 }
 
 /// Template variables shared by every role template.
-pub fn template_context(role: &str, profile: &ProfileBrief) -> Value {
+pub fn template_context(role: &str, profile: &ProfileBrief, images: bool) -> Value {
     let (highlight_cap, taster_findings_cap) = caps(profile);
     json!({
         "role": role,
+        "images": images,
         "highlight_cap": highlight_cap,
         "taster_findings_cap": taster_findings_cap,
         "currency": profile.currency.clone().unwrap_or_default(),
@@ -101,7 +105,7 @@ pub fn template_context(role: &str, profile: &ProfileBrief) -> Value {
 
 /// Build the full system prompt for a role.
 pub fn system_prompt(inp: &PromptInputs<'_>) -> anyhow::Result<String> {
-    let ctx = template_context(inp.role, inp.profile);
+    let ctx = template_context(inp.role, inp.profile, inp.images);
     let mut out = render(BASE, &ctx)?;
     out.push('\n');
     match role_template(inp.role) {
@@ -316,6 +320,7 @@ mod tests {
                 goal: Some("lift mobile conversion"),
                 coverage: &DataCoverage::default(),
                 tools: &tools,
+                images: true,
             })
             .unwrap();
             assert!(p.contains(&format!("Your role: **{role}**")));
@@ -323,6 +328,33 @@ mod tests {
             assert_eq!(p.contains("JUDGE-ADDENDUM"), role == "judge");
             assert!(p.contains("shop.example.com"));
             assert!(p.find("# Operating rules").unwrap() < p.find("# This run").unwrap());
+        }
+    }
+
+    #[test]
+    fn browsing_roles_are_told_when_the_model_cannot_view_screenshots() {
+        let profile = ProfileBrief::default();
+        let target = TargetContext::from_input("https://shop.example.com/cart");
+        let tools = crate::BoardToolkit::default().registry();
+        let render = |role, images| {
+            system_prompt(&PromptInputs {
+                role,
+                phase: Phase::Taste,
+                profile: &profile,
+                knowledge: &NoKnowledge,
+                target: &target,
+                goal: None,
+                coverage: &DataCoverage::default(),
+                tools: &tools,
+                images,
+            })
+            .unwrap()
+        };
+        for role in ["taster", "recon", "drafter"] {
+            let blind = render(role, false);
+            assert!(blind.contains("cannot view"), "{role}: {blind}");
+            assert!(blind.contains("`browser_measure`"), "{role}");
+            assert!(!render(role, true).contains("cannot view"), "{role}");
         }
     }
 }

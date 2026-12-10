@@ -16,8 +16,8 @@ use crate::run::Phase;
 use crate::target::TargetContext;
 use crate::usage::Usage;
 
-/// `0.2` added `run.phase_stats` (ADR 0017).
-pub const SCHEMA_VERSION: &str = "0.2";
+/// `0.2` added `run.phase_stats` (ADR 0017). `0.3` added `observations[].basis` (ADR 0019).
+pub const SCHEMA_VERSION: &str = "0.3";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

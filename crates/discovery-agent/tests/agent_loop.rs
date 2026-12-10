@@ -325,6 +325,30 @@ async fn image_budget_caps_images_in_history() {
 }
 
 #[tokio::test]
+async fn a_provider_without_images_is_told_it_cannot_view_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let shot = Arc::new(FnTool::new("shot", "browser", false, |_, _| {
+        Ok(ToolOutput::text("Saved screenshot as evidence E-001").with_image("image/png", PNG_1X1))
+    }));
+    let mut blind = Arc::into_inner(Scripted::new(vec![
+        calls(vec![tool_use("a", "shot", json!({}))]),
+        finish("done"),
+    ]))
+    .unwrap();
+    blind.images = false;
+    let llm = Arc::new(blind);
+    let rt = runtime(llm.clone(), run_context(dir.path()));
+    run_agent(spec(registry(vec![shot])), &rt).await;
+    // From the first screenshot: no image, and nothing that reads like a budget to wait out.
+    let first = &last_results(&llm.requests()[1])[0].2;
+    assert!(!first.contains("<image>"), "{first}");
+    assert!(!first.contains("budget"), "{first}");
+    assert!(first.contains("cannot view images"), "{first}");
+    assert!(first.contains("browser_snapshot") && first.contains("browser_measure"));
+    assert!(first.contains("E-001"), "the evidence id stays: {first}");
+}
+
+#[tokio::test]
 async fn retryable_errors_are_retried() {
     let dir = tempfile::tempdir().unwrap();
     let llm = Scripted::new(vec![
