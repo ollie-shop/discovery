@@ -73,6 +73,10 @@ pub struct BrowserConfig {
     pub forbidden_patterns: Vec<String>,
     /// Field descriptors (name, id, label, autocomplete, placeholder) of payment inputs.
     pub payment_field_patterns: Vec<String>,
+    /// Field descriptors of other fields the guard refuses to type into, such as a tax id.
+    /// Empty by default. Same two forms as `forbidden_patterns`; profile entries are always
+    /// regexes: see [`BrowserConfig::add_profile_forbidden_fields`].
+    pub forbidden_field_patterns: Vec<String>,
     /// Hosts whose requests are aborted (host or any subdomain). Analytics by default, so
     /// tasting does not pollute the target's own data.
     pub block_hosts: Vec<String>,
@@ -111,6 +115,7 @@ impl Default for BrowserConfig {
             allow_transactions: false,
             forbidden_patterns: default_forbidden_patterns(),
             payment_field_patterns: default_payment_field_patterns(),
+            forbidden_field_patterns: vec![],
             block_hosts: default_block_hosts(),
             allowed_hosts: vec![],
             default_device: "desktop".into(),
@@ -132,16 +137,12 @@ impl BrowserConfig {
     /// Add a profile's `[browser].forbidden` entries. Profiles write regexes, so each entry
     /// becomes a `re:` pattern (an entry that already starts with `re:` is kept as is).
     pub fn add_profile_forbidden(&mut self, patterns: &[String]) {
-        for p in patterns {
-            let p = if p.starts_with("re:") {
-                p.clone()
-            } else {
-                format!("re:{p}")
-            };
-            if !self.forbidden_patterns.contains(&p) {
-                self.forbidden_patterns.push(p);
-            }
-        }
+        add_regexes(&mut self.forbidden_patterns, patterns);
+    }
+
+    /// Add a profile's `[browser].forbidden_fields` entries, as regexes the same way.
+    pub fn add_profile_forbidden_fields(&mut self, patterns: &[String]) {
+        add_regexes(&mut self.forbidden_field_patterns, patterns);
     }
 
     /// Resolve a device spec (`desktop`, `mobile`, `tablet`, or a device name) into a
@@ -187,6 +188,20 @@ impl BrowserConfig {
             None
         };
         (device, ua)
+    }
+}
+
+/// Append profile entries to a guard list as `re:` patterns, skipping ones already there.
+fn add_regexes(list: &mut Vec<String>, patterns: &[String]) {
+    for p in patterns {
+        let p = if p.starts_with("re:") {
+            p.clone()
+        } else {
+            format!("re:{p}")
+        };
+        if !list.contains(&p) {
+            list.push(p);
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 //! Transaction guard: the taster never places orders or enters payment data unless the
-//! operator explicitly allows it (`allow_transactions`).
+//! operator explicitly allows it (`allow_transactions`). It also refuses typing into fields the
+//! configuration forbids (`forbidden_field_patterns`, e.g. a profile's tax-id field).
 //!
 //! Texts are normalized (lowercase, accents stripped, punctuation → spaces) and plain
 //! patterns match on word boundaries, so `"Finalizar Compra"`, `"FINALIZAR-COMPRA"` and
@@ -82,6 +83,7 @@ pub struct TransactionGuard {
     allow: bool,
     forbidden: Vec<Matcher>,
     payment_fields: Vec<Matcher>,
+    forbidden_fields: Vec<Matcher>,
 }
 
 impl TransactionGuard {
@@ -95,6 +97,11 @@ impl TransactionGuard {
                 .collect(),
             payment_fields: cfg
                 .payment_field_patterns
+                .iter()
+                .filter_map(|p| Matcher::parse(p))
+                .collect(),
+            forbidden_fields: cfg
+                .forbidden_field_patterns
                 .iter()
                 .filter_map(|p| Matcher::parse(p))
                 .collect(),
@@ -133,6 +140,9 @@ impl TransactionGuard {
 
     /// Check typing. `field_texts`: description + field name/id/label/autocomplete/placeholder;
     /// `submit_texts`: texts of the form's submit buttons when `submit` (Enter) is requested.
+    /// The field texts are checked against the payment-field list and the forbidden-field list
+    /// (`forbidden_field_patterns`, from a profile's `forbidden_fields`); the typed text only
+    /// against the card-number check.
     pub fn check_type(
         &self,
         field_texts: &[&str],
@@ -146,6 +156,14 @@ impl TransactionGuard {
             return Err(format!(
                 "transaction guard: typing into payment fields (card number, CVV/security code, expiry, \
                  card holder) is blocked (matched \"{pattern}\" in \"{}\"). {STOP_ADVICE}",
+                clip(text, 120)
+            ));
+        }
+        if let Some((pattern, text)) = first_match(&self.forbidden_fields, field_texts) {
+            return Err(format!(
+                "transaction guard: this run forbids typing into this field (matched \"{pattern}\" \
+                 in \"{}\"). Leave it empty: take a browser_screenshot, note what the field asks \
+                 for and record it as an observation instead.",
                 clip(text, 120)
             ));
         }
@@ -448,6 +466,51 @@ mod tests {
             TransactionGuard::new(&cfg)
                 .check_click(&["Finalizar a compra"])
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn profile_field_entries_block_typing_into_matching_fields_only() {
+        let mut cfg = BrowserConfig::default();
+        cfg.add_profile_forbidden_fields(&[r"\bcpf\b".into(), "re:documento".into()]);
+        assert_eq!(
+            cfg.forbidden_field_patterns,
+            [r"re:\bcpf\b", "re:documento"]
+        );
+        let g = TransactionGuard::new(&cfg);
+        // label, name attribute, placeholder, the agent's description
+        for field in [
+            &["textbox", "CPF"][..],
+            &["field", "cpf"],
+            &["000.000.000-00", "CPF / CNPJ"],
+            &["Documento (CPF) textbox"],
+        ] {
+            let err = g.check_type(field, "123", &[]).unwrap_err();
+            assert!(
+                err.contains("forbids typing into this field") && !err.contains("card"),
+                "{field:?}: {err}"
+            );
+        }
+        for field in [&["E-mail"][..], &["field", "cpfx"], &["Nome completo"]] {
+            assert!(g.check_type(field, "x", &[]).is_ok(), "{field:?}");
+        }
+        // the list is for fields: a click on a "CPF" label is not blocked by it
+        assert!(g.check_click(&["CPF"]).is_ok());
+        // empty by default
+        assert!(guard().check_type(&["CPF"], "123", &[]).is_ok());
+    }
+
+    #[test]
+    fn allow_transactions_lifts_forbidden_fields() {
+        let mut cfg = BrowserConfig {
+            allow_transactions: true,
+            ..Default::default()
+        };
+        cfg.add_profile_forbidden_fields(&[r"\bcpf\b".into()]);
+        assert!(
+            TransactionGuard::new(&cfg)
+                .check_type(&["CPF"], "1", &[])
+                .is_ok()
         );
     }
 
