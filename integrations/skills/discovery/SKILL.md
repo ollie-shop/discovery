@@ -18,7 +18,9 @@ prototype/draft) with whatever LLM it is configured for.
   phases?, data_dir?, sources?}` → `discovery_status {run_id}` until finished → `discovery_report
   {run_id, format: "json"|"md"}`. Other tools: `discovery_runs`, `discovery_profiles`,
   `discovery_knowledge_search`, `discovery_knowledge_read`, `discovery_data_query`,
-  `discovery_schema`, `discovery_review`.
+  `discovery_schema`, `discovery_review`, and `discovery_profile_validate {profile}` /
+  `discovery_profile_test {profile, target, data_dir?, sources?, range?}` to check a profile and
+  what its data sources load (no model) before a run.
 - CLI: `discovery run -t <target> -p <profile> -g "<goal>" -n` (headless; prints the report
   path), then read `<run>/report.json`. `discovery report latest --format md` prints the
   human report. `discovery doctor` diagnoses setup (LLM key, browser, node).

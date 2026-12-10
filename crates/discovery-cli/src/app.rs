@@ -172,17 +172,23 @@ fn browser_config(
     cfg
 }
 
-/// Load everything needed for a run. Prints nothing; returns warnings.
-pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
+/// The profile with `--data` and `--source` applied, the MCP servers it declares (started) and
+/// the resolved target: what a run and `discovery profiles test` both need before any data.
+pub struct Loaded {
+    pub profile: Profile,
+    pub mcp: Option<McpManager>,
+    pub target: TargetContext,
+    pub warnings: Vec<String>,
+}
+
+/// Load the profile `args` names (or the default for the target), apply `--data` and
+/// `--source`, start its MCP servers and resolve the target through it.
+pub async fn load_profile_and_target(args: &RunArgs, cfg: &Config) -> anyhow::Result<Loaded> {
     let target_input = args
         .target
         .clone()
         .ok_or_else(|| anyhow::anyhow!("missing --target (a URL, host, store id or local app)"))?;
     let mut warnings = vec![];
-
-    // LLM
-    let model = args.model.clone().or_else(|| cfg.model.clone());
-    let (llm, model_spec, model_id) = resolve_llm(model.as_deref())?;
 
     // Profile
     let profile_name = args
@@ -243,6 +249,51 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
         bridge.as_ref().map(|b| b as &dyn ResolverBackend),
     )
     .await?;
+    Ok(Loaded {
+        profile,
+        mcp,
+        target,
+        warnings,
+    })
+}
+
+/// The data window: `--range`, else the config, else the profile, else 30 days, ending today.
+pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> DateRange {
+    let range_s = args
+        .range
+        .clone()
+        .or_else(|| cfg.range.clone())
+        .or_else(|| profile.manifest.data.range.clone())
+        .unwrap_or_else(|| "30d".into());
+    let days = parse_range_days(&range_s).unwrap_or(30).max(1);
+    let today = Utc::now().date_naive();
+    DateRange::new(today - Duration::days(days as i64), today)
+}
+
+/// Settings every data source of `profile` gets: relative paths resolve against its directory.
+pub fn source_settings(profile: &Profile) -> Value {
+    json!({ "base_dir": profile.root })
+}
+
+/// How [`DataWorkspace::finalize`] derives features for `profile`.
+pub fn feature_spec(profile: &Profile) -> anyhow::Result<FeatureSpec> {
+    Ok(serde_json::from_value(json!({
+        "step_order": profile.methodology.journey_steps,
+    }))?)
+}
+
+/// Load everything needed for a run. Prints nothing; returns warnings.
+pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
+    // LLM
+    let model = args.model.clone().or_else(|| cfg.model.clone());
+    let (llm, model_spec, model_id) = resolve_llm(model.as_deref())?;
+
+    let Loaded {
+        profile,
+        mcp,
+        target,
+        mut warnings,
+    } = load_profile_and_target(args, cfg).await?;
 
     // Run directory + context
     let out = out_dir(args.out.clone(), cfg);
@@ -268,15 +319,7 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
     };
 
     // Data range
-    let range_s = args
-        .range
-        .clone()
-        .or_else(|| cfg.range.clone())
-        .or_else(|| profile.manifest.data.range.clone())
-        .unwrap_or_else(|| "30d".into());
-    let days = parse_range_days(&range_s).unwrap_or(30).max(1);
-    let today = Utc::now().date_naive();
-    let range = DateRange::new(today - Duration::days(days as i64), today);
+    let range = data_range(args, cfg, &profile);
 
     // Engine config
     let phases = parse_phases(&args.phases)?;
@@ -350,7 +393,7 @@ async fn ingest(p: &Prepared) -> anyhow::Result<(Option<ToolRegistry>, DataCover
         range: p.range,
         mcp: bridge.as_ref().map(|b| b as &dyn McpCaller),
         cache_dir: p.run.paths.data_dir().join("cache"),
-        settings: json!({ "base_dir": p.profile.root }),
+        settings: source_settings(&p.profile),
     };
     ev.info(format!(
         "data: ingesting {} source(s) for {}..{}",
@@ -381,10 +424,7 @@ async fn ingest(p: &Prepared) -> anyhow::Result<(Option<ToolRegistry>, DataCover
             ev.log(LogLevel::Warn, format!("data source {}: {w}", o.id));
         }
     }
-    let spec: FeatureSpec = serde_json::from_value(json!({
-        "step_order": p.profile.methodology.journey_steps,
-    }))?;
-    ws.finalize(&spec)?;
+    ws.finalize(&feature_spec(&p.profile)?)?;
     let coverage = ws.coverage()?;
     ev.info(format!(
         "data: coverage level {:?}, {} table(s)",

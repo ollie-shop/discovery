@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use anyhow::{Context, anyhow, bail};
-use chrono::{NaiveDateTime, TimeZone, Utc};
+use chrono::{DateTime, NaiveDateTime, TimeZone, Utc};
 use discovery_core::report::{DataCoverage, DataLevel, TableCoverage};
 use duckdb::Connection;
 use serde::{Deserialize, Serialize};
@@ -60,6 +60,12 @@ pub struct IngestReport {
     /// Source columns dropped by the PII scrubber.
     pub dropped_columns: Vec<String>,
     pub warnings: Vec<String>,
+    /// Earliest and latest value of the table's time column among the rows this ingestion
+    /// loaded (`None` when the table has no time column or no row has a time).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_ts: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_ts: Option<DateTime<Utc>>,
 }
 
 /// How derived features are built by [`DataWorkspace::finalize`].
@@ -909,12 +915,17 @@ fn ingest_staged(
     let mapped_types: BTreeMap<String, String> = describe(c, "_mapped")?.into_iter().collect();
     let mut insert_cols = Vec::new();
     let mut casts = Vec::new();
+    let mut ts_cast = None;
     for (col, target) in def.columns {
         let Some(src_type) = mapped_types.get(*col) else {
             continue;
         };
+        let cast = cast_expr(&ident(col), src_type, target, col);
+        if def.ts_column == Some(*col) {
+            ts_cast = Some(cast.clone());
+        }
         insert_cols.push(ident(col));
-        casts.push(cast_expr(&ident(col), src_type, target, col));
+        casts.push(cast);
     }
     let n = c
         .execute(
@@ -934,6 +945,28 @@ fn ingest_staged(
     if !dropped.is_empty() {
         warnings.push(format!("PII columns dropped: {}", dropped.join(", ")));
     }
+    // Time range of what this source loaded: the canonical rows don't record their source, so
+    // it can't be read back from the table later.
+    let (min_ts, max_ts) = match &ts_cast {
+        Some(cast) => {
+            let r = run_query(
+                c,
+                &format!(
+                    "SELECT CAST(min(_t) AS VARCHAR), CAST(max(_t) AS VARCHAR) FROM (SELECT {cast} AS _t FROM _mapped)"
+                ),
+                1,
+            )?;
+            let get = |i: usize| {
+                r.rows
+                    .first()
+                    .and_then(|row| row.get(i))
+                    .map(as_str)
+                    .and_then(|s| parse_ts(&s))
+            };
+            (get(0), get(1))
+        }
+        None => (None, None),
+    };
     Ok(IngestReport {
         table: def.name.to_string(),
         source_id: source_id.to_string(),
@@ -942,6 +975,8 @@ fn ingest_staged(
         props_columns,
         dropped_columns: dropped,
         warnings,
+        min_ts,
+        max_ts,
     })
 }
 

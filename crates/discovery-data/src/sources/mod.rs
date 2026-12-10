@@ -150,6 +150,10 @@ pub struct SourceOutcome {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     pub duration_ms: u64,
+    /// Each ingestion this source made, in order: rows, mapped, props and dropped columns and
+    /// time range per table load.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reports: Vec<IngestReport>,
 }
 
 impl SourceOutcome {
@@ -165,6 +169,7 @@ impl SourceOutcome {
         *self.tables.entry(rep.table.clone()).or_default() += rep.rows;
         self.warnings
             .extend(rep.warnings.iter().map(|w| format!("{}: {w}", rep.table)));
+        self.reports.push(rep.clone());
     }
 
     /// One line for logs / TUI (no secrets).

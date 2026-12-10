@@ -89,7 +89,7 @@ async fn dispatch(cli: Cli) -> anyhow::Result<i32> {
             Ok(0)
         }
         Command::Profiles { cmd } => {
-            commands::cmd_profiles(cmd, &cfg)?;
+            commands::cmd_profiles(cmd, &cfg).await?;
             Ok(0)
         }
         Command::Knowledge { cmd } => {
