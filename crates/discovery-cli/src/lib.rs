@@ -6,4 +6,5 @@ pub mod cli;
 pub mod commands;
 pub mod config;
 pub mod mcp_server;
+pub mod platform_hint;
 pub mod run;

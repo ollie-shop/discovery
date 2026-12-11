@@ -1,9 +1,9 @@
 ---
-name: commerce/design-judging-rubric
+name: core/design-judging-rubric
 description: Rubric for judging a proposed or drafted UI change, with a functional gate (fails, does not score) plus six pillars (typography, hierarchy and action, layout and spacing, color and contrast, consistency, states and feedback), anchors, a blind pairwise judge prompt and JSON output. Advisory only.
 phases: [judge, prototype, draft]
 roles: [judge, prototyper]
-industries: [commerce]
+industries: [any]
 always: false
 audience: public
 priority: 40
@@ -21,8 +21,8 @@ Use this to judge a **drafted or prototyped UI change** (before/after screenshot
 
 A variant failing here loses on a functional defect, recorded separately from design (mixing them makes verdicts incomparable).
 
-- [ ] All mandatory content from the brief is present (items, consistent totals across steps, payment methods, specified error states).
-- [ ] Declared interactions work (switching a payment method switches the panel, collapsibles open and close, the form validates).
+- [ ] All mandatory content from the brief is present (in a checkout: items, consistent totals across steps, payment methods; specified error states).
+- [ ] Declared interactions work (switching an option switches its panel, collapsibles open and close, the form validates).
 - [ ] No layout break at 360 px and 1280 px (no horizontal overflow).
 - [ ] Links and buttons go where they say; labels do not contradict their destination.
 
@@ -32,9 +32,9 @@ Interaction defects are only claimed from a transcript; with none, write "no tra
 
 | Key | Look at | Anchors |
 |---|---|---|
-| `typography` | at least 3 distinct levels; body at least 14 px on mobile, inputs at least 16 px; weights with roles; tabular digits for prices; line-height 1.4-1.6 | 2 one size, illegible; 5 a scale without roles; 8 consistent scale; 10 type carries the hierarchy alone |
+| `typography` | at least 3 distinct levels; body at least 14 px on mobile, inputs at least 16 px; weights with roles; tabular digits for numbers and prices; line-height 1.4-1.6 | 2 one size, illegible; 5 a scale without roles; 8 consistent scale; 10 type carries the hierarchy alone |
 | `hierarchy_action` | the step's primary action is the strongest element above the fold (squint test: in 5 s, is the next step obvious?); one primary per page; summary does not compete; reachable on mobile | 2 CTA lost; 5 visible but competing; 8 CTA dominates; 10 the flow guides the eye |
-| `layout_spacing` | spacing on a 4/8 px scale; groups separated (identification, address, shipping, payment); one alignment axis; touch targets at least 44 px; comfortable density | 2 random or cramped; 5 groups, irregular rhythm; 8 consistent, right air; 10 impeccable rhythm |
+| `layout_spacing` | spacing on a 4/8 px scale; groups separated (in a checkout: identification, address, shipping, payment); one alignment axis; touch targets at least 44 px; comfortable density | 2 random or cramped; 5 groups, irregular rhythm; 8 consistent, right air; 10 impeccable rhythm |
 | `color_contrast` | semantic roles stable (primary = action, error = error, success = confirmation); WCAG AA: 4.5:1 text, 3:1 large text and components; error never color-only; lean palette | 2 decorative, fails contrast; 5 roles ok, AA fails on small text; 8 AA passes, clear semantics; 10 palette with intent |
 | `consistency` | buttons, fields, radii, shadows, icons identical across steps; same progress indicator; uniform microcopy; same vocabulary | 2 each step looks like a different site; 5 deviations; 8 minimal deviations; 10 a design system is perceptible |
 | `states_feedback` | errors anchored to the field (border, icon, directing text); visible focus on everything interactive; distinct disabled and loading states; dynamic changes announced (aria-live for totals, role alert for errors) | 2 errors loose, focus invisible; 5 errors ok, rest partial; 8 every state present; 10 states guide recovery |
@@ -49,7 +49,7 @@ Machine-checkable today: contrast (fully), no horizontal overflow at 360 px, vis
 - **Restraint**: when copying a reference, reorder, re-token and re-word; do not re-architect. Moving a control between steps is a redesign, not a copy. Carry the rule, not the value: re-derive each value from the target's own context.
 - **Scope of change**: the draft changes only what the hypothesis touches. Unrelated changes are a defect.
 - **Real content**: longest realistic values (four-line address, 90-character product name, 40 items).
-- **Before/after screenshots** at the same viewport, with the segment's conditions (device, branch from `commerce/checkout-scenarios`).
+- **Before/after screenshots** at the same viewport, with the segment's conditions (device, and in commerce the branch from `commerce/checkout-scenarios`).
 
 ## Judge protocol
 

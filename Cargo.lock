@@ -900,6 +900,7 @@ dependencies = [
  "discovery-ai-tui",
  "dotenvy",
  "open",
+ "reqwest",
  "rmcp",
  "serde",
  "serde_json",

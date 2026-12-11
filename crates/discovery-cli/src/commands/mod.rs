@@ -161,7 +161,8 @@ pub fn cmd_knowledge(cmd: KnowledgeCmd, cfg: &Config) -> anyhow::Result<()> {
     match cmd {
         KnowledgeCmd::List { profile } => {
             let kb = knowledge_for(profile.as_deref(), cfg)?;
-            for p in kb.packs() {
+            // with a profile, only the packs its industry filter indexes
+            for p in kb.relevant_packs() {
                 println!("{:<34} {}", p.id, p.description);
             }
         }

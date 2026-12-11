@@ -110,7 +110,7 @@ name = "acme"                 # required; should equal the directory name
 version = "0.1.0"
 description = "ACME checkout"
 extends = ["vtex"]            # names or relative paths, base first
-industry = "commerce"         # any (default) | commerce | saas | ...: filters knowledge packs
+industry = "commerce"         # any (default) | commerce | saas | ...: filters knowledge packs (any = only industry-agnostic ones)
 currency = "BRL"              # ISO 4217
 locale = "pt-BR"
 audience = "private"          # public (default) | private
@@ -550,11 +550,21 @@ A profile describes the experience; none of the open ones brings data. Add it wi
 | `commerce` | generic | ticket band, payment, shipping, coupon, user type; six personas and nine flow types with SQL rules and falsifiers; `checkout` (primary) and `ga4` funnels; ladder `config → theme → component → backend → platform`; commerce shoppers |
 | `shopify` | commerce | handle/host target resolution, public checkout notes |
 | `vtex` | commerce | account/host target resolution, public checkout notes |
-| `saas` | generic | primary `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
+| `saas` (experimental) | generic | primary `signup` funnel (signup → activation → subscription), trial / self-serve / sales-led / returning-admin personas |
 
 Each lives in `crates/discovery-profile/profiles/<name>/` with its own README (to add one, run
 `discovery profiles new <name>` from `crates/discovery-profile/`). A CI test parses and validates every one
 and asserts that open profiles stay `audience: public`.
+
+`saas` is experimental: the core packs still lean on commerce (sizing, measurement and
+segmentation examples, the synthetic shopper protocol), and only one pack, `saas/onboarding-heuristics`, is written for software
+products. Expect commerce vocabulary in its runs until the core packs are generalised.
+
+A URL target runs as `commerce` unless you pick a profile. Every commerce run indexes two short
+recognition packs, `platform/vtex` and `platform/shopify`, so recon can name the platform; the deep
+platform packs stay in the `vtex` and `shopify` profiles. On plain `commerce`, the CLI also fetches
+the target's first page once (a few seconds at most, silent on failure) and, when it carries two
+platform signals, prints `platform: looks like VTEX (…): rerun with -p vtex …`.
 
 ## CLI, validation and schema
 

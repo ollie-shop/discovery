@@ -104,18 +104,17 @@ impl Pack {
                 .any(|p| p == "all" || Phase::parse(p).map(|x| x == phase).unwrap_or(false))
     }
 
-    /// `industry = None` matches everything.
+    /// `industry = None` matches everything. `any` (an industry-agnostic profile) matches only
+    /// industry-agnostic packs; another industry matches its own packs and agnostic ones.
     pub fn matches_industry(&self, industry: Option<&str>) -> bool {
         match industry {
             None => true,
             Some(ind) => {
-                let ind = ind.to_ascii_lowercase();
-                ind == "any"
-                    || self.industries.is_empty()
+                self.industries.is_empty()
                     || self
                         .industries
                         .iter()
-                        .any(|i| i == "any" || i.eq_ignore_ascii_case(&ind))
+                        .any(|i| i == "any" || i.eq_ignore_ascii_case(ind))
             }
         }
     }
@@ -417,7 +416,8 @@ impl KnowledgeBase {
         kb
     }
 
-    /// Filter indexes/search by industry (`any` or `None` = no filtering).
+    /// Filter indexes/search by industry. `None` = no filtering; `any` = industry-agnostic
+    /// packs only (see [`Pack::matches_industry`]).
     pub fn with_industry(mut self, industry: Option<&str>) -> Self {
         self.set_industry(industry);
         self
@@ -425,8 +425,8 @@ impl KnowledgeBase {
 
     pub fn set_industry(&mut self, industry: Option<&str>) {
         self.industry = industry
-            .map(str::to_ascii_lowercase)
-            .filter(|i| i != "any" && !i.is_empty());
+            .map(|i| i.trim().to_ascii_lowercase())
+            .filter(|i| !i.is_empty());
     }
 
     pub fn industry(&self) -> Option<&str> {
@@ -455,6 +455,11 @@ impl KnowledgeBase {
 
     pub fn packs(&self) -> impl Iterator<Item = &Pack> {
         self.packs.iter().map(|p| p.as_ref())
+    }
+
+    /// The packs the industry filter lets into indexes and search.
+    pub fn relevant_packs(&self) -> impl Iterator<Item = &Pack> {
+        self.packs().filter(|p| self.relevant(p))
     }
 
     pub fn len(&self) -> usize {
