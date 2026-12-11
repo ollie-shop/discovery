@@ -269,7 +269,7 @@ pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> anyhow::Re
     } else {
         ("30d", "default range")
     };
-    DateRange::parse(range_s).context(from)
+    DateRange::parse_ending(range_s, chrono::Utc::now().date_naive()).context(from)
 }
 
 /// Settings every data source of `profile` gets: relative paths resolve against its directory.
