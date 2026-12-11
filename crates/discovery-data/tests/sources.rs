@@ -288,3 +288,49 @@ async fn mcp_and_command_sources() {
     let out = ingest_all(&sources[..1], &ctx(&target, dir.path(), None), &ws).await;
     assert!(out[0].error.as_deref().unwrap().contains("no MCP"));
 }
+
+#[tokio::test]
+async fn a_source_keeps_each_load_with_its_columns_and_time_range() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("events.csv"),
+        "event_id,session_id,ts,name,step,coupon_code,email\n\
+         e1,s1,2026-10-03 09:00:00,page_view,cart,,a@example.test\n\
+         e2,s1,2026-10-05 18:30:00,page_view,payment,SAVE10,\n",
+    )
+    .unwrap();
+    // `orders.csv` has no time column mapped onto `conversions.ts`, so no range.
+    std::fs::write(dir.path().join("orders.csv"), "order_id,total\no1,10.5\n").unwrap();
+    let target = TargetContext::from_input("shop.test");
+    let ws = DataWorkspace::in_memory().unwrap();
+    let sources = [
+        json!({"type": "files", "id": "web", "path": dir.path().join("events.csv").to_string_lossy()}),
+        json!({"type": "files", "id": "orders", "table": "conversions",
+               "path": dir.path().join("orders.csv").to_string_lossy(),
+               "columns": {"conversion_id": "order_id", "value": "total"}}),
+    ];
+    let out = ingest_all(&sources, &ctx(&target, dir.path(), None), &ws).await;
+
+    assert!(out[0].ok(), "{:?}", out[0]);
+    assert_eq!(out[0].reports.len(), 1);
+    let ev = &out[0].reports[0];
+    assert_eq!((ev.table.as_str(), ev.rows), ("events", 2));
+    for c in ["event_id", "session_id", "ts", "name", "step"] {
+        assert!(ev.mapped.contains(&c.to_string()), "{c} in {:?}", ev.mapped);
+    }
+    assert_eq!(ev.props_columns, vec!["coupon_code".to_string()]);
+    assert_eq!(ev.dropped_columns, vec!["email".to_string()]);
+    assert_eq!(
+        ev.min_ts.map(|t| t.to_string()).as_deref(),
+        Some("2026-10-03 09:00:00 UTC")
+    );
+    assert_eq!(
+        ev.max_ts.map(|t| t.to_string()).as_deref(),
+        Some("2026-10-05 18:30:00 UTC")
+    );
+
+    assert!(out[1].ok(), "{:?}", out[1]);
+    let conv = &out[1].reports[0];
+    assert_eq!((conv.table.as_str(), conv.rows), ("conversions", 1));
+    assert_eq!((conv.min_ts, conv.max_ts), (None, None));
+}

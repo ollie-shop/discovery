@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use async_trait::async_trait;
-use chrono::{Duration, Utc};
 use discovery_agent::{AgentRuntime, DemoProvider, EngineConfig, EngineDeps, run_engine};
 use discovery_browser::{BrowserConfig, BrowserFactory, DraftMode};
 use discovery_core::event::LogLevel;
@@ -27,7 +26,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::cli::RunArgs;
 use crate::commands::{out_dir, profile_search};
-use crate::config::{Config, parse_range_days};
+use crate::config::Config;
 
 /// Everything decided before the run starts (errors here are printed before any UI).
 pub struct Prepared {
@@ -142,6 +141,7 @@ fn browser_config(
     cfg.headless = !args.headed;
     cfg.allow_transactions = args.allow_transactions || prefs.allow_transactions;
     cfg.add_profile_forbidden(&prefs.forbidden);
+    cfg.add_profile_forbidden_fields(&prefs.forbidden_fields);
     for h in &prefs.block_hosts {
         if !cfg.block_hosts.contains(h) {
             cfg.block_hosts.push(h.clone());
@@ -172,17 +172,23 @@ fn browser_config(
     cfg
 }
 
-/// Load everything needed for a run. Prints nothing; returns warnings.
-pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
+/// The profile with `--data` and `--source` applied, the MCP servers it declares (started) and
+/// the resolved target: what a run and `discovery profiles test` both need before any data.
+pub struct Loaded {
+    pub profile: Profile,
+    pub mcp: Option<McpManager>,
+    pub target: TargetContext,
+    pub warnings: Vec<String>,
+}
+
+/// Load the profile `args` names (or the default for the target), apply `--data` and
+/// `--source`, start its MCP servers and resolve the target through it.
+pub async fn load_profile_and_target(args: &RunArgs, cfg: &Config) -> anyhow::Result<Loaded> {
     let target_input = args
         .target
         .clone()
         .ok_or_else(|| anyhow::anyhow!("missing --target (a URL, host, store id or local app)"))?;
     let mut warnings = vec![];
-
-    // LLM
-    let model = args.model.clone().or_else(|| cfg.model.clone());
-    let (llm, model_spec, model_id) = resolve_llm(model.as_deref())?;
 
     // Profile
     let profile_name = args
@@ -243,6 +249,57 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
         bridge.as_ref().map(|b| b as &dyn ResolverBackend),
     )
     .await?;
+    Ok(Loaded {
+        profile,
+        mcp,
+        target,
+        warnings,
+    })
+}
+
+/// The data window: `--range`, else the config, else the profile, else 30 days, in the forms
+/// [`DateRange::parse_ending`] takes. An invalid value is an error wherever it comes from, not a
+/// silent 30 days.
+pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> anyhow::Result<DateRange> {
+    let (range_s, from) = if let Some(r) = &args.range {
+        (r.as_str(), "--range")
+    } else if let Some(r) = &cfg.range {
+        (r.as_str(), "config `range`")
+    } else if let Some(r) = &profile.manifest.data.range {
+        (r.as_str(), "profile `[data] range`")
+    } else {
+        ("30d", "default range")
+    };
+    DateRange::parse_ending(range_s, chrono::Utc::now().date_naive()).context(from)
+}
+
+/// Settings every data source of `profile` gets: relative paths resolve against its directory.
+pub fn source_settings(profile: &Profile) -> Value {
+    json!({ "base_dir": profile.root })
+}
+
+/// How [`DataWorkspace::finalize`] derives features for `profile`.
+pub fn feature_spec(profile: &Profile) -> anyhow::Result<FeatureSpec> {
+    Ok(serde_json::from_value(json!({
+        "step_order": profile.methodology.journey_steps,
+    }))?)
+}
+
+/// Load everything needed for a run. Prints nothing; returns warnings.
+pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
+    // LLM
+    let model = args.model.clone().or_else(|| cfg.model.clone());
+    let (llm, model_spec, model_id) = resolve_llm(model.as_deref())?;
+
+    let Loaded {
+        profile,
+        mcp,
+        target,
+        mut warnings,
+    } = load_profile_and_target(args, cfg).await?;
+
+    // Data range: checked before the run directory exists, so a bad value leaves nothing behind.
+    let range = data_range(args, cfg, &profile)?;
 
     // Run directory + context
     let out = out_dir(args.out.clone(), cfg);
@@ -266,17 +323,6 @@ pub async fn prepare(args: &RunArgs, cfg: &Config) -> anyhow::Result<Prepared> {
         cancel: CancellationToken::new(),
         settings: Arc::new(settings),
     };
-
-    // Data range
-    let range_s = args
-        .range
-        .clone()
-        .or_else(|| cfg.range.clone())
-        .or_else(|| profile.manifest.data.range.clone())
-        .unwrap_or_else(|| "30d".into());
-    let days = parse_range_days(&range_s).unwrap_or(30).max(1);
-    let today = Utc::now().date_naive();
-    let range = DateRange::new(today - Duration::days(days as i64), today);
 
     // Engine config
     let phases = parse_phases(&args.phases)?;
@@ -350,7 +396,7 @@ async fn ingest(p: &Prepared) -> anyhow::Result<(Option<ToolRegistry>, DataCover
         range: p.range,
         mcp: bridge.as_ref().map(|b| b as &dyn McpCaller),
         cache_dir: p.run.paths.data_dir().join("cache"),
-        settings: json!({ "base_dir": p.profile.root }),
+        settings: source_settings(&p.profile),
     };
     ev.info(format!(
         "data: ingesting {} source(s) for {}..{}",
@@ -381,10 +427,7 @@ async fn ingest(p: &Prepared) -> anyhow::Result<(Option<ToolRegistry>, DataCover
             ev.log(LogLevel::Warn, format!("data source {}: {w}", o.id));
         }
     }
-    let spec: FeatureSpec = serde_json::from_value(json!({
-        "step_order": p.profile.methodology.journey_steps,
-    }))?;
-    ws.finalize(&spec)?;
+    ws.finalize(&feature_spec(&p.profile)?)?;
     let coverage = ws.coverage()?;
     ev.info(format!(
         "data: coverage level {:?}, {} table(s)",
@@ -538,4 +581,73 @@ pub fn emit_failure(events: &EventBus, err: &anyhow::Error) {
         report_path: None,
         usage: Default::default(),
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use discovery_profile::ProfileSearch;
+
+    use super::*;
+
+    fn commerce() -> Profile {
+        Profile::load("commerce", &ProfileSearch::builtin_only()).unwrap()
+    }
+
+    #[test]
+    fn an_invalid_range_is_an_error_wherever_it_comes_from() {
+        let args = |r: Option<&str>| RunArgs {
+            range: r.map(str::to_string),
+            ..RunArgs::default()
+        };
+        let cfg = |r: Option<&str>| Config {
+            range: r.map(str::to_string),
+            ..Config::default()
+        };
+        let mut bad_profile = commerce();
+        bad_profile.manifest.data.range = Some("2q".into());
+
+        let e = data_range(&args(Some("3x")), &cfg(None), &commerce()).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("--range: invalid range unit in '3x'"),
+            "{e:#}"
+        );
+        let e = data_range(&args(None), &cfg(Some("abc")), &commerce()).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("config `range`: invalid range"),
+            "{e:#}"
+        );
+        let e = data_range(&args(None), &cfg(None), &bad_profile).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("profile `[data] range`: invalid range unit in '2q'"),
+            "{e:#}"
+        );
+
+        // The first value set wins, so a valid flag overrides a bad config.
+        let r = data_range(&args(Some("7d")), &cfg(Some("abc")), &bad_profile).unwrap();
+        assert_eq!((r.end - r.start).num_days(), 7);
+        // Nothing set: 30 days.
+        let mut none = commerce();
+        none.manifest.data.range = None;
+        let r = data_range(&args(None), &cfg(None), &none).unwrap();
+        assert_eq!((r.end - r.start).num_days(), 30);
+    }
+
+    #[test]
+    fn a_date_window_in_the_profile_is_those_dates() {
+        let mut p = commerce();
+        p.manifest.data.range = Some("2026-01-01..2026-02-01".into());
+        let r = data_range(&RunArgs::default(), &Config::default(), &p).unwrap();
+        assert_eq!(r.start.to_string(), "2026-01-01");
+        assert_eq!(r.end.to_string(), "2026-02-01");
+        let e = data_range(
+            &RunArgs {
+                range: Some("99999999y".into()),
+                ..RunArgs::default()
+            },
+            &Config::default(),
+            &p,
+        )
+        .unwrap_err();
+        assert_eq!(format!("{e:#}"), "--range: range '99999999y' is too large");
+    }
 }

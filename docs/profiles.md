@@ -70,8 +70,38 @@ discovery profiles new acme --extends commerce      # writes ./profiles/acme
    SQL predicate over the `session_features` view, and every persona needs a falsifier) and list
    the file under `[segmentation] personas = [...]`.
 5. **Knowledge**: drop markdown into `profiles/acme/knowledge/` (see [Knowledge packs](#knowledge-packs)).
-6. **Check**: `discovery profiles validate profiles/acme`, then
-   `discovery -t acme.example.com -p acme`.
+6. **Check**: `discovery profiles validate acme` checks the manifest, then
+   `discovery profiles test acme -t acme.example.com` loads the data without a model, in seconds.
+   On the demo dataset (`discovery profiles test commerce -t http://localhost:8765 --data
+   examples/datasets/demo-shop`), abridged:
+
+   ```
+   ✓ source local:conversions (files): 909 rows [143 ms]
+       conversions            909 rows  2026-10-01 04:45 → 2026-10-30 22:15
+         mapped   conversion_id, session_id, visitor_id, ts, type, status, value, currency, …
+         props    –
+         dropped  –
+   …
+   ! funnel web: no session matched any step
+
+   funnel `checkout` (sessions) — overall 23.9%
+   step           | session | step conv | drop-off | lost | cumulative
+   ---------------+---------+-----------+----------+------+-----------
+   cart           |    3800 | –         | –        |    0 |     100.0%
+   identification |    2514 |     66.2% |    33.8% | 1286 |      66.2%
+   …
+   segments
+     persona:new_visitor                       2433 sessions (64.0%)
+     persona:returning_customer                1235 sessions (32.5%)
+   …
+   ✓ 5 source(s), 5 table load(s), 31393 rows
+   ```
+
+   Per source it prints the rows per table, the mapped, `props` and dropped (PII) columns and the
+   time range of what that source loaded; then the funnel step counts and segment sizes. It exits
+   non-zero when a source fails or loads no rows, or a funnel or segment rule can't be evaluated.
+   It takes `--data`, `--source` and `--range` like a run.
+7. **Run**: `discovery -t acme.example.com -p acme`.
 
 ## Layout and search order
 
@@ -234,6 +264,7 @@ expression.
 [browser]
 allow_transactions = false          # never complete a real transaction (default)
 forbidden = ["place (your )?order", "\\bcvv\\b"]   # regexes the transaction guard refuses to click (see below)
+forbidden_fields = ["\\bcpf\\b"]                  # regexes for fields it refuses to type into (see below)
 block_hosts = ["google-analytics.com"]             # blocked while tasting
 devices = ["mobile", "desktop", "tablet"]
 url_params = { synthetic = "1" }    # appended to every navigated URL
@@ -253,10 +284,21 @@ built-in list and are checked against:
 - the submit buttons of a form typed into with `submit`;
 - the names of draft tools a page exposes.
 
-They are not checked against the labels of fields typed into (payment fields have their own
-built-in list) or against URLs. A profile fails to load, so a run stops before browsing and
-`discovery profiles validate` reports it, when an entry does not compile (the guard would skip it)
-or matches empty text (it would block every click). A leading `re:` is accepted and ignored.
+They are not checked against the fields typed into (that is `forbidden_fields`) or against URLs.
+
+`forbidden_fields` entries are regexes matched the same way, against the field the agent types
+into: the agent's description of it, and the field's label, `name`, `id`, `placeholder`,
+`autocomplete`, aria-label, title, `data-testid` and current value, or its line in the page
+snapshot when the field can't be read. A match refuses the `browser_type` call, as the built-in
+list of payment fields (card number, CVV, expiry, card holder) does. The text being typed is not
+matched; a card number is refused anywhere. The list is empty unless a profile adds to it, and
+`generic` adds nothing: Brazilian checkouts ask for a CPF before shipping, so blocking it by
+default would stop those journeys. Choosing an option in a `<select>` is not checked.
+
+Both lists are lifted by `allow_transactions`. A profile fails to load, so a run stops before
+browsing and `discovery profiles validate` reports it, when an entry does not compile (the guard
+would skip it) or matches empty text (it would block every click, or every field). A leading
+`re:` is accepted and ignored.
 
 `headers` reach only the target's hosts, never third parties. Write a secret as a whole-value
 `${VAR}` (or `${VAR:-}`): the browser process reads it from the environment at request time, so it
@@ -319,7 +361,7 @@ included once). Merge rules, base then child:
 | dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
 | scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
-| `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
+| `browser.forbidden`, `browser.forbidden_fields`, `browser.block_hosts` | accumulate (a child can add, not remove) |
 | `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |
 | capabilities | per capability, child wins (`none` disables) |
 | knowledge | builtin packs first, then every profile's paths in chain order; later packs override earlier ones **by name** |
@@ -550,6 +592,7 @@ and asserts that open profiles stay `audience: public`.
 discovery profiles list                 # every visible profile, search order, shadowed ones marked
 discovery profiles show vtex            # the merged result
 discovery profiles validate acme        # by name, as `-p acme` finds it, or a path (./profiles/acme)
+discovery profiles test acme -t acme.example.com [--data DIR] [--source posthog] [--range 30d]
 discovery profiles new acme --extends commerce
 discovery schema profile                # JSON Schema of profile.toml
 ```
@@ -560,6 +603,11 @@ quotes/parentheses, funnel steps that match nothing, shoppers referencing unknow
 resolvers/capabilities/sources naming undeclared servers, bad `range`, `extends` cycles and
 unresolvable parents, literal secrets, malformed knowledge frontmatter, and public profiles that
 ship private packs or extend private ones.
+
+`test` loads the data the way a run does, into an in-memory workspace, and stops before the
+engine: no model, no browser. See step 6 of [Write your own profile](#write-your-own-profile-in-10-minutes).
+Over MCP, `discovery_profile_validate` and `discovery_profile_test` return the same results as
+JSON; a source that fails is `"ok": false` with `problems`, not a tool error.
 
 Library entry points (`discovery-profile`): `Profile::load`, `Profile::brief`,
 `Profile::with_data_dir`, `KnowledgeBase` (implements `discovery_core::KnowledgeProvider`),

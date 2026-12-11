@@ -2,12 +2,14 @@
 
 pub mod data;
 pub mod doctor;
+pub mod profile_test;
 pub mod review;
 
 use std::path::{Path, PathBuf};
 
 use discovery_core::Report;
-use discovery_profile::{KnowledgeBase, Profile, ProfileSearch};
+use discovery_profile::{Diagnostic, KnowledgeBase, Profile, ProfileSearch, Severity};
+use serde::Serialize;
 
 use crate::cli::{KnowledgeCmd, ProfilesCmd, ReportFormat, SchemaKind};
 use crate::config::{self, Config};
@@ -73,7 +75,41 @@ pub fn cmd_report(run: &str, format: ReportFormat, out: &Path) -> anyhow::Result
     Ok(())
 }
 
-pub fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
+/// What `discovery profiles validate` found; `discovery_profile_validate` returns it as JSON.
+#[derive(Debug, Clone, Serialize)]
+pub struct ProfileValidation {
+    pub valid: bool,
+    /// The argument: a profile name or path.
+    pub profile: String,
+    /// Where it was found: its directory, or `builtin:profiles/<name>`.
+    pub location: String,
+    pub errors: usize,
+    pub warnings: usize,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// Validate a profile by name or path: the manifest checks of `discovery-profile` plus the
+/// `columns` mappings of its data sources against the canonical schema.
+pub fn validate_profile(profile: &str, cfg: &Config) -> ProfileValidation {
+    let v = discovery_profile::validate_profile(profile, &profile_search(cfg));
+    let mut diagnostics = v.diagnostics;
+    if let Some(p) = &v.profile {
+        diagnostics.extend(source_mapping_diagnostics(p, &v.location));
+    }
+    let count = |s: Severity| diagnostics.iter().filter(|d| d.severity == s).count();
+    let errors = count(Severity::Error);
+    let warnings = count(Severity::Warning);
+    ProfileValidation {
+        valid: errors == 0,
+        profile: profile.to_string(),
+        location: v.location,
+        errors,
+        warnings,
+        diagnostics,
+    }
+}
+
+pub async fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
     let search = profile_search(cfg);
     match cmd {
         ProfilesCmd::List => {
@@ -118,31 +154,43 @@ pub fn cmd_profiles(cmd: ProfilesCmd, cfg: &Config) -> anyhow::Result<()> {
             println!("\n{}", toml::to_string_pretty(&p.manifest)?);
         }
         ProfilesCmd::Validate { profile } => {
-            let v = discovery_profile::validate_profile(&profile, &search);
-            let mut diags = v.diagnostics;
-            if let Some(p) = &v.profile {
-                diags.extend(source_mapping_diagnostics(p, &v.location));
-            }
-            if diags.is_empty() {
+            let v = validate_profile(&profile, cfg);
+            if v.diagnostics.is_empty() {
                 println!("✓ {profile} is valid ({})", v.location);
             }
-            let mut errors = 0;
-            for d in &diags {
-                if d.severity == discovery_profile::Severity::Error {
-                    errors += 1;
-                }
+            for d in &v.diagnostics {
                 println!("{d}");
             }
-            if errors > 0 {
-                anyhow::bail!("{errors} error(s)");
+            if v.errors > 0 {
+                anyhow::bail!("{} error(s)", v.errors);
             }
+        }
+        ProfilesCmd::Test {
+            profile,
+            target,
+            data,
+            sources,
+            range,
+        } => {
+            profile_test::cmd_profiles_test(
+                profile_test::ProfileTestArgs {
+                    profile,
+                    target,
+                    data,
+                    sources,
+                    range,
+                },
+                cfg,
+            )
+            .await?;
         }
         ProfilesCmd::New { name, extends, dir } => {
             let target = dir.join(&name);
             discovery_profile::scaffold_profile(&target, &name, std::slice::from_ref(&extends))?;
             println!("✓ created {} (extends {extends})", target.display());
             println!(
-                "  next: edit profile.toml, then `discovery profiles validate {}`",
+                "  next: edit profile.toml, then `discovery profiles validate {0}` and \
+                 `discovery profiles test {0} -t <target>`",
                 target.display()
             );
         }
@@ -185,10 +233,7 @@ pub fn cmd_knowledge(cmd: KnowledgeCmd, cfg: &Config) -> anyhow::Result<()> {
 /// `columns` mappings whose keys aren't columns of the source's table, which fail the source at
 /// run time. The profile crate doesn't know the canonical schema, so this check lives here.
 /// `location` is where the profile was found, for the diagnostics.
-fn source_mapping_diagnostics(
-    profile: &Profile,
-    location: &str,
-) -> Vec<discovery_profile::Diagnostic> {
+fn source_mapping_diagnostics(profile: &Profile, location: &str) -> Vec<Diagnostic> {
     let mut out = vec![];
     for s in &profile.data_sources {
         let (Some(table), Some(cols)) = (
@@ -209,7 +254,7 @@ fn source_mapping_diagnostics(
             .and_then(serde_json::Value::as_str)
             .unwrap_or("?");
         for problem in discovery_data::schema::mapping_problems(def, &cols) {
-            out.push(discovery_profile::Diagnostic::error(
+            out.push(Diagnostic::error(
                 format!("data source `{id}`: {problem}"),
                 Some(location.to_string()),
             ));

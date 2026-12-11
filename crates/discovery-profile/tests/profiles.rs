@@ -529,6 +529,7 @@ features_sql = "base_features.sql"
 [browser]
 allow_transactions = false
 forbidden = ["pay now"]
+forbidden_fields = ["cpf"]
 block_hosts = ["a.com"]
 devices = ["mobile"]
 url_params = { a = "1", b = "1" }
@@ -650,6 +651,7 @@ shoppers = [{ id = "s1", label = "S1", device = "mobile", mission = "m" }]
 [browser]
 allow_transactions = true
 forbidden = ["pay now", "buy"]
+forbidden_fields = ["cpf", "rg"]
 block_hosts = ["b.com"]
 url_params = { b = "2", c = "3" }
 
@@ -776,6 +778,7 @@ fn extends_merges_by_id_maps_and_scalars() {
     // browser: scalar child wins, lists accumulate, maps merge, devices inherit
     assert!(p.browser.allow_transactions);
     assert_eq!(p.browser.forbidden, vec!["pay now", "buy"]);
+    assert_eq!(p.browser.forbidden_fields, vec!["cpf", "rg"]);
     assert_eq!(p.browser.block_hosts, vec!["a.com", "b.com"]);
     assert_eq!(p.browser.devices, vec!["mobile"]);
     assert_eq!(p.browser.url_params["a"], "1");
@@ -951,6 +954,44 @@ forbidden = ["finalizar (a )?compra", "pagar (agora", "(compra)?", "re:\\bcpf\\b
         .collect();
     assert!(
         errors.iter().any(|e| e.contains("[browser] forbidden")),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn forbidden_fields_the_guard_cannot_use_fail_loading_and_validation() {
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "g/profile.toml",
+        r#"[profile]
+name = "g"
+description = "d"
+extends = ["commerce"]
+
+[browser]
+forbidden_fields = ["\\bcpf\\b", "documento (", "(rg)?"]
+"#,
+    );
+    let search = search_in(tmp.path());
+    let err = format!("{:#}", Profile::load("g", &search).unwrap_err());
+    assert!(
+        err.contains("[browser] forbidden_fields:")
+            && err.contains("\"documento (\" is not a valid regex")
+            && err.contains("\"(rg)?\" matches empty text and would block every field typed into")
+            && !err.contains("cpf")
+            && !err.contains("[browser] forbidden:"),
+        "{err}"
+    );
+    let errors: Vec<String> = validate_with(tmp.path().join("g"), &search)
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.to_string())
+        .collect();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("[browser] forbidden_fields")),
         "{errors:?}"
     );
 }

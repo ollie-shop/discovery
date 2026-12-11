@@ -126,6 +126,7 @@ range = "30d"
 # [browser]
 # allow_transactions = false
 # forbidden = ["place order"]
+# forbidden_fields = ["\\bcpf\\b"]   # fields the guard refuses to type into
 # url_params = {{ synthetic = "1" }}
 
 # [capabilities]

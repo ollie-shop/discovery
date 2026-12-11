@@ -1,4 +1,5 @@
-//! `[browser].forbidden` in a profile reaches the transaction guard as written (#39).
+//! `[browser].forbidden` and `[browser].forbidden_fields` in a profile reach the transaction
+//! guard as written (#39).
 
 use discovery_browser::{BrowserConfig, TransactionGuard};
 use discovery_profile::{Profile, ProfileSearch};
@@ -25,6 +26,7 @@ forbidden = [
 fn guard_for(profile: &Profile) -> TransactionGuard {
     let mut cfg = BrowserConfig::default();
     cfg.add_profile_forbidden(&profile.browser.forbidden);
+    cfg.add_profile_forbidden_fields(&profile.browser.forbidden_fields);
     TransactionGuard::new(&cfg)
 }
 
@@ -102,4 +104,48 @@ fn generic_profile_forbidden_entries_fire() {
     ];
     let wrong = misses(&g, &block, &allow);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A field list, as a store profile writes it. `forbidden` above blocks clicking a "CPF" label;
+/// only `forbidden_fields` blocks typing into the field.
+const FIELDS_PROFILE: &str = r#"[profile]
+name = "acme"
+description = "test"
+extends = ["commerce"]
+
+[browser]
+forbidden_fields = ["\\bcpf\\b", "n[uú]mero do documento"]
+"#;
+
+#[test]
+fn profile_forbidden_fields_block_typing_into_those_fields() {
+    let g = guard_for(&load(FIELDS_PROFILE));
+    // what `guard_type` collects for a field: the agent's description, then the field's label,
+    // name, placeholder… (`info_texts`)
+    let block: [&[&str]; 4] = [
+        &["CPF textbox"],
+        &["textbox", "cpf"],
+        &["field", "Número do documento"],
+        &["field", "Numero do documento"],
+    ];
+    let allow: [&[&str]; 3] = [&["E-mail textbox"], &["field", "CEP"], &["Nome completo"]];
+    let mut wrong = vec![];
+    for field in block {
+        if g.check_type(field, "123", &[]).is_ok() {
+            wrong.push(format!("allowed typing into {field:?}"));
+        }
+    }
+    for field in allow {
+        if g.check_type(field, "123", &[]).is_err() {
+            wrong.push(format!("blocked typing into {field:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    // Without the list, typing into a CPF field is allowed: the #39 gap.
+    assert!(
+        guard_for(&load(PROFILE))
+            .check_type(&["CPF"], "123", &[])
+            .is_ok()
+    );
 }

@@ -98,31 +98,3 @@ pub fn list_runs(out: &Path) -> anyhow::Result<Vec<PathBuf>> {
     runs.sort();
     Ok(runs)
 }
-
-/// Parse `30d` / `2w` / `12h` into days (fractional allowed for hours).
-pub fn parse_range_days(s: &str) -> anyhow::Result<u32> {
-    let s = s.trim().to_ascii_lowercase();
-    let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
-    let n: u32 = num
-        .parse()
-        .map_err(|_| anyhow::anyhow!("invalid range '{s}' (use e.g. 30d)"))?;
-    Ok(match unit {
-        "" | "d" => n,
-        "w" => n * 7,
-        "m" => n * 30,
-        _ => anyhow::bail!("invalid range unit in '{s}' (use d, w or m)"),
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ranges() {
-        assert_eq!(parse_range_days("30d").unwrap(), 30);
-        assert_eq!(parse_range_days("2w").unwrap(), 14);
-        assert_eq!(parse_range_days("14").unwrap(), 14);
-        assert!(parse_range_days("x").is_err());
-    }
-}
