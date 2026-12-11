@@ -41,8 +41,7 @@ would miss "Pagar R$ 10" and `gerar código` would miss "Gerar codigo".
   where they mean a whole word, as `\bcvv\b` already does.
 - Profiles that already prefixed their entries with `re:` keep working.
 - An entry for a field label, such as `\bcpf\b`, blocks clicking the label but not typing into
-  the field: typing is checked against the built-in payment-field list only. A separate list for
-  fields is left for later.
+  the field. A separate list for fields, `forbidden_fields`, is ADR 0020.
 
 **Alternatives.**
 - Keep the word semantics and correct the docs: the open profiles, and the private ones written

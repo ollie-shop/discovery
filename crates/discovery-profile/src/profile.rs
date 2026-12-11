@@ -7,8 +7,9 @@
 //!   with the same id in place and appends new ones;
 //! * maps (`mcp.servers`, `prompts`, `browser.url_params`) merge key by key, child wins;
 //! * scalars: the child wins when it sets them;
-//! * `browser.forbidden` / `browser.block_hosts` accumulate; other plain lists (`ladder`,
-//!   `owners`, `journey_steps`, `devices`) are replaced by a non-empty child list;
+//! * `browser.forbidden` / `browser.forbidden_fields` / `browser.block_hosts` accumulate; other
+//!   plain lists (`ladder`, `owners`, `journey_steps`, `devices`) are replaced by a non-empty
+//!   child list;
 //! * knowledge paths accumulate (each resolved against the root of the profile that
 //!   declares it) and later packs override earlier ones by name.
 //!
@@ -52,6 +53,8 @@ impl CapabilitiesSection {
 pub struct BrowserPrefs {
     pub allow_transactions: bool,
     pub forbidden: Vec<String>,
+    #[serde(default)]
+    pub forbidden_fields: Vec<String>,
     pub block_hosts: Vec<String>,
     pub devices: Vec<String>,
     pub url_params: BTreeMap<String, String>,
@@ -672,6 +675,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         // [browser]
         browser_allow = c.browser.allow_transactions.or(browser_allow);
         union(&mut m.browser.forbidden, &c.browser.forbidden);
+        union(&mut m.browser.forbidden_fields, &c.browser.forbidden_fields);
         union(&mut m.browser.block_hosts, &c.browser.block_hosts);
         if !c.browser.devices.is_empty() {
             m.browser.devices = c.browser.devices.clone();
@@ -704,7 +708,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
         m.prompts.extend(c.prompts.clone());
     }
     m.browser.allow_transactions = browser_allow;
-    check_forbidden(&m.browser.forbidden)?;
+    check_forbidden(&m.browser.forbidden, &m.browser.forbidden_fields)?;
     m.segmentation.features_sql = features_sql.clone();
     if let Some(id) = &primary_funnel {
         put_first(&mut funnels, id)?;
@@ -779,6 +783,7 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
     let browser = BrowserPrefs {
         allow_transactions: m.browser.allow_transactions.unwrap_or(false),
         forbidden: m.browser.forbidden.clone(),
+        forbidden_fields: m.browser.forbidden_fields.clone(),
         block_hosts: m.browser.block_hosts.clone(),
         devices: m.browser.devices.clone(),
         url_params: m.browser.url_params.clone(),
@@ -806,27 +811,43 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
     })
 }
 
-/// `[browser].forbidden` entries are regexes the transaction guard runs case-insensitively
-/// (ADR 0016). The guard drops one that doesn't compile, and one that matches empty text blocks
-/// every click, so either fails loading instead of a run browsing with a weaker guard. This
-/// compiles the same string as the guard (`discovery_browser::guard::compile_pattern`); the
-/// guard's accent-folded copy only adds matches, so it is not checked here.
-fn check_forbidden(patterns: &[String]) -> anyhow::Result<()> {
+/// `[browser].forbidden` and `[browser].forbidden_fields` entries are regexes the transaction
+/// guard runs case-insensitively (ADR 0016, ADR 0020). The guard drops one that doesn't compile,
+/// and one that matches empty text blocks every click or every field, so either fails loading
+/// instead of a run browsing with a weaker guard. This compiles the same string as the guard
+/// (`discovery_browser::guard::compile_pattern`); the guard's accent-folded copy only adds
+/// matches, so it is not checked here.
+fn check_forbidden(forbidden: &[String], fields: &[String]) -> anyhow::Result<()> {
+    let sections: Vec<String> = [
+        ("forbidden", forbidden, "click"),
+        ("forbidden_fields", fields, "field typed into"),
+    ]
+    .into_iter()
+    .filter_map(|(key, patterns, what)| {
+        let problems = bad_guard_patterns(patterns, what);
+        (!problems.is_empty()).then(|| format!("[browser] {key}: {}", problems.join("; ")))
+    })
+    .collect();
+    if !sections.is_empty() {
+        anyhow::bail!("{}", sections.join("; "));
+    }
+    Ok(())
+}
+
+/// Entries of one guard list that don't compile or match empty text, each with the reason.
+fn bad_guard_patterns(patterns: &[String], what: &str) -> Vec<String> {
     let mut problems = vec![];
     for p in patterns {
         let re = p.strip_prefix("re:").unwrap_or(p);
         match regex::Regex::new(&format!("(?i){re}")) {
             Err(e) => problems.push(format!("{p:?} is not a valid regex ({e})")),
             Ok(r) if r.is_match("") => problems.push(format!(
-                "{p:?} matches empty text and would block every click"
+                "{p:?} matches empty text and would block every {what}"
             )),
             Ok(_) => {}
         }
     }
-    if !problems.is_empty() {
-        anyhow::bail!("[browser] forbidden: {}", problems.join("; "));
-    }
-    Ok(())
+    problems
 }
 
 /// Move the primary funnel to the front: the data tools, the brief and the prompts take the first

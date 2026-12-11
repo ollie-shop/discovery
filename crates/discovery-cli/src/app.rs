@@ -142,6 +142,7 @@ fn browser_config(
     cfg.headless = !args.headed;
     cfg.allow_transactions = args.allow_transactions || prefs.allow_transactions;
     cfg.add_profile_forbidden(&prefs.forbidden);
+    cfg.add_profile_forbidden_fields(&prefs.forbidden_fields);
     for h in &prefs.block_hosts {
         if !cfg.block_hosts.contains(h) {
             cfg.block_hosts.push(h.clone());

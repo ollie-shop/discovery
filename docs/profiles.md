@@ -234,6 +234,7 @@ expression.
 [browser]
 allow_transactions = false          # never complete a real transaction (default)
 forbidden = ["place (your )?order", "\\bcvv\\b"]   # regexes the transaction guard refuses to click (see below)
+forbidden_fields = ["\\bcpf\\b"]                  # regexes for fields it refuses to type into (see below)
 block_hosts = ["google-analytics.com"]             # blocked while tasting
 devices = ["mobile", "desktop", "tablet"]
 url_params = { synthetic = "1" }    # appended to every navigated URL
@@ -253,10 +254,21 @@ built-in list and are checked against:
 - the submit buttons of a form typed into with `submit`;
 - the names of draft tools a page exposes.
 
-They are not checked against the labels of fields typed into (payment fields have their own
-built-in list) or against URLs. A profile fails to load, so a run stops before browsing and
-`discovery profiles validate` reports it, when an entry does not compile (the guard would skip it)
-or matches empty text (it would block every click). A leading `re:` is accepted and ignored.
+They are not checked against the fields typed into (that is `forbidden_fields`) or against URLs.
+
+`forbidden_fields` entries are regexes matched the same way, against the field the agent types
+into: the agent's description of it, and the field's label, `name`, `id`, `placeholder`,
+`autocomplete`, aria-label, title, `data-testid` and current value, or its line in the page
+snapshot when the field can't be read. A match refuses the `browser_type` call, as the built-in
+list of payment fields (card number, CVV, expiry, card holder) does. The text being typed is not
+matched; a card number is refused anywhere. The list is empty unless a profile adds to it, and
+`generic` adds nothing: Brazilian checkouts ask for a CPF before shipping, so blocking it by
+default would stop those journeys. Choosing an option in a `<select>` is not checked.
+
+Both lists are lifted by `allow_transactions`. A profile fails to load, so a run stops before
+browsing and `discovery profiles validate` reports it, when an entry does not compile (the guard
+would skip it) or matches empty text (it would block every click, or every field). A leading
+`re:` is accepted and ignored.
 
 `headers` reach only the target's hosts, never third parties. Write a secret as a whole-value
 `${VAR}` (or `${VAR:-}`): the browser process reads it from the environment at request time, so it
@@ -319,7 +331,7 @@ included once). Merge rules, base then child:
 | dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
 | scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
-| `browser.forbidden`, `browser.block_hosts` | accumulate (a child can add, not remove) |
+| `browser.forbidden`, `browser.forbidden_fields`, `browser.block_hosts` | accumulate (a child can add, not remove) |
 | `ladder`, `owners`, `journey_steps`, `devices` | a non-empty child list replaces the parent's |
 | capabilities | per capability, child wins (`none` disables) |
 | knowledge | builtin packs first, then every profile's paths in chain order; later packs override earlier ones **by name** |

@@ -21,7 +21,8 @@ allow_transactions = false
 devices = ["mobile", "desktop"]
 # Case- and accent-insensitive regexes over the text of what is clicked or submitted (English,
 # Portuguese, Spanish). The transaction guard refuses those clicks. Field labels and URLs are
-# not checked; see docs/profiles.md.
+# not checked; see docs/profiles.md. No `forbidden_fields` here: payment fields are refused by a
+# built-in list, and blocking a field such as CPF would stop checkouts that ask for it.
 forbidden = [
   "place (your )?order",
   "pay now",

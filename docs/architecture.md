@@ -253,7 +253,7 @@ Each `create()` starts an isolated browser session (Playwright MCP over stdio vi
 `browser_measure` (read-only JS: timings, element boxes), and draft tools
 `draft_apply` / `draft_reset` (CSS/JS injection, or WebMCP calls such as Ollie's
 `push_component`). A **transaction guard** blocks clicks/typing that would place orders or
-enter payment data unless `allow_transactions`.
+enter payment data, and typing into fields a profile forbids, unless `allow_transactions`.
 
 ### 3.6 `discovery-profile`
 
@@ -381,7 +381,8 @@ Exit codes: `0` completed, `1` error, `2` completed with accepted hypotheses abo
 - Data: read-only adapters; query budgets (`--maximum_bytes_billed` for BigQuery commands,
   row caps); ingestion-time PII scrubber drops columns like `email`, `cpf`, `phone`,
   `name`, `address`, `document` and masks emails in free text.
-- Browser: transaction guard (forbidden button texts, payment fields), analytics hosts
+- Browser: transaction guard (forbidden button texts, payment fields, fields a profile
+  forbids), analytics hosts
   blocked by default during tasting, isolated profile per agent, no credentials stored.
 - LLM: no secrets in prompts; profile env values are never rendered into prompts.
 - Outputs: reports contain aggregates and evidence excerpts only.

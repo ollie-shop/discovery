@@ -341,6 +341,11 @@ pub struct BrowserSection {
     /// The transaction guard refuses those clicks. Field labels and URLs are not checked.
     /// Accumulates along `extends`.
     pub forbidden: Vec<String>,
+    /// Case- and accent-insensitive regexes over the descriptors of a field typed into (the
+    /// agent's description, label, name, id, placeholder, autocomplete, aria-label, title,
+    /// data-testid, current value). The transaction guard refuses to type into a match, as it
+    /// does for payment fields. Empty by default. Accumulates along `extends`.
+    pub forbidden_fields: Vec<String>,
     /// Hosts whose requests are blocked while tasting (analytics, ads). Accumulates.
     pub block_hosts: Vec<String>,
     /// Device presets, e.g. `mobile`, `desktop`, `tablet` (child wins).
