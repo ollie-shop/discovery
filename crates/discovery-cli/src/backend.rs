@@ -13,9 +13,10 @@ use tokio::sync::Mutex;
 
 use crate::app;
 use crate::cli::RunArgs;
+use crate::commands::profile_test::{ProfileTestArgs, test_profile};
 use crate::commands::{knowledge_for, out_dir, profile_search};
 use crate::config::{self, Config};
-use crate::mcp_server::{HarnessBackend, RunRequest, serve_stdio};
+use crate::mcp_server::{HarnessBackend, ProfileTestRequest, RunRequest, serve_stdio};
 
 pub struct Backend {
     cfg: Config,
@@ -199,6 +200,27 @@ impl HarnessBackend for Backend {
             .map(|p| json!({ "name": p.name, "description": p.description }))
             .collect();
         Ok(Value::Array(list))
+    }
+
+    async fn profile_validate(&self, profile: &str) -> anyhow::Result<Value> {
+        Ok(serde_json::to_value(crate::commands::validate_profile(
+            profile, &self.cfg,
+        ))?)
+    }
+
+    async fn profile_test(&self, req: ProfileTestRequest) -> anyhow::Result<Value> {
+        let report = test_profile(
+            ProfileTestArgs {
+                profile: req.profile,
+                target: req.target,
+                data: req.data_dir.map(PathBuf::from),
+                sources: req.sources,
+                range: req.range,
+            },
+            &self.cfg,
+        )
+        .await?;
+        Ok(serde_json::to_value(report)?)
     }
 
     async fn knowledge_search(&self, query: &str, profile: Option<&str>) -> anyhow::Result<Value> {

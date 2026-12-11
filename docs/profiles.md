@@ -70,8 +70,38 @@ discovery profiles new acme --extends commerce      # writes ./profiles/acme
    SQL predicate over the `session_features` view, and every persona needs a falsifier) and list
    the file under `[segmentation] personas = [...]`.
 5. **Knowledge**: drop markdown into `profiles/acme/knowledge/` (see [Knowledge packs](#knowledge-packs)).
-6. **Check**: `discovery profiles validate profiles/acme`, then
-   `discovery -t acme.example.com -p acme`.
+6. **Check**: `discovery profiles validate acme` checks the manifest, then
+   `discovery profiles test acme -t acme.example.com` loads the data without a model, in seconds.
+   On the demo dataset (`discovery profiles test commerce -t http://localhost:8765 --data
+   examples/datasets/demo-shop`), abridged:
+
+   ```
+   ✓ source local:conversions (files): 909 rows [143 ms]
+       conversions            909 rows  2026-10-01 04:45 → 2026-10-30 22:15
+         mapped   conversion_id, session_id, visitor_id, ts, type, status, value, currency, …
+         props    –
+         dropped  –
+   …
+   ! funnel web: no session matched any step
+
+   funnel `checkout` (sessions) — overall 23.9%
+   step           | session | step conv | drop-off | lost | cumulative
+   ---------------+---------+-----------+----------+------+-----------
+   cart           |    3800 | –         | –        |    0 |     100.0%
+   identification |    2514 |     66.2% |    33.8% | 1286 |      66.2%
+   …
+   segments
+     persona:new_visitor                       2433 sessions (64.0%)
+     persona:returning_customer                1235 sessions (32.5%)
+   …
+   ✓ 5 source(s), 5 table load(s), 31393 rows
+   ```
+
+   Per source it prints the rows per table, the mapped, `props` and dropped (PII) columns and the
+   time range of what that source loaded; then the funnel step counts and segment sizes. It exits
+   non-zero when a source fails or loads no rows, or a funnel or segment rule can't be evaluated.
+   It takes `--data`, `--source` and `--range` like a run.
+7. **Run**: `discovery -t acme.example.com -p acme`.
 
 ## Layout and search order
 
@@ -562,6 +592,7 @@ and asserts that open profiles stay `audience: public`.
 discovery profiles list                 # every visible profile, search order, shadowed ones marked
 discovery profiles show vtex            # the merged result
 discovery profiles validate acme        # by name, as `-p acme` finds it, or a path (./profiles/acme)
+discovery profiles test acme -t acme.example.com [--data DIR] [--source posthog] [--range 30d]
 discovery profiles new acme --extends commerce
 discovery schema profile                # JSON Schema of profile.toml
 ```
@@ -572,6 +603,11 @@ quotes/parentheses, funnel steps that match nothing, shoppers referencing unknow
 resolvers/capabilities/sources naming undeclared servers, bad `range`, `extends` cycles and
 unresolvable parents, literal secrets, malformed knowledge frontmatter, and public profiles that
 ship private packs or extend private ones.
+
+`test` loads the data the way a run does, into an in-memory workspace, and stops before the
+engine: no model, no browser. See step 6 of [Write your own profile](#write-your-own-profile-in-10-minutes).
+Over MCP, `discovery_profile_validate` and `discovery_profile_test` return the same results as
+JSON; a source that fails is `"ok": false` with `problems`, not a tool error.
 
 Library entry points (`discovery-profile`): `Profile::load`, `Profile::brief`,
 `Profile::with_data_dir`, `KnowledgeBase` (implements `discovery_core::KnowledgeProvider`),

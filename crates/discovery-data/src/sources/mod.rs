@@ -60,22 +60,45 @@ impl DateRange {
         }
     }
 
-    /// `30d`, `12w`, `2026-10-01..2026-10-31`, or a single day.
+    /// A window in the forms [`DateRange::parse_ending`] takes, or a single day (`2026-10-01`). A
+    /// relative window is that many full days ending yesterday (UTC): `7d` is the 7 days before
+    /// today.
     pub fn parse(s: &str) -> anyhow::Result<Self> {
-        let s = s.trim();
-        if let Some((a, b)) = s.split_once("..") {
-            return Ok(Self::new(a.trim().parse()?, b.trim().parse()?));
+        Self::parse_full_days(s, Utc::now().date_naive())
+    }
+
+    fn parse_full_days(s: &str, today: NaiveDate) -> anyhow::Result<Self> {
+        match Window::parse(s)? {
+            Window::Dates(r) => Ok(r),
+            Window::Day(d) => Ok(Self::new(d, d)),
+            Window::Days(n) => {
+                let end = today - Duration::days(1);
+                let start = end
+                    .checked_sub_signed(Duration::days(i64::from(n.max(1)) - 1))
+                    .ok_or_else(|| anyhow!("range '{}' is too large", s.trim()))?;
+                Ok(Self { start, end })
+            }
         }
-        if let Some(n) = s.strip_suffix('d') {
-            return Ok(Self::last_days(n.parse()?));
+    }
+
+    /// A profile's or a run's data window, ending `today`: a relative window (`30d`, `12w`, `6m`,
+    /// `1y`, `12h` or a bare number of days) runs from that many days before `today` to `today`;
+    /// a date window (`2026-10-01..2026-10-31`) is those dates. Months are 30 days, years 365,
+    /// and hours round up to whole days. A single day is refused, as profile validation refuses
+    /// it: write `2026-10-01..2026-10-01`.
+    pub fn parse_ending(s: &str, today: NaiveDate) -> anyhow::Result<Self> {
+        match Window::parse(s)? {
+            Window::Dates(r) => Ok(r),
+            Window::Day(d) => {
+                bail!("a data window needs two dates: write '{d}..{d}' for that single day")
+            }
+            Window::Days(n) => {
+                let start = today
+                    .checked_sub_signed(Duration::days(i64::from(n.max(1))))
+                    .ok_or_else(|| anyhow!("range '{}' is too large", s.trim()))?;
+                Ok(Self::new(start, today))
+            }
         }
-        if let Some(n) = s.strip_suffix('w') {
-            return Ok(Self::last_days(n.parse::<u32>()? * 7));
-        }
-        let d: NaiveDate = s
-            .parse()
-            .map_err(|_| anyhow!("invalid range `{s}` (use 30d or YYYY-MM-DD..YYYY-MM-DD)"))?;
-        Ok(Self::new(d, d))
     }
 
     pub fn days(&self) -> i64 {
@@ -97,6 +120,52 @@ impl DateRange {
             "end_ts": format!("{}T00:00:00Z", self.end_exclusive()),
             "days": self.days(),
         })
+    }
+}
+
+/// The syntax of a data window, before it is anchored to a day.
+enum Window {
+    /// A number of days back.
+    Days(u32),
+    /// Fixed dates: `a..b`.
+    Dates(DateRange),
+    /// A single day, which only [`DateRange::parse`] takes.
+    Day(NaiveDate),
+}
+
+impl Window {
+    fn parse(s: &str) -> anyhow::Result<Self> {
+        let s = s.trim().to_ascii_lowercase();
+        if let Some((a, b)) = s.split_once("..") {
+            let date = |d: &str| {
+                d.trim().parse::<NaiveDate>().map_err(|_| {
+                    anyhow!(
+                        "invalid date '{}' in range '{s}' (use YYYY-MM-DD..YYYY-MM-DD)",
+                        d.trim()
+                    )
+                })
+            };
+            return Ok(Window::Dates(DateRange::new(date(a)?, date(b)?)));
+        }
+        if let Ok(d) = s.parse::<NaiveDate>() {
+            return Ok(Window::Day(d));
+        }
+        let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
+        let n: u32 = num
+            .parse()
+            .map_err(|_| anyhow!("invalid range '{s}' (use e.g. 30d or 2026-01-01..2026-02-01)"))?;
+        let days = match unit {
+            "" | "d" => Some(n),
+            "w" => n.checked_mul(7),
+            "m" => n.checked_mul(30),
+            "y" => n.checked_mul(365),
+            "h" => Some(n.div_ceil(24)),
+            _ => bail!(
+                "invalid range unit in '{s}' (use d, w, m, y or h, or YYYY-MM-DD..YYYY-MM-DD)"
+            ),
+        };
+        days.map(Window::Days)
+            .ok_or_else(|| anyhow!("range '{s}' is too large"))
     }
 }
 
@@ -150,6 +219,10 @@ pub struct SourceOutcome {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     pub duration_ms: u64,
+    /// Each ingestion this source made, in order: rows, mapped, props and dropped columns and
+    /// time range per table load.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reports: Vec<IngestReport>,
 }
 
 impl SourceOutcome {
@@ -165,6 +238,7 @@ impl SourceOutcome {
         *self.tables.entry(rep.table.clone()).or_default() += rep.rows;
         self.warnings
             .extend(rep.warnings.iter().map(|w| format!("{}: {w}", rep.table)));
+        self.reports.push(rep.clone());
     }
 
     /// One line for logs / TUI (no secrets).
@@ -456,6 +530,62 @@ mod tests {
         assert_eq!(r.days(), 30);
         assert_eq!(r.to_value()["end_ts"], "2026-10-31T00:00:00Z");
         assert_eq!(DateRange::parse("7d").unwrap().days(), 7);
+    }
+
+    #[test]
+    fn parse_keeps_full_days_ending_yesterday_and_single_days() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        let yesterday = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
+        let r = DateRange::parse_full_days("7d", today).unwrap();
+        assert_eq!(
+            (r.start, r.end, r.days()),
+            (today - Duration::days(7), yesterday, 7)
+        );
+        assert_eq!(DateRange::parse_full_days("2w", today).unwrap().days(), 14);
+        let day = NaiveDate::from_ymd_opt(2026, 10, 1).unwrap();
+        assert_eq!(
+            DateRange::parse_full_days("2026-10-01", today).unwrap(),
+            DateRange::new(day, day)
+        );
+        let e = DateRange::parse_full_days("99999999y", today).unwrap_err();
+        assert_eq!(format!("{e:#}"), "range '99999999y' is too large");
+    }
+
+    #[test]
+    fn every_documented_range_form_parses() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        let back = |s: &str| {
+            let r = DateRange::parse_ending(s, today).unwrap();
+            assert_eq!(r.end, today, "{s}");
+            (r.end - r.start).num_days()
+        };
+        assert_eq!(back("30d"), 30);
+        assert_eq!(back("12w"), 84);
+        assert_eq!(back("6m"), 180);
+        assert_eq!(back("1y"), 365);
+        assert_eq!(back("12h"), 1);
+        assert_eq!(back("48h"), 2);
+        assert_eq!(back("14"), 14);
+        assert_eq!(back("0d"), 1);
+        // A single day is refused here, as profile validation refuses it; `parse` takes it.
+        let e = DateRange::parse_ending("2026-10-01", today).unwrap_err();
+        assert_eq!(
+            format!("{e:#}"),
+            "a data window needs two dates: write '2026-10-01..2026-10-01' for that single day"
+        );
+
+        // A date window is those dates, not a window ending today.
+        let r = DateRange::parse_ending(" 2026-01-01 .. 2026-02-01 ", today).unwrap();
+        assert_eq!(r.start, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
+        assert_eq!(r.end, NaiveDate::from_ymd_opt(2026, 2, 1).unwrap());
+
+        let err = |s: &str| format!("{:#}", DateRange::parse_ending(s, today).unwrap_err());
+        assert!(err("3x").starts_with("invalid range unit in '3x'"));
+        assert!(err("abc").starts_with("invalid range 'abc'"));
+        assert!(err("2026-13-01..2026-02-01").starts_with("invalid date '2026-13-01'"));
+        // Too large to count back from today: an error, not an overflow panic.
+        assert_eq!(err("99999999y"), "range '99999999y' is too large");
+        assert_eq!(err("4000000000d"), "range '4000000000d' is too large");
     }
 
     #[test]

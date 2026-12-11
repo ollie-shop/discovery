@@ -130,7 +130,7 @@ pub struct RunArgs {
     #[arg(long = "source", value_name = "CONNECTOR", value_delimiter = ',')]
     pub sources: Vec<String>,
 
-    /// Data window, e.g. 30d, 14d, 90d.
+    /// Data window, e.g. 30d, 12w, 6m, 1y or 2026-01-01..2026-02-01.
     #[arg(long)]
     pub range: Option<String>,
 
@@ -189,6 +189,25 @@ pub enum ProfilesCmd {
     Validate {
         /// Profile name, profile directory or `profile.toml`.
         profile: String,
+    },
+    /// Load a profile's data without a model: per source the rows per table, the mapped, props
+    /// and dropped columns and the time range; then the funnel step counts and segment sizes.
+    /// Exits non-zero when a source fails or loads no rows, or a funnel or segment rule fails.
+    Test {
+        /// Profile name, profile directory or `profile.toml`.
+        profile: String,
+        /// Target to resolve through the profile, as `discovery run -t` takes it.
+        #[arg(short = 't', long)]
+        target: String,
+        /// Directory with canonical data files (sessions.csv, events.parquet, …).
+        #[arg(long)]
+        data: Option<PathBuf>,
+        /// Data connector to add, with its defaults: posthog, plausible. Repeat or comma-separate.
+        #[arg(long = "source", value_name = "CONNECTOR", value_delimiter = ',')]
+        sources: Vec<String>,
+        /// Data window, e.g. 30d, 12w, 6m, 1y or 2026-01-01..2026-02-01.
+        #[arg(long)]
+        range: Option<String>,
     },
     /// Scaffold a new profile.
     New {

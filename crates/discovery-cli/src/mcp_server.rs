@@ -47,6 +47,26 @@ pub struct RunRequest {
     pub tasters: Option<usize>,
 }
 
+/// Parameters of `discovery_profile_test` (mirrors `discovery profiles test` flags).
+#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ProfileTestRequest {
+    /// Profile name or path, as `discovery_run` takes it.
+    pub profile: String,
+    /// Target to resolve through the profile: URL, host, store id or path.
+    pub target: String,
+    /// Directory with exported data files (events/sessions/orders CSV/Parquet/JSON).
+    #[serde(default)]
+    pub data_dir: Option<String>,
+    /// Data connectors to add with their defaults: `posthog`, `plausible`. Credentials come from
+    /// the server's environment.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// Data window, e.g. `30d`.
+    #[serde(default)]
+    pub range: Option<String>,
+}
+
 /// What the MCP server needs from the harness. Implemented by the CLI.
 #[async_trait::async_trait]
 pub trait HarnessBackend: Send + Sync + 'static {
@@ -63,6 +83,11 @@ pub trait HarnessBackend: Send + Sync + 'static {
     ) -> anyhow::Result<String>;
     async fn list_runs(&self) -> anyhow::Result<Value>;
     async fn profiles(&self) -> anyhow::Result<Value>;
+    /// Validate a profile by name or path: `{valid, profile, location, errors, warnings, diagnostics}`.
+    async fn profile_validate(&self, profile: &str) -> anyhow::Result<Value>;
+    /// Load a profile's data without a model; the report of `discovery profiles test`. Errors
+    /// only when nothing can be tested; a failing source is `ok: false` in the result.
+    async fn profile_test(&self, req: ProfileTestRequest) -> anyhow::Result<Value>;
     async fn knowledge_search(&self, query: &str, profile: Option<&str>) -> anyhow::Result<Value>;
     async fn knowledge_read(&self, id: &str, profile: Option<&str>) -> anyhow::Result<String>;
     async fn data_query(&self, run_id: &str, sql: &str) -> anyhow::Result<String>;
@@ -93,6 +118,13 @@ pub struct ReportArgs {
     /// Return only this hypothesis (e.g. `H-003`), with its evidence.
     #[serde(default)]
     pub hypothesis_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+pub struct ProfileArgs {
+    /// Profile name (as discovery_run's `profile` finds it, built-ins included) or path.
+    pub profile: String,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -141,7 +173,9 @@ run_id immediately; runs take minutes) → poll discovery_status every 30–60 s
 discovery_report (format json is the contract for implementing agents, md for humans). Use discovery_profiles \
 to pick a profile, discovery_knowledge_search/read for methodology and heuristics (read `core/methodology` to \
 run the discovery loop yourself in pilot mode), discovery_data_query to check numbers in a run's data, \
-discovery_review to record human feedback, and discovery_schema for the report JSON Schema.";
+discovery_review to record human feedback, and discovery_schema for the report JSON Schema. When writing or \
+changing a profile, check it with discovery_profile_validate, then discovery_profile_test to see what its data \
+sources load (no model, seconds) before spending a run on it.";
 
 /// The MCP server (one per stdio connection).
 #[derive(Clone)]
@@ -263,6 +297,43 @@ impl DiscoveryMcp {
         match self.backend.profiles().await {
             Ok(v) => ok_json(&v),
             Err(e) => tool_error("discovery_profiles", e),
+        }
+    }
+
+    #[tool(
+        description = "Validate a profile by name or path: manifest, segmentation files, regexes, SQL \
+        fragments, templates, data source column mappings. Returns {valid, location, errors, warnings, \
+        diagnostics}. Call after writing or editing a profile, before discovery_profile_test.",
+        annotations(read_only_hint = true)
+    )]
+    async fn discovery_profile_validate(
+        &self,
+        Parameters(a): Parameters<ProfileArgs>,
+    ) -> CallToolResult {
+        try_arg!(non_empty("profile", &a.profile));
+        match self.backend.profile_validate(&a.profile).await {
+            Ok(v) => ok_json(&v),
+            Err(e) => tool_error("discovery_profile_validate", e),
+        }
+    }
+
+    #[tool(
+        description = "Load a profile's data for a target without a model, in seconds: per source the \
+        rows per table, mapped / props / dropped columns and time range, then funnel step counts and \
+        segment sizes. `ok` is false, with `problems`, when a source fails or loads no rows or a funnel or \
+        segment rule fails. Call it after discovery_profile_validate and before discovery_run with a new \
+        or changed profile. It runs the profile's data sources (commands, MCP servers, HTTP requests) as \
+        a run would."
+    )]
+    async fn discovery_profile_test(
+        &self,
+        Parameters(req): Parameters<ProfileTestRequest>,
+    ) -> CallToolResult {
+        try_arg!(non_empty("profile", &req.profile));
+        try_arg!(non_empty("target", &req.target));
+        match self.backend.profile_test(req).await {
+            Ok(v) => ok_json(&v),
+            Err(e) => tool_error("discovery_profile_test", e),
         }
     }
 
@@ -429,6 +500,18 @@ mod tests {
         async fn profiles(&self) -> anyhow::Result<Value> {
             Ok(json!(["generic", "commerce"]))
         }
+        async fn profile_validate(&self, profile: &str) -> anyhow::Result<Value> {
+            Ok(json!({"valid": true, "profile": profile}))
+        }
+        async fn profile_test(&self, req: ProfileTestRequest) -> anyhow::Result<Value> {
+            if req.profile == "missing" {
+                anyhow::bail!("profile `missing` not found");
+            }
+            Ok(
+                json!({"ok": false, "profile": {"name": req.profile}, "target": {"input": req.target},
+                      "data_dir": req.data_dir, "problems": ["source orders (files) loaded no rows"]}),
+            )
+        }
         async fn knowledge_search(
             &self,
             query: &str,
@@ -510,6 +593,8 @@ mod tests {
                 "discovery_data_query",
                 "discovery_knowledge_read",
                 "discovery_knowledge_search",
+                "discovery_profile_test",
+                "discovery_profile_validate",
                 "discovery_profiles",
                 "discovery_report",
                 "discovery_review",
@@ -609,6 +694,56 @@ mod tests {
         assert_eq!(r.is_error, Some(true));
         let r = client
             .call_tool(call("discovery_run", json!({"target": "  "})))
+            .await
+            .unwrap();
+        assert_eq!(r.is_error, Some(true));
+
+        // Profile checks: a failing source is a result (`ok: false`), not a tool error.
+        let r = client
+            .call_tool(call(
+                "discovery_profile_validate",
+                json!({"profile": "commerce"}),
+            ))
+            .await
+            .unwrap();
+        assert_ne!(r.is_error, Some(true), "{}", text(&r));
+        assert!(text(&r).contains("\"valid\": true"), "{}", text(&r));
+        let r = client
+            .call_tool(call(
+                "discovery_profile_test",
+                json!({"profile": "acme", "target": "shop.test", "data_dir": "exports"}),
+            ))
+            .await
+            .unwrap();
+        assert_ne!(r.is_error, Some(true), "{}", text(&r));
+        let v: Value = serde_json::from_str(&text(&r)).unwrap();
+        assert_eq!(v["ok"], false);
+        assert_eq!(v["data_dir"], "exports");
+        let r = client
+            .call_tool(call(
+                "discovery_profile_test",
+                json!({"profile": "missing", "target": "shop.test"}),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(r.is_error, Some(true));
+        assert!(
+            text(&r).contains("profile `missing` not found"),
+            "{}",
+            text(&r)
+        );
+        for args in [
+            json!({"profile": " ", "target": "shop.test"}),
+            json!({"profile": "acme", "target": ""}),
+        ] {
+            let r = client
+                .call_tool(call("discovery_profile_test", args))
+                .await
+                .unwrap();
+            assert_eq!(r.is_error, Some(true));
+        }
+        let r = client
+            .call_tool(call("discovery_profile_validate", json!({"profile": ""})))
             .await
             .unwrap();
         assert_eq!(r.is_error, Some(true));
