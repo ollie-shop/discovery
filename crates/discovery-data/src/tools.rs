@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::funnel::{self, run_funnel, run_funnel_by};
 use crate::guard::{self, GuardError};
+use crate::scan;
 use crate::segment::{self, TreeOptions, cohort_stats, segments_text};
 use crate::stats;
 use crate::value::as_f64;
@@ -201,6 +202,26 @@ pub fn data_tools(ws: Arc<DataWorkspace>, cfg: DataToolsConfig) -> Vec<Arc<dyn T
                 &[],
             ),
             funnel_tool,
+        ),
+        t(
+            "data_event_scan",
+            "Call to find WHAT goes with shoppers stalling at a step: for the sessions that reached each funnel step, \
+             the pass rate to a later step with and without every event name and error code, Benjamini–Hochberg \
+             corrected (confirmed / candidate), merged when two names hit the same sessions, with lost passes and \
+             lost conversions; failure-like events that do not lower passing are listed as cleared. It already ran \
+             once at the start of the data phase; call it again for one group (`by`) or segment (`filter`).",
+            obj(
+                json!({
+                    "funnel": {"type": "string", "description": "Configured funnel id (default: the profile's primary funnel, else detected steps)."},
+                    "by": {"type": "string", "description": "Scan each group of this dimension apart (device, browser, … or SQL over session_features)."},
+                    "filter": {"type": "string", "description": filter_desc},
+                    "min_sessions": {"type": "integer", "minimum": 5, "description": "Minimum sessions with and without an event to test it (default 30)."},
+                    "fdr": {"type": "number", "description": "False discovery rate for `confirmed` (default 0.10)."},
+                    "top": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Rows per list (default 20)."}
+                }),
+                &[],
+            ),
+            event_scan_tool,
         ),
         t(
             "data_segment_tree",
@@ -575,6 +596,37 @@ fn dimension_expr(s: &Shared, key_or_expr: &str) -> String {
         .unwrap_or_else(|| key_or_expr.to_string())
 }
 
+/// A configured funnel by id, else the profile's primary (listed first), else the detected steps.
+fn pick_funnel(s: &Shared, id: Option<&str>) -> Result<FunnelDef, ToolError> {
+    if let Some(id) = id {
+        return s
+            .cfg
+            .funnels
+            .iter()
+            .find(|x| x.id == id)
+            .cloned()
+            .ok_or_else(|| {
+                ToolError::invalid(format!(
+                    "unknown funnel `{id}` (configured: {})",
+                    s.cfg
+                        .funnels
+                        .iter()
+                        .map(|x| x.id.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ))
+            });
+    }
+    if let Some(first) = s.cfg.funnels.first() {
+        return Ok(first.clone());
+    }
+    funnel::default_funnel(&s.ws).map_err(fail)?.ok_or_else(|| {
+        ToolError::Unavailable(
+            "no funnel configured and events.step is empty; pass inline `steps`".into(),
+        )
+    })
+}
+
 fn funnel_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutput, ToolError> {
     require_sessions(&s.ws)?;
     let f: FunnelIn = parse_input(input)?;
@@ -598,33 +650,8 @@ fn funnel_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutput, T
                 })
                 .collect(),
         }
-    } else if let Some(id) = &f.funnel {
-        s.cfg
-            .funnels
-            .iter()
-            .find(|x| &x.id == id)
-            .cloned()
-            .ok_or_else(|| {
-                ToolError::invalid(format!(
-                    "unknown funnel `{id}` (configured: {})",
-                    s.cfg
-                        .funnels
-                        .iter()
-                        .map(|x| x.id.clone())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ))
-            })?
-    } else if let Some(first) = s.cfg.funnels.first() {
-        first.clone()
     } else {
-        funnel::default_funnel(&s.ws)
-            .map_err(fail)?
-            .ok_or_else(|| {
-                ToolError::Unavailable(
-                    "no funnel configured and events.step is empty; pass inline `steps`".into(),
-                )
-            })?
+        pick_funnel(s, f.funnel.as_deref())?
     };
     if let Some(u) = &f.unit {
         def.unit = u.clone();
@@ -711,6 +738,41 @@ fn funnel_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutput, T
         r.overall_conversion.map(pct).unwrap_or_default()
     );
     Ok(ToolOutput::text(text).with_summary(summary))
+}
+
+// ------------------------------------------------------------------------------- event scan
+
+#[derive(Deserialize)]
+struct ScanIn {
+    funnel: Option<String>,
+    by: Option<String>,
+    filter: Option<String>,
+    min_sessions: Option<u64>,
+    fdr: Option<f64>,
+    top: Option<usize>,
+}
+
+fn event_scan_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutput, ToolError> {
+    require_sessions(&s.ws)?;
+    let f: ScanIn = parse_input(input)?;
+    let def = pick_funnel(s, f.funnel.as_deref())?;
+    let group_expr = f.by.as_deref().map(|b| dimension_expr(s, b));
+    for e in group_expr.iter().chain(f.filter.iter()) {
+        guard_expr(e)?;
+    }
+    let fdr = f.fdr.unwrap_or(0.10);
+    if !(0.0..=0.5).contains(&fdr) || fdr == 0.0 {
+        return Err(ToolError::invalid("`fdr` must be in (0, 0.5]"));
+    }
+    let opts = scan::ScanOptions {
+        group_expr,
+        filter: f.filter,
+        min_sessions: f.min_sessions.unwrap_or(30).max(5),
+        fdr,
+    };
+    let r = scan::run(&s.ws, &def, &opts).map_err(fail)?;
+    let text = r.to_text(window_days(&s.ws), f.top.unwrap_or(20).clamp(1, 60));
+    Ok(ToolOutput::text(text).with_summary(r.summary()))
 }
 
 // ------------------------------------------------------------------------------- segments

@@ -22,9 +22,15 @@ each step on the board as you go.
   mobile, logged-in vs guest. State it explicitly.
 - Turn the gap into **N missing conversions per month**: (reference rate − segment rate) × segment volume,
   scaled to a month (× 30 / window days).
-- **Bugs first**: look for deterministic failures (error events, steps reached with no progress, a payment
-  method at zero). Size each as `sessions_with_bug × (rate_without_bug − rate_with_bug)` per month,
-  label `measured`.
+- **Bugs first**: your task carries an event scan computed before you started: for each funnel step, the
+  events and error codes that go with sessions not passing it. Every `confirmed` or `candidate` row gets a
+  finding (a bug or a measurement issue, sized from the scan's numbers) or a `record_coverage` line saying
+  why it is not one (a precondition, a consequence of another row, an artifact), with the number. A
+  candidate needs a mechanism, a reproduction or a second window before it counts. Failure-like events the
+  scan cleared are settled. Call `data_event_scan` again with `by` (e.g. `device`) or `filter` to find a
+  row's population. Then look for failures the scan cannot see (a payment method at zero, steps reached
+  with no progress). Size each bug as `sessions_with_bug × (rate_without_bug − rate_with_bug)` per month,
+  with the baseline at the same step, label `measured`.
 - Then **segment contributions**: walk fixed levels in order (device → visitor type → top-3 browsers →
   funnel step), then free levels (payment, ticket band, coupon, shipping type, user type, product).
   Navigate into a node at |z| ≥ 1; confirm the number in a **second window** (replication) before calling

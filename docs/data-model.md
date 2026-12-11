@@ -260,6 +260,7 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 | `data_catalog` | first: what exists, level, columns, steps, bands |
 | `data_query` | custom read-only SQL; `record_as_evidence` + `summary` records an `sql_query` Evidence |
 | `data_funnel` | where units drop; per segment, by dimension, or log split vs a reference cohort |
+| `data_event_scan` | what goes with stalling at a step: events and error codes per funnel step, BH-corrected (see *Event scan*) |
 | `data_segment_tree` | who under-performs: fixed levels with z vs siblings + free levels |
 | `data_segments` | size taxonomy rules (personas, flows) |
 | `data_clusters` | data-driven groups (k-means++, deterministic) |
@@ -267,6 +268,32 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 | `data_sample_size` | units per arm and days for an MDE; detectable lift in 2/4/8 weeks |
 | `data_timeseries` | stability, trends, dated breaks, replication windows |
 | `data_shopper_profiles` | real-traffic shopper mixes → `ShopperProfile`s for tasters |
+
+### Event scan
+
+`data_event_scan` (`discovery_data::scan`) answers "which events or error codes go with shoppers
+not passing a step", with no model in the loop. The engine runs it once at the start of the data
+phase and puts its text in the data analyst's task, so every run starts from the same list.
+
+- **Steps** come from the funnel: `funnel`, else the profile's primary funnel, else the detected
+  `events.step` order. Conversion steps (`from_conversions`) are the outcome, not a step.
+- **Cohort per step**: the sessions that reached it, each step on its own, so sessions that skip a
+  step still count at the later ones. **Pass** = reached a later step, or converted.
+- **Marks**: every event name (with `:<code>` when its props carry `error_code`, `code` or
+  `status_code`) and every `errors` row (`error:<code>`, else `error:<kind>`). A mark takes its
+  own `step` when that names a funnel step, else the step of the session's last step hit before it.
+- **Test**: for each step × group × mark with at least `min_sessions` (default 30) sessions with and
+  without it, a pooled two-proportion z test of pass with vs without, then Benjamini–Hochberg over all
+  tested cells. `confirmed`: lower pass and q ≤ `fdr` (default 0.10). `candidate`: lower pass and
+  an uncorrected p < 0.05, not confirmed; it needs a mechanism, a reproduction or a second window.
+- **Size**: lost passes and lost conversions = with-mark sessions × (rate without − rate with), so the
+  baseline is the same step; conversions are also shown per month.
+- **One mechanism, several names**: shown marks of one step and group that share ≥ 90% of each
+  other's sessions merge into one row (`name (+N)`, every name listed under the table).
+- **Settled lines**: failure-like marks (names or codes with error, fail, exception, invalid, denied,
+  declined, rejected, required, not_ready, unauthorized, expired, timeout, abort, blocked) tested with
+  no significant loss, and those with a lower pass but too few sessions to test (z ≤ −1).
+- `by` scans each group of a dimension apart; `filter` restricts the sessions.
 
 ## Statistics (`discovery_data::stats`)
 

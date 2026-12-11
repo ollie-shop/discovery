@@ -9,6 +9,7 @@
 //!   land source data into canonical tables.
 //! * [`segment`] — dimension tree, taxonomy rules and k-means clusters → `Segment`s.
 //! * [`funnel`] — `FunnelDef` → per-step counts, conversion, drop-off, breakdowns.
+//! * [`scan`] — event scan: events and error codes that go with stalling at a funnel step.
 //! * [`stats`] — two-proportion z, Wilson CI, lift CI, sample size, BH, funnel log split.
 //! * [`synth`] — deterministic synthetic commerce dataset with planted issues.
 //! * [`pii`] — ingestion-time PII scrubber.
@@ -17,6 +18,7 @@
 pub mod funnel;
 pub mod guard;
 pub mod pii;
+pub mod scan;
 pub mod schema;
 pub mod segment;
 pub mod sources;
