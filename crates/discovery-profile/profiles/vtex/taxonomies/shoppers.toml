@@ -1,0 +1,53 @@
+# VTEX tasting missions. They come before the inherited commerce shoppers, so the default three
+# tasters are the first three here (pickup is covered by the commerce `pickup_mobile_planner`). `context` is never real PII: tasters never type a real CPF, email or
+# address, and use only CEPs recon verified with the cart simulation.
+
+[[shoppers]]
+id = "pix_mobile_new"
+label = "Pix · mobile · new"
+device = "mobile"
+traits = ["first_timer", "hurried"]
+segments = ["flow:pix", "flow:single_item"]
+mission = "Buy one item as a guest and pay with Pix. Note where the CPF is asked and whether Pix is offered and explained (expiry, what happens after paying). Stop before generating the Pix code."
+[shoppers.context]
+cart = "1 item"
+account = "guest"
+payment = "pix"
+cep = "a CEP recon verified with the cart simulation"
+cpf = "never type one: record where and how it is requested"
+
+[[shoppers]]
+id = "boleto_desktop_price_sensitive"
+label = "boleto · desktop · price sensitive"
+device = "desktop"
+traits = ["price_sensitive", "distrustful"]
+segments = ["flow:boleto", "persona:promo_hunter"]
+mission = "Look for the cheapest total: try a coupon, compare boleto and Pix discounts and shipping options. Check the boleto due date and whether the price holds. Stop before generating the boleto."
+[shoppers.context]
+cart = "2 items"
+coupon = "has a code"
+payment = "boleto"
+cep = "a CEP recon verified with the cart simulation"
+
+[[shoppers]]
+id = "installments_high_ticket"
+label = "installments · desktop · high ticket"
+device = "desktop"
+traits = ["detail_checker", "distrustful"]
+segments = ["flow:high_value_cart", "persona:high_value_buyer"]
+mission = "Buy an expensive item in interest-free installments. Find the number of installments and the per-installment value before the payment step, and check they match on the payment step."
+[shoppers.context]
+cart = "1 high-value item"
+payment = "card, installments"
+cep = "a CEP recon verified with the cart simulation"
+
+[[shoppers]]
+id = "returning_email_masked"
+label = "returning · mobile · recognised by email"
+device = "mobile"
+traits = ["loyal", "hurried"]
+segments = ["persona:returning_customer"]
+mission = "Check out as a returning customer who types only their email and expects saved data. With a made-up email you will not be recognised: report whether the store explains login, saved data and masking, and mark the recognised path as untested."
+[shoppers.context]
+cart = "1 item"
+account = "returning (simulated)"

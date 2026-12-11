@@ -1,0 +1,37 @@
+# VTEX flow types, added to the commerce flows (pickup, delivery, mixed shipping...). Rules are
+# SQL predicates over `session_features`. `payment_method` comes from the conversion or the last
+# event carrying it; VTEX payment system names ("Pix", "Boleto Bancário") are matched loosely.
+# split_order and non_storefront read `props` keys written by your data mapping on the session or
+# on a conversion linked to it (see the `vtex/data-access` pack).
+
+[[flows]]
+id = "pix"
+label = "Pix"
+description = "The shopper pays with Pix: a QR code or copy-paste code, confirmed asynchronously."
+rule = "lower(coalesce(payment_method, '')) LIKE '%pix%'"
+signals = ["needs the code to appear fast and be easy to copy on mobile", "worries the order is lost while the payment confirms"]
+falsifier = "Pix sessions reach and complete payment at the rate of card sessions."
+
+[[flows]]
+id = "boleto"
+label = "Boleto"
+description = "The shopper pays with a bank slip; payment confirms days later, if at all."
+rule = "lower(coalesce(payment_method, '')) LIKE '%boleto%' OR lower(coalesce(payment_method, '')) = 'bank_invoice'"
+signals = ["looks for the due date and whether stock is held", "abandons to pay later and never returns"]
+falsifier = "Boleto orders are paid at the rate of card orders."
+
+[[flows]]
+id = "split_order"
+label = "Split order"
+description = "The order group splits into several orders (sellers or packages) with separate dates and fees."
+rule = "TRY_CAST(json_extract_string(props, '$.packages_count') AS INTEGER) > 1"
+signals = ["confused by several delivery dates and fees", "expects one package"]
+falsifier = "Split-order sessions drop at shipping at the rate of single-package sessions."
+
+[[flows]]
+id = "non_storefront"
+label = "Non-storefront sales channel"
+description = "The session or order belongs to a sales channel other than the storefront's (marketplace, assisted sale, app)."
+rule = "coalesce(json_extract_string(props, '$.sales_channel'), json_extract_string(props, '$.sc'), '1') <> '1'"
+signals = ["the order never went through the storefront checkout"]
+falsifier = "Removing these sessions does not change the storefront conversion rate."

@@ -666,7 +666,15 @@ fn assemble(levels: Vec<Level>) -> anyhow::Result<Profile> {
             "shopper",
             &lvl.iter().map(|d| d.id.clone()).collect::<Vec<_>>(),
         );
-        merge_by(&mut shoppers, lvl, |s| s.id.clone());
+        // A profile's own shoppers come first, in file order, then the inherited ones it didn't
+        // redefine: the taste phase samples the first `--tasters` of them.
+        let mut lvl_shoppers: Vec<ShopperProfile> = vec![];
+        merge_by(&mut lvl_shoppers, lvl, |s| s.id.clone());
+        if !lvl_shoppers.is_empty() {
+            shoppers.retain(|s| !lvl_shoppers.iter().any(|x| x.id == s.id));
+            lvl_shoppers.append(&mut shoppers);
+            shoppers = lvl_shoppers;
+        }
 
         if let Some(raw) = &c.segmentation.features_sql {
             features_sql = Some(resolve_features_sql(raw, level)?);

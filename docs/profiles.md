@@ -328,7 +328,8 @@ included once). Merge rules, base then child:
 
 | Item | Rule |
 |---|---|
-| dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels/shoppers (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
+| dimensions (by `key`), personas/flows (by `taxonomy:id`), funnels (by `id`), data sources (by `id`), named resolvers (by `name`) | child replaces the same id **in place**, new ones are appended |
+| shoppers (by `id`) | the child's shoppers come first, in its file order (redefined ids move up with them), then the inherited ones: the taste phase samples the first `--tasters` |
 | `mcp.servers`, `prompts`, `browser.url_params`, `browser.headers` | merged key by key, child wins |
 | scalars (`industry`, `currency`, `range`, `primary_funnel`, `allow_transactions`, caps...) | child wins when set |
 | `browser.forbidden`, `browser.forbidden_fields`, `browser.block_hosts` | accumulate (a child can add, not remove) |
@@ -430,7 +431,8 @@ A patch is a JSON object with any of `display_name`, `urls`, `hosts`, `ids`, `at
 
 ```toml
 # files: local exports (csv | json | ndjson | parquet); `columns` maps canonical column = "source
-# column or SQL expression" (unmapped columns keep their name if canonical, else go to `props`)
+# column or SQL expression" (unmapped columns keep their name if canonical, else go to `props`;
+# `unmapped = "drop"` drops them instead); `distinct_on` keeps one row per value of a canonical column
 { type = "files", id = "orders", table = "conversions", path = "data/orders.csv", format = "csv",
   columns = { conversion_id = "order_id", value = "total_cents / 100.0" } }
 
