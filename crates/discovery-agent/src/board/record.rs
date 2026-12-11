@@ -553,6 +553,8 @@ pub struct RecordObservationInput {
 
 pub struct RecordObservation {
     pub cap: u32,
+    /// Whether the model can view the screenshots it takes; decides `basis` (ADR 0021).
+    pub model_sees_images: bool,
 }
 
 impl SyncTool for RecordObservation {
@@ -579,6 +581,16 @@ impl SyncTool for RecordObservation {
         }
         let state = ctx.run.blackboard.snapshot();
         check_refs(&state, &i.evidence, "evidence")?;
+        let cited = |kinds: &[EvidenceKind]| {
+            i.evidence.iter().any(|id| {
+                state
+                    .evidence
+                    .iter()
+                    .any(|e| &e.id == id && kinds.contains(&e.kind))
+            })
+        };
+        let cites_screenshot = cited(&[EvidenceKind::Screenshot]);
+        let cites_page = cited(&[EvidenceKind::Screenshot, EvidenceKind::PageSnapshot]);
         let mut warnings = segment_warnings(&state, &i.segments);
         if i.segments.is_empty() {
             warnings.push("no `segments`: observations should target segments".to_string());
@@ -599,21 +611,19 @@ impl SyncTool for RecordObservation {
                      mention minor issues in finish.open_items."
                 )));
             }
-            if i.kind == ObservationKind::Experience {
-                let has_shot = i.evidence.iter().any(|id| {
-                    state
-                        .evidence
-                        .iter()
-                        .any(|e| &e.id == id && e.kind == EvidenceKind::Screenshot)
-                });
-                if !has_shot {
-                    warnings.push(
-                        "experience finding without a screenshot evidence id: take one (browser_screenshot) and cite it"
-                            .to_string(),
-                    );
-                }
+            if i.kind == ObservationKind::Experience && !cites_screenshot {
+                warnings.push(
+                    "experience finding without a screenshot evidence id: take one (browser_screenshot) and cite it"
+                        .to_string(),
+                );
             }
         }
+        let basis = observation_basis(
+            &i.kind,
+            cites_page,
+            cites_screenshot,
+            self.model_sees_images,
+        );
         let obs = Observation {
             id: String::new(),
             kind: i.kind,
@@ -626,6 +636,7 @@ impl SyncTool for RecordObservation {
             confidence: i.confidence,
             evidence: i.evidence,
             metrics: i.metrics,
+            basis,
             created_by: ctx.agent_id.clone(),
         };
         let id = ctx.run.blackboard.add_observation(obs);
@@ -635,6 +646,28 @@ impl SyncTool for RecordObservation {
             format!("{id} · {}", crate::util::truncate(&i.title, 80)),
         ))
     }
+}
+
+/// What an observation rests on (ADR 0021). Only screen observations get one: every `experience`
+/// observation, and a `technical` one that cites a screenshot or page snapshot (one sized from
+/// error events doesn't). Among those, `visual` needs a model that can view images and a cited
+/// screenshot; the rest are `dom`.
+fn observation_basis(
+    kind: &ObservationKind,
+    cites_page: bool,
+    cites_screenshot: bool,
+    model_sees_images: bool,
+) -> Option<ObservationBasis> {
+    let from_screen = match kind {
+        ObservationKind::Experience => true,
+        ObservationKind::Technical => cites_page,
+        _ => false,
+    };
+    from_screen.then_some(if model_sees_images && cites_screenshot {
+        ObservationBasis::Visual
+    } else {
+        ObservationBasis::Dom
+    })
 }
 
 // ------------------------------------------------------------------ record_coverage

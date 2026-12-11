@@ -3,7 +3,8 @@ mod common;
 use common::*;
 use discovery_agent::{BoardConfig, BoardToolkit};
 use discovery_core::{
-    HypothesisStatus, Phase, RunContext, ToolCtx, ToolError, ToolOutput, ToolRegistry,
+    HypothesisStatus, ObservationBasis, Phase, RunContext, ToolCtx, ToolError, ToolOutput,
+    ToolRegistry,
 };
 use serde_json::{Value, json};
 
@@ -364,6 +365,7 @@ async fn taster_findings_are_capped() {
     let f = fixture(BoardConfig {
         taster_findings_cap: 1,
         highlight_cap: 3,
+        ..BoardConfig::default()
     });
     let obs = json!({"kind": "experience", "title": "t", "observed": "o", "severity": "low", "confidence": 0.5, "segments": ["device:mobile"]});
     let first = f
@@ -383,6 +385,78 @@ async fn taster_findings_are_capped() {
     f.call_as("taster-2", Phase::Taste, "record_observation", obs)
         .await
         .unwrap();
+}
+
+/// Records a screenshot and a metric, then one observation of each kind given, and returns
+/// each observation's `basis`.
+async fn bases(model_sees_images: bool, obs: Vec<Value>) -> Vec<Option<ObservationBasis>> {
+    let f = fixture(BoardConfig {
+        model_sees_images,
+        ..BoardConfig::default()
+    });
+    for ev in [
+        json!({"kind": "screenshot", "summary": "cart on mobile", "confidence": "verified_firsthand"}),
+        json!({"kind": "metric", "summary": "2.1% vs 3.2%", "confidence": "verified_firsthand"}),
+    ] {
+        f.call("record_evidence", ev).await.unwrap();
+    }
+    for o in obs {
+        f.call_as("taster-1", Phase::Taste, "record_observation", o)
+            .await
+            .unwrap();
+    }
+    f.run
+        .blackboard
+        .snapshot()
+        .observations
+        .iter()
+        .map(|o| o.basis)
+        .collect()
+}
+
+fn obs(kind: &str, evidence: &[&str]) -> Value {
+    json!({"kind": kind, "title": "t", "observed": "o", "severity": "low", "confidence": 0.5,
+           "segments": ["device:mobile"], "evidence": evidence})
+}
+
+#[tokio::test]
+async fn basis_is_dom_when_the_model_cannot_view_the_screenshot() {
+    let got = bases(
+        false,
+        vec![
+            obs("experience", &["E-001"]),
+            obs("experience", &[]),
+            obs("technical", &["E-001"]),
+            obs("data", &["E-002"]),
+        ],
+    )
+    .await;
+    use ObservationBasis::Dom;
+    assert_eq!(got, vec![Some(Dom), Some(Dom), Some(Dom), None]);
+}
+
+#[tokio::test]
+async fn basis_is_visual_only_with_a_cited_screenshot_the_model_can_view() {
+    let got = bases(
+        true,
+        vec![
+            obs("experience", &["E-001"]),
+            obs("experience", &["E-002"]),
+            obs("heuristic", &["E-001"]),
+        ],
+    )
+    .await;
+    use ObservationBasis::{Dom, Visual};
+    assert_eq!(got, vec![Some(Visual), Some(Dom), None]);
+}
+
+#[tokio::test]
+async fn a_technical_observation_from_data_has_no_basis() {
+    // A payment error sized from events is not a screen observation, with or without images.
+    for images in [false, true] {
+        let got = bases(images, vec![obs("technical", &["E-002"])]).await;
+        assert_eq!(got, vec![None], "images: {images}");
+    }
 }
 
 #[tokio::test]

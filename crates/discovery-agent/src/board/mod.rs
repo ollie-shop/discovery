@@ -34,6 +34,9 @@ pub struct BoardConfig {
     pub taster_findings_cap: u32,
     /// Max highlighted findings in summaries (default 3).
     pub highlight_cap: u32,
+    /// Whether the model can view screenshots (the provider's `images` capability). Decides
+    /// an observation's `basis`; `false` by default, so nothing is marked `visual` unchecked.
+    pub model_sees_images: bool,
 }
 
 impl Default for BoardConfig {
@@ -41,6 +44,7 @@ impl Default for BoardConfig {
         BoardConfig {
             taster_findings_cap: 5,
             highlight_cap: 3,
+            model_sees_images: false,
         }
     }
 }
@@ -71,6 +75,7 @@ impl BoardToolkit {
             Arc::new(Typed::new(RecordEvidence)),
             Arc::new(Typed::new(RecordObservation {
                 cap: cfg.taster_findings_cap,
+                model_sees_images: cfg.model_sees_images,
             })),
             Arc::new(Typed::new(RecordCoverage)),
             Arc::new(Typed::new(RecordShopper {

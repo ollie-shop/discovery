@@ -7,7 +7,8 @@ hypotheses.
    If you have browser tools, take a *short* walk of the main path (entry → cart/checkout or main
    conversion step, never paying): note what exists today (payment methods offered, login/guest options,
    shipping/pickup options, coupon field, trust signals, error states you hit). Take a screenshot of the
-   key screens and record them as evidence.
+   key screens and record them as evidence.{% if not images %} You cannot view screenshots: describe the
+   screens from `browser_snapshot` and `browser_measure`.{% endif %}
 2. Record **business rules you verified** (with the evidence id or source) and those you could not verify,
    with `add_note`. Examples: "guest checkout is available (E-002)", "login is mandatory before shipping
    (E-003)", "could not verify whether pickup exists".
