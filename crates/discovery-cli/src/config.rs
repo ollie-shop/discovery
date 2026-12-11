@@ -99,18 +99,24 @@ pub fn list_runs(out: &Path) -> anyhow::Result<Vec<PathBuf>> {
     Ok(runs)
 }
 
-/// Parse `30d` / `2w` / `12h` into days (fractional allowed for hours).
+/// Parse a relative window, `30d` / `2w` / `6m` / `1y` / `12h` or a bare number of days, into
+/// days. Hours round up to whole days. A date window (`2026-01-01..2026-02-01`) isn't relative:
+/// [`crate::app::data_range`] handles it before calling this.
 pub fn parse_range_days(s: &str) -> anyhow::Result<u32> {
     let s = s.trim().to_ascii_lowercase();
     let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
-    let n: u32 = num
-        .parse()
-        .map_err(|_| anyhow::anyhow!("invalid range '{s}' (use e.g. 30d)"))?;
+    let n: u32 = num.parse().map_err(|_| {
+        anyhow::anyhow!("invalid range '{s}' (use e.g. 30d or 2026-01-01..2026-02-01)")
+    })?;
     Ok(match unit {
         "" | "d" => n,
         "w" => n * 7,
         "m" => n * 30,
-        _ => anyhow::bail!("invalid range unit in '{s}' (use d, w or m)"),
+        "y" => n * 365,
+        "h" => n.div_ceil(24),
+        _ => anyhow::bail!(
+            "invalid range unit in '{s}' (use d, w, m, y or h, or YYYY-MM-DD..YYYY-MM-DD)"
+        ),
     })
 }
 
@@ -123,6 +129,11 @@ mod tests {
         assert_eq!(parse_range_days("30d").unwrap(), 30);
         assert_eq!(parse_range_days("2w").unwrap(), 14);
         assert_eq!(parse_range_days("14").unwrap(), 14);
+        assert_eq!(parse_range_days("6m").unwrap(), 180);
+        assert_eq!(parse_range_days("1y").unwrap(), 365);
+        assert_eq!(parse_range_days("12h").unwrap(), 1);
+        assert_eq!(parse_range_days("48h").unwrap(), 2);
         assert!(parse_range_days("x").is_err());
+        assert!(parse_range_days("2q").is_err());
     }
 }

@@ -130,7 +130,7 @@ pub struct RunArgs {
     #[arg(long = "source", value_name = "CONNECTOR", value_delimiter = ',')]
     pub sources: Vec<String>,
 
-    /// Data window, e.g. 30d, 14d, 90d.
+    /// Data window, e.g. 30d, 12w, 6m, 1y or 2026-01-01..2026-02-01.
     #[arg(long)]
     pub range: Option<String>,
 
@@ -205,7 +205,7 @@ pub enum ProfilesCmd {
         /// Data connector to add, with its defaults: posthog, plausible. Repeat or comma-separate.
         #[arg(long = "source", value_name = "CONNECTOR", value_delimiter = ',')]
         sources: Vec<String>,
-        /// Data window, e.g. 30d, 14d, 90d.
+        /// Data window, e.g. 30d, 12w, 6m, 1y or 2026-01-01..2026-02-01.
         #[arg(long)]
         range: Option<String>,
     },

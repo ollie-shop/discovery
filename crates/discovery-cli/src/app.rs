@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use async_trait::async_trait;
-use chrono::{Duration, Utc};
+use chrono::{Duration, NaiveDate, Utc};
 use discovery_agent::{AgentRuntime, DemoProvider, EngineConfig, EngineDeps, run_engine};
 use discovery_browser::{BrowserConfig, BrowserFactory, DraftMode};
 use discovery_core::event::LogLevel;
@@ -257,8 +257,9 @@ pub async fn load_profile_and_target(args: &RunArgs, cfg: &Config) -> anyhow::Re
     })
 }
 
-/// The data window: `--range`, else the config, else the profile, else 30 days, ending today.
-/// An invalid value is an error wherever it comes from, not a silent 30 days.
+/// The data window: `--range`, else the config, else the profile, else 30 days. A relative value
+/// (`30d`, `12w`, `6m`, `1y`, `12h`) ends today; a date window (`2026-01-01..2026-02-01`) is those
+/// dates. An invalid value is an error wherever it comes from, not a silent 30 days.
 pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> anyhow::Result<DateRange> {
     let (range_s, from) = if let Some(r) = &args.range {
         (r.as_str(), "--range")
@@ -269,8 +270,22 @@ pub fn data_range(args: &RunArgs, cfg: &Config, profile: &Profile) -> anyhow::Re
     } else {
         ("30d", "default range")
     };
-    let days = parse_range_days(range_s).context(from)?.max(1);
-    let today = Utc::now().date_naive();
+    parse_data_range(range_s, Utc::now().date_naive()).context(from)
+}
+
+fn parse_data_range(s: &str, today: NaiveDate) -> anyhow::Result<DateRange> {
+    if let Some((a, b)) = s.trim().split_once("..") {
+        let date = |d: &str| {
+            d.trim().parse::<NaiveDate>().map_err(|_| {
+                anyhow::anyhow!(
+                    "invalid date '{}' in range '{s}' (use YYYY-MM-DD..YYYY-MM-DD)",
+                    d.trim()
+                )
+            })
+        };
+        return Ok(DateRange::new(date(a)?, date(b)?));
+    }
+    let days = parse_range_days(s)?.max(1);
     Ok(DateRange::new(today - Duration::days(days as i64), today))
 }
 
@@ -631,5 +646,40 @@ mod tests {
         none.manifest.data.range = None;
         let r = data_range(&args(None), &cfg(None), &none).unwrap();
         assert_eq!((r.end - r.start).num_days(), 30);
+    }
+
+    #[test]
+    fn every_documented_range_form_is_accepted() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        let days = |s: &str| {
+            let r = parse_data_range(s, today).unwrap();
+            assert_eq!(r.end, today, "{s}");
+            (r.end - r.start).num_days()
+        };
+        assert_eq!(days("30d"), 30);
+        assert_eq!(days("12w"), 84);
+        assert_eq!(days("6m"), 180);
+        assert_eq!(days("1y"), 365);
+        assert_eq!(days("12h"), 1);
+        assert_eq!(days("14"), 14);
+
+        // A date window is those dates, not a window ending today.
+        let r = parse_data_range("2026-01-01..2026-02-01", today).unwrap();
+        assert_eq!(r.start, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
+        assert_eq!(r.end, NaiveDate::from_ymd_opt(2026, 2, 1).unwrap());
+        let r = parse_data_range(" 2026-10-01 .. 2026-10-31 ", today).unwrap();
+        assert_eq!(r.start, NaiveDate::from_ymd_opt(2026, 10, 1).unwrap());
+
+        // The profile's own `[data] range` takes the same forms.
+        let mut p = commerce();
+        p.manifest.data.range = Some("2026-01-01..2026-02-01".into());
+        let r = data_range(&RunArgs::default(), &Config::default(), &p).unwrap();
+        assert_eq!(r.start, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
+
+        let e = parse_data_range("2026-13-01..2026-02-01", today).unwrap_err();
+        assert!(
+            format!("{e:#}").starts_with("invalid date '2026-13-01'"),
+            "{e:#}"
+        );
     }
 }
