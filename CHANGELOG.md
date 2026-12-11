@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-rc.4](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.3...v0.1.0-rc.4) - 2026-12-11
+
+### Added
+
+- *(cli)* test a profile against real data without a model ([#148](https://github.com/ollie-shop/discovery/pull/148))
+- *(profile)* let a profile forbid typing into fields (`forbidden_fields`) ([#146](https://github.com/ollie-shop/discovery/pull/146))
+- *(cli)* validate a profile by name as well as by path ([#112](https://github.com/ollie-shop/discovery/pull/112))
+- record time and cost per phase in report.json (schema 0.2) ([#111](https://github.com/ollie-shop/discovery/pull/111))
+- *(tui)* use Ollie violet as accent, keep green for success ([#79](https://github.com/ollie-shop/discovery/pull/79))
+
+### Changed
+
+- *(llm)* keep one claude-code process per agent ([#123](https://github.com/ollie-shop/discovery/pull/123))
+
+### Documentation
+
+- add product.md, the product vision both reviewers check against ([#135](https://github.com/ollie-shop/discovery/pull/135))
+- install from the latest release, with an alpha warning ([#118](https://github.com/ollie-shop/discovery/pull/118))
+
+### Fixed
+
+- run-output papercuts from real runs ([#119](https://github.com/ollie-shop/discovery/pull/119))
+- *(browser)* treat profile forbidden entries as regexes and fail closed on bad ones ([#105](https://github.com/ollie-shop/discovery/pull/105))
+- make the test suite pass on Windows ([#114](https://github.com/ollie-shop/discovery/pull/114))
+- count claude-code safety stops and unfinished shoppers as not completed, and keep the CLI result in transcripts ([#115](https://github.com/ollie-shop/discovery/pull/115))
+- *(browser)* start Playwright MCP with an absolute session directory ([#121](https://github.com/ollie-shop/discovery/pull/121))
+- *(profile)* stop false ruler fails from blocking verdicts in commerce runs ([#120](https://github.com/ollie-shop/discovery/pull/120))
+
 ## [0.1.0-rc.3](https://github.com/ollie-shop/discovery/compare/v0.1.0-rc.2...v0.1.0-rc.3) - 2026-12-06
 
 ### Added
