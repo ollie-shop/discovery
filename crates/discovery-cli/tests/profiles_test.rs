@@ -135,6 +135,18 @@ fn a_source_that_loads_no_rows_fails_the_command() {
 }
 
 #[test]
+fn a_profile_whose_sources_are_all_disabled_fails_the_command() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("profiles").join("acme");
+    let extra = "[[data.sources]]\ntype = \"files\"\nid = \"orders\"\ntable = \"conversions\"\n\
+                 path = \"orders.csv\"\nformat = \"csv\"\nenabled = false\n";
+    write_profile(&dir, "acme", extra);
+    let (ok, text) = profiles_test(tmp.path(), &["acme", "-t", "shop.example.test"]);
+    assert!(!ok, "{text}");
+    assert!(text.contains("no source is enabled"), "{text}");
+}
+
+#[test]
 fn a_broken_segment_rule_fails_the_command_but_keeps_the_others() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("profiles").join("acme");

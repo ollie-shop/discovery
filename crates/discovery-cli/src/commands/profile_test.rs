@@ -203,6 +203,14 @@ async fn run_sources(
         });
     }
 
+    if sources
+        .iter()
+        .all(|s| matches!(s.status, SourceStatus::Skipped))
+    {
+        problems
+            .push("no source is enabled: every [[data.sources]] entry has enabled = false".into());
+    }
+
     let mut funnels = vec![];
     let mut segments = vec![];
     match app::feature_spec(profile).and_then(|spec| ws.finalize(&spec)) {
