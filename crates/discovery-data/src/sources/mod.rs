@@ -60,22 +60,46 @@ impl DateRange {
         }
     }
 
-    /// `30d`, `12w`, `2026-10-01..2026-10-31`, or a single day.
+    /// [`DateRange::parse_ending`] ending today (UTC).
     pub fn parse(s: &str) -> anyhow::Result<Self> {
-        let s = s.trim();
+        Self::parse_ending(s, Utc::now().date_naive())
+    }
+
+    /// The forms a profile's `[data] range` takes: a relative window (`30d`, `12w`, `6m`, `1y`,
+    /// `12h` or a bare number of days), which runs from that many days before `today` to `today`,
+    /// or a date window (`2026-10-01..2026-10-31`), which is those dates. Months are 30 days,
+    /// years 365, and hours round up to whole days.
+    pub fn parse_ending(s: &str, today: NaiveDate) -> anyhow::Result<Self> {
+        let s = s.trim().to_ascii_lowercase();
         if let Some((a, b)) = s.split_once("..") {
-            return Ok(Self::new(a.trim().parse()?, b.trim().parse()?));
+            let date = |d: &str| {
+                d.trim().parse::<NaiveDate>().map_err(|_| {
+                    anyhow!(
+                        "invalid date '{}' in range '{s}' (use YYYY-MM-DD..YYYY-MM-DD)",
+                        d.trim()
+                    )
+                })
+            };
+            return Ok(Self::new(date(a)?, date(b)?));
         }
-        if let Some(n) = s.strip_suffix('d') {
-            return Ok(Self::last_days(n.parse()?));
-        }
-        if let Some(n) = s.strip_suffix('w') {
-            return Ok(Self::last_days(n.parse::<u32>()? * 7));
-        }
-        let d: NaiveDate = s
+        let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len()));
+        let n: u32 = num
             .parse()
-            .map_err(|_| anyhow!("invalid range `{s}` (use 30d or YYYY-MM-DD..YYYY-MM-DD)"))?;
-        Ok(Self::new(d, d))
+            .map_err(|_| anyhow!("invalid range '{s}' (use e.g. 30d or 2026-01-01..2026-02-01)"))?;
+        let days = match unit {
+            "" | "d" => Some(n),
+            "w" => n.checked_mul(7),
+            "m" => n.checked_mul(30),
+            "y" => n.checked_mul(365),
+            "h" => Some(n.div_ceil(24)),
+            _ => bail!(
+                "invalid range unit in '{s}' (use d, w, m, y or h, or YYYY-MM-DD..YYYY-MM-DD)"
+            ),
+        };
+        let start = days
+            .and_then(|d| today.checked_sub_signed(Duration::days(i64::from(d.max(1)))))
+            .ok_or_else(|| anyhow!("range '{s}' is too large"))?;
+        Ok(Self::new(start, today))
     }
 
     pub fn days(&self) -> i64 {
@@ -460,7 +484,37 @@ mod tests {
         let r = DateRange::parse("2026-10-01..2026-10-30").unwrap();
         assert_eq!(r.days(), 30);
         assert_eq!(r.to_value()["end_ts"], "2026-10-31T00:00:00Z");
-        assert_eq!(DateRange::parse("7d").unwrap().days(), 7);
+    }
+
+    #[test]
+    fn every_documented_range_form_parses() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        let back = |s: &str| {
+            let r = DateRange::parse_ending(s, today).unwrap();
+            assert_eq!(r.end, today, "{s}");
+            (r.end - r.start).num_days()
+        };
+        assert_eq!(back("30d"), 30);
+        assert_eq!(back("12w"), 84);
+        assert_eq!(back("6m"), 180);
+        assert_eq!(back("1y"), 365);
+        assert_eq!(back("12h"), 1);
+        assert_eq!(back("48h"), 2);
+        assert_eq!(back("14"), 14);
+        assert_eq!(back("0d"), 1);
+
+        // A date window is those dates, not a window ending today.
+        let r = DateRange::parse_ending(" 2026-01-01 .. 2026-02-01 ", today).unwrap();
+        assert_eq!(r.start, NaiveDate::from_ymd_opt(2026, 1, 1).unwrap());
+        assert_eq!(r.end, NaiveDate::from_ymd_opt(2026, 2, 1).unwrap());
+
+        let err = |s: &str| format!("{:#}", DateRange::parse_ending(s, today).unwrap_err());
+        assert!(err("3x").starts_with("invalid range unit in '3x'"));
+        assert!(err("abc").starts_with("invalid range 'abc'"));
+        assert!(err("2026-13-01..2026-02-01").starts_with("invalid date '2026-13-01'"));
+        // Too large to count back from today: an error, not an overflow panic.
+        assert_eq!(err("99999999y"), "range '99999999y' is too large");
+        assert_eq!(err("4000000000d"), "range '4000000000d' is too large");
     }
 
     #[test]
