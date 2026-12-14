@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::io::AsyncReadExt;
 
-use super::{SourceContext, SourceOutcome, columns_of, parse_cfg};
+use super::{SourceContext, SourceOutcome, mapping_of, parse_cfg};
 use crate::template;
 use crate::workspace::{DataWorkspace, FileFormat};
 
@@ -59,7 +59,7 @@ pub(super) async fn ingest(
     out: &mut SourceOutcome,
 ) -> anyhow::Result<()> {
     let c: CommandCfg = parse_cfg(cfg, "command")?;
-    let columns = columns_of(cfg);
+    let mapping = mapping_of(cfg)?;
     let tctx = ctx.template_ctx(id, "command");
     let program = template::resolve(&c.command, &tctx)?;
     let args: Vec<String> = c
@@ -149,7 +149,7 @@ pub(super) async fn ingest(
             p
         }
     };
-    let rep = ws.ingest_file(&c.table, &path, format, &columns, id)?;
+    let rep = ws.ingest_file_with(&c.table, &path, format, &mapping, id)?;
     out.add(&rep);
     Ok(())
 }

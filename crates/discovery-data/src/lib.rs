@@ -34,4 +34,4 @@ pub use sources::{
     BUILTIN_CONNECTORS, DateRange, McpCaller, SourceContext, SourceOutcome, ingest_all,
 };
 pub use tools::{DataToolsConfig, data_tools};
-pub use workspace::{DataWorkspace, FeatureSpec, FileFormat, IngestReport, QueryResult};
+pub use workspace::{DataWorkspace, FeatureSpec, FileFormat, IngestReport, Mapping, QueryResult};

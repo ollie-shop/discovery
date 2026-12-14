@@ -1,0 +1,22 @@
+# VTEX dimensions. They read `session_features.props` (the session's props over those of its
+# latest conversion), so they are `unknown` unless your data mapping writes these keys on the
+# sessions or on conversions linked to them (see the `vtex/data-access` pack):
+#   sales_channel   VTEX sales channel (`sc`), to separate the storefront from other channels
+#   installments    number of installments chosen
+#   packages_count  number of packages / sellers in the order group
+
+[[dimensions]]
+key = "sales_channel"
+label = "Sales channel (sc)"
+expr = "coalesce(json_extract_string(props, '$.sales_channel'), json_extract_string(props, '$.sc'), 'unknown')"
+top_n = 5
+
+[[dimensions]]
+key = "installments"
+label = "Installments"
+expr = "CASE WHEN TRY_CAST(json_extract_string(props, '$.installments') AS INTEGER) IS NULL THEN 'unknown' WHEN TRY_CAST(json_extract_string(props, '$.installments') AS INTEGER) <= 1 THEN '1x' WHEN TRY_CAST(json_extract_string(props, '$.installments') AS INTEGER) <= 3 THEN '2-3x' WHEN TRY_CAST(json_extract_string(props, '$.installments') AS INTEGER) <= 6 THEN '4-6x' ELSE '7x+' END"
+
+[[dimensions]]
+key = "split_order"
+label = "Split order (packages)"
+expr = "CASE WHEN TRY_CAST(json_extract_string(props, '$.packages_count') AS INTEGER) IS NULL THEN 'unknown' WHEN TRY_CAST(json_extract_string(props, '$.packages_count') AS INTEGER) > 1 THEN 'split' ELSE 'single' END"

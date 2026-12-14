@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{
-    SourceContext, SourceOutcome, columns_of, extract_rows, http_json, ingest_payload, parse_cfg,
+    SourceContext, SourceOutcome, extract_rows, http_json, ingest_payload, mapping_of, parse_cfg,
 };
 use crate::template;
 use crate::workspace::DataWorkspace;
@@ -48,6 +48,7 @@ pub(super) async fn ingest(
     out: &mut SourceOutcome,
 ) -> anyhow::Result<()> {
     let c: HttpCfg = parse_cfg(cfg, "http")?;
+    let mapping = mapping_of(cfg)?;
     let tctx = ctx.template_ctx(id, "http");
     let url = template::resolve(&c.url, &tctx)?;
     let mut headers = BTreeMap::new();
@@ -60,5 +61,5 @@ pub(super) async fn ingest(
     };
     let resp = http_json(&c.method, &url, &headers, body.as_ref(), c.timeout_secs).await?;
     let payload = extract_rows(&resp, c.rows_pointer.as_deref())?;
-    ingest_payload(ws, &c.table, payload, None, &columns_of(cfg), id, out)
+    ingest_payload(ws, &c.table, payload, None, &mapping, id, out)
 }

@@ -4,6 +4,8 @@
 //! {"type": "files", "dir": "examples/datasets/demo-shop"}
 //! {"type": "files", "path": "exports/orders-*.parquet", "table": "conversions",
 //!  "format": "parquet", "columns": {"conversion_id": "order_id", "value": "total / 100"}}
+//! {"type": "files", "path": "exports/orders.csv", "table": "conversions",
+//!  "columns": {"conversion_id": "order_group"}, "unmapped": "drop", "distinct_on": "conversion_id"}
 //! ```
 
 use std::path::PathBuf;
@@ -12,7 +14,7 @@ use anyhow::{anyhow, bail};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{SourceContext, SourceOutcome, columns_of, parse_cfg};
+use super::{SourceContext, SourceOutcome, mapping_of, parse_cfg};
 use crate::schema;
 use crate::template;
 use crate::workspace::{DataWorkspace, FileFormat};
@@ -41,13 +43,23 @@ pub(super) fn ingest(
     out: &mut SourceOutcome,
 ) -> anyhow::Result<()> {
     let c: FilesCfg = parse_cfg(cfg, "files")?;
-    let columns = columns_of(cfg);
+    let mapping = mapping_of(cfg)?;
     let tctx = ctx.template_ctx(id, "files");
     let fmt = match &c.format {
         Some(f) => Some(FileFormat::parse(f).ok_or_else(|| anyhow!("unknown format `{f}`"))?),
         None => None,
     };
     let mut any = false;
+    if c.dir.is_some()
+        && (!mapping.columns.is_empty() || mapping.drop_unmapped || mapping.distinct_on.is_some())
+    {
+        // A mapping is written for one table; `dir` loads several canonical files as they are.
+        // Ignoring it would keep the columns `unmapped = "drop"` was meant to remove.
+        bail!(
+            "`columns`, `unmapped` and `distinct_on` need `path` or `paths` with one `table`; \
+             a `dir` source loads canonical files as they are"
+        );
+    }
     if let Some(dir) = &c.dir {
         let dir = ctx.resolve_path(&template::resolve(dir, &tctx)?);
         if !dir.is_dir() {
@@ -114,7 +126,7 @@ pub(super) fn ingest(
             let format = fmt
                 .or_else(|| FileFormat::from_path(&f))
                 .ok_or_else(|| anyhow!("cannot infer format of {} (set `format`)", f.display()))?;
-            let rep = ws.ingest_file(&table, &f, format, &columns, id)?;
+            let rep = ws.ingest_file_with(&table, &f, format, &mapping, id)?;
             out.add(&rep);
             any = true;
         }

@@ -1,0 +1,50 @@
+# The VTEX checkout funnel, built from the page views VTEX fires on every hash step
+# (https://help.vtex.com/en/known-issues/checkout-firing-google-analytics-pageview-events-multiplied-per-tracker).
+# Route names are observed, not documented: confirm them on the store.
+#
+# `path` must keep the `#/…` fragment: map it from the full URL (GA4 `page_location`, PostHog
+# `$current_url` in an export), not from a path field that drops it. A full URL and a bare path
+# both match, and `[^#]*` takes `/checkout` with or without a trailing slash and a query string
+# before the fragment. The last step counts orders from `conversions`.
+# The commerce `checkout` and `ga4` funnels stay available; on VTEX `ga4` is usually empty between
+# begin_checkout and purchase (see the `vtex/tracking` pack).
+
+[[funnels]]
+id = "vtex_checkout_pageviews"
+label = "VTEX checkout (page views per hash step)"
+unit = "session"
+
+[[funnels.steps]]
+key = "cart"
+label = "Cart (#/cart)"
+events = ["page_view", "pageview", "$pageview"]
+path_regex = '^(https?://[^/]+)?/checkout[^#]*#/cart'
+
+[[funnels.steps]]
+key = "email"
+label = "Email (#/email)"
+events = ["page_view", "pageview", "$pageview"]
+path_regex = '^(https?://[^/]+)?/checkout[^#]*#/email'
+
+[[funnels.steps]]
+key = "profile"
+label = "Personal data (#/profile)"
+events = ["page_view", "pageview", "$pageview"]
+path_regex = '^(https?://[^/]+)?/checkout[^#]*#/profile'
+
+[[funnels.steps]]
+key = "shipping"
+label = "Shipping (#/shipping)"
+events = ["page_view", "pageview", "$pageview"]
+path_regex = '^(https?://[^/]+)?/checkout[^#]*#/shipping'
+
+[[funnels.steps]]
+key = "payment"
+label = "Payment (#/payment)"
+events = ["page_view", "pageview", "$pageview"]
+path_regex = '^(https?://[^/]+)?/checkout[^#]*#/payment'
+
+[[funnels.steps]]
+key = "orderPlaced"
+label = "Order placed"
+from_conversions = true
