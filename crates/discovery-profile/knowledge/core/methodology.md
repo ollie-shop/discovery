@@ -46,7 +46,7 @@ Run in order. Skip a step only when its capability is missing, and say so in the
 | 5 | **Mechanism**: why does the segment give up? Data (step events, error codes, replays), synthetic shoppers, replays, heuristics | observations (observed vs inferred) | `core/synthetic-shoppers`, `core/evidence-standards` |
 | 6 | **Hypotheses**: typed, segment-targeted, sized, with falsifier and validation plan | `hypothesis` | `core/hypothesis-writing`, `core/sizing`, `core/validation-and-stats` |
 | 7 | **Independent critic**: sees data and conclusion, never the generator's reasoning; hunts the measurement artifact first | `judgement` | `core/critic-checklist` |
-| 8 | **Prototype / draft** the top few: sketch or preview the change next to a screenshot of today | prototype, draft | `commerce/design-judging-rubric` |
+| 8 | **Prototype / draft** the top few: sketch or preview the change next to a screenshot of today | prototype, draft | `core/design-judging-rubric` |
 | 9 | **One recommendation**: rank by central size, show cost beside, lead with one Recommended | report | this pack |
 
 After each confirmed mechanism, subtract its size from N and return to step 4. Stop when contributions sum to N or the queue of leads is empty; the rest is `unexplained`.

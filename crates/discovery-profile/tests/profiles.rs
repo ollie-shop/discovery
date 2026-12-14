@@ -419,6 +419,92 @@ async fn vtex_and_shopify_resolve_targets() {
     assert_eq!(t.display_name, "acme-shop");
 }
 
+fn ids(kb: &KnowledgeBase) -> Vec<String> {
+    kb.relevant_packs().map(|p| p.id.clone()).collect()
+}
+
+#[test]
+fn industry_any_sees_only_industry_agnostic_packs() {
+    let search = ProfileSearch::builtin_only();
+    let generic = Profile::load("generic", &search).unwrap();
+    let seen = ids(&generic.knowledge);
+    assert!(
+        seen.iter().all(|id| !id.starts_with("commerce/")
+            && !id.starts_with("saas/")
+            && !id.starts_with("platform/")),
+        "{seen:?}"
+    );
+    assert!(seen.contains(&"core/methodology".to_string()), "{seen:?}");
+    // with no profile, nothing is filtered
+    assert!(ids(&KnowledgeBase::builtin()).contains(&"commerce/checkout-copy".to_string()));
+    // a profile that omits `industry` gets the documented default, `any`
+    let tmp = tempfile::tempdir().unwrap();
+    write(
+        tmp.path(),
+        "bare/profile.toml",
+        "[profile]\nname=\"bare\"\n",
+    );
+    let bare = Profile::load("bare", &search_in(tmp.path())).unwrap();
+    assert_eq!(bare.industry(), "any");
+    let seen = ids(&bare.knowledge);
+    assert!(
+        seen.iter().all(|id| !id.starts_with("commerce/")),
+        "{seen:?}"
+    );
+    assert!(seen.contains(&"core/methodology".to_string()), "{seen:?}");
+    // a commerce profile still sees its packs next to the agnostic ones
+    let commerce = ids(&Profile::load("commerce", &search).unwrap().knowledge);
+    assert!(commerce.contains(&"commerce/checkout-copy".to_string()));
+    assert!(commerce.contains(&"core/methodology".to_string()));
+    assert!(!commerce.contains(&"saas/onboarding-heuristics".to_string()));
+}
+
+#[test]
+fn the_design_rubric_reaches_every_prototyper() {
+    for name in ["generic", "saas", "commerce", "vtex"] {
+        let p = Profile::load(name, &ProfileSearch::builtin_only()).unwrap();
+        let kp: &dyn KnowledgeProvider = &p.knowledge;
+        assert!(
+            kp.index_for("prototyper", Phase::Prototype)
+                .contains("core/design-judging-rubric"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn platform_recognition_packs_reach_commerce_recon_once() {
+    let search = ProfileSearch::builtin_only();
+    for name in ["commerce", "vtex", "shopify"] {
+        let p = Profile::load(name, &search).unwrap();
+        let kp: &dyn KnowledgeProvider = &p.knowledge;
+        let index = kp.index_for("recon", Phase::Recon);
+        for pack in ["platform/vtex", "platform/shopify"] {
+            assert!(index.contains(pack), "{name}: {index}");
+        }
+        let all: Vec<String> = p.knowledge.packs().map(|p| p.id.clone()).collect();
+        let mut unique = all.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(all.len(), unique.len(), "{name}: duplicate pack ids");
+    }
+    // not for other industries
+    for name in ["generic", "saas"] {
+        let p = Profile::load(name, &search).unwrap();
+        let kp: &dyn KnowledgeProvider = &p.knowledge;
+        assert!(
+            !kp.index_for("recon", Phase::Recon).contains("platform/"),
+            "{name}"
+        );
+    }
+    // the deep pack still comes first for a VTEX question in the vtex profile
+    let vtex = Profile::load("vtex", &search).unwrap();
+    assert_eq!(
+        vtex.knowledge.search("orderForm checkout steps", 3)[0].id,
+        "vtex-checkout-structure"
+    );
+}
+
 #[test]
 fn embedded_knowledge_is_available_and_profile_packs_are_indexed() {
     let p = Profile::load("vtex", &ProfileSearch::builtin_only()).unwrap();
