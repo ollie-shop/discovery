@@ -67,11 +67,12 @@ fn snake(s: &str) -> String {
 
 fn observation_line(o: &Observation) -> String {
     format!(
-        "{} [{}/{}] {} · segs {} · step {} · conf {:.2} · ev {}",
+        "{} [{}/{}] {}{} · segs {} · step {} · conf {:.2} · ev {}",
         o.id,
         snake(&format!("{:?}", o.kind)),
         snake(&format!("{:?}", o.severity)),
         truncate(&o.title, 90),
+        crate::report::dom_only_mark(o),
         if o.segments.is_empty() {
             "-".into()
         } else {

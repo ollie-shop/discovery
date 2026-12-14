@@ -324,6 +324,18 @@ pub enum Severity {
     Critical,
 }
 
+/// What an experience or technical observation rests on (ADR 0021). Set by the harness, not
+/// the model: it knows whether the model could view the screenshots the observation cites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservationBasis {
+    /// Page text, structure and measurements (snapshot, measure, console, network). The model
+    /// did not view a screenshot, so a claim about layout or looks was not seen.
+    Dom,
+    /// The model could view a screenshot it cites.
+    Visual,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Observation {
     /// `O-001`...
@@ -349,6 +361,11 @@ pub struct Observation {
     pub evidence: Vec<String>,
     #[serde(default)]
     pub metrics: BTreeMap<String, f64>,
+    /// `dom` or `visual` for observations of a screen (every `experience` one, and `technical`
+    /// ones that cite a screenshot or page snapshot); absent for the others and in reports
+    /// written before schema 0.3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis: Option<ObservationBasis>,
     #[serde(default)]
     pub created_by: String,
 }
@@ -775,5 +792,43 @@ impl Artifact {
             Artifact::Ruler(_) => "ruler",
             Artifact::Gap(_) => "gap",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn observation_basis_is_optional_and_snake_case() {
+        let mut v = json!({"id": "O-001", "kind": "experience", "title": "t", "observed": "o",
+                           "severity": "low", "confidence": 0.5});
+        let o: Observation = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(o.basis, None, "reports before 0.3 have no basis");
+        assert!(serde_json::to_value(&o).unwrap().get("basis").is_none());
+
+        v["basis"] = json!("dom");
+        let o: Observation = serde_json::from_value(v).unwrap();
+        assert_eq!(o.basis, Some(ObservationBasis::Dom));
+        assert_eq!(serde_json::to_value(&o).unwrap()["basis"], "dom");
+        assert_eq!(
+            serde_json::to_value(ObservationBasis::Visual).unwrap(),
+            "visual"
+        );
+    }
+
+    #[test]
+    fn a_report_written_before_basis_still_reads() {
+        // Read at run time, not with `include_str!`: the file is outside the published crate.
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/reports/demo-shop-haiku/report.json"
+        );
+        let old = std::fs::read_to_string(path).unwrap();
+        let r: crate::Report = serde_json::from_str(&old).unwrap();
+        assert_eq!(r.schema_version, "0.1");
+        assert!(!r.observations.is_empty());
+        assert!(r.observations.iter().all(|o| o.basis.is_none()));
     }
 }

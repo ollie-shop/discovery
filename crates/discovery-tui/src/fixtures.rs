@@ -14,10 +14,10 @@ use discovery_core::{
     CoverageEntry, CoverageStatus, DataCoverage, DataLevel, Direction, DraftResult, Effort,
     Evidence, EvidenceConfidence, EvidenceKind, GapAccount, Hypothesis, HypothesisKind,
     HypothesisStatement, HypothesisStatus, JudgeChecks, Judgement, KpiDefinition, KpiTarget,
-    MeasurementCheck, MeasurementRuler, Observation, ObservationKind, Phase, Priority,
-    PrototypeKind, PrototypeRef, Range3, Report, RunInfo, RunStatus, SCHEMA_VERSION, Segment,
-    SegmentSize, SegmentSource, Severity, Sizing, SizingLabel, TargetContext, Taxonomy, Usage,
-    ValidationDesign, ValidationPlan, Verdict,
+    MeasurementCheck, MeasurementRuler, Observation, ObservationBasis, ObservationKind, Phase,
+    Priority, PrototypeKind, PrototypeRef, Range3, Report, RunInfo, RunStatus, SCHEMA_VERSION,
+    Segment, SegmentSize, SegmentSource, Severity, Sizing, SizingLabel, TargetContext, Taxonomy,
+    Usage, ValidationDesign, ValidationPlan, Verdict,
     event::{AgentInfo, AgentStatus, EventEnvelope, LogLevel, RunEvent},
 };
 use serde_json::{Value, json};
@@ -180,6 +180,8 @@ fn observation(
     ev: &[&str],
     by: &str,
 ) -> Observation {
+    // The fixture run used a model that views screenshots (ADR 0021).
+    let basis = (kind == ObservationKind::Experience).then_some(ObservationBasis::Visual);
     Observation {
         id: id.into(),
         kind,
@@ -192,6 +194,7 @@ fn observation(
         confidence: 0.8,
         evidence: ev.iter().map(|s| s.to_string()).collect(),
         metrics: BTreeMap::new(),
+        basis,
         created_by: by.into(),
     }
 }

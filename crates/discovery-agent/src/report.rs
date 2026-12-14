@@ -338,6 +338,22 @@ fn verdict_str(h: &Hypothesis) -> String {
     }
 }
 
+/// Marks an experience observation whose screenshots the model could not view (ADR 0021): its
+/// claims about layout and looks come from page text and measurements, not from the screen.
+pub(crate) fn dom_only_mark(o: &Observation) -> &'static str {
+    if o.kind == ObservationKind::Experience && o.basis == Some(ObservationBasis::Dom) {
+        " (DOM only: layout not seen)"
+    } else {
+        ""
+    }
+}
+
+fn basis_str(o: &Observation) -> String {
+    o.basis
+        .map(|b| snake(&format!("{b:?}")))
+        .unwrap_or_default()
+}
+
 /// Escape a value for a markdown table cell.
 fn cell(s: &str) -> String {
     let s = s
@@ -639,43 +655,7 @@ pub fn render_markdown(r: &Report, highlight_cap: u32) -> String {
         }
     }
 
-    // Observations
-    s.push_str("## Observations\n\n");
-    if r.observations.is_empty() {
-        s.push_str("None recorded.\n\n");
-    } else {
-        s.push_str("| ID | Kind | Title | Segments | Step | Severity | Confidence | Evidence |\n|---|---|---|---|---|---|---|---|\n");
-        for o in &r.observations {
-            let _ = writeln!(
-                s,
-                "| {} | {} | {} | {} | {} | {} | {:.2} | {} |",
-                o.id,
-                snake(&format!("{:?}", o.kind)),
-                cell(&o.title),
-                cell(&o.segments.join(", ")),
-                cell(o.journey_step.as_deref().unwrap_or("")),
-                snake(&format!("{:?}", o.severity)),
-                o.confidence,
-                cell(&o.evidence.join(", "))
-            );
-        }
-        s.push('\n');
-        for o in &r.observations {
-            let _ = writeln!(
-                s,
-                "- **{}** {} — *Observed:* {}{}",
-                o.id,
-                o.title,
-                o.observed.trim(),
-                if o.inferred.trim().is_empty() {
-                    String::new()
-                } else {
-                    format!(" *Inferred:* {}", o.inferred.trim())
-                }
-            );
-        }
-        s.push('\n');
-    }
+    observations_section(&mut s, &r.observations);
 
     // Coverage
     s.push_str("## Coverage\n\n");
@@ -742,6 +722,49 @@ pub fn render_markdown(r: &Report, highlight_cap: u32) -> String {
         Utc::now().format("%Y-%m-%d %H:%M UTC")
     );
     s
+}
+
+/// The observations table and list. Experience observations made without viewing their
+/// screenshots carry [`dom_only_mark`].
+fn observations_section(s: &mut String, observations: &[Observation]) {
+    s.push_str("## Observations\n\n");
+    if observations.is_empty() {
+        s.push_str("None recorded.\n\n");
+    } else {
+        s.push_str("| ID | Kind | Title | Segments | Step | Severity | Confidence | Basis | Evidence |\n|---|---|---|---|---|---|---|---|---|\n");
+        for o in observations {
+            let _ = writeln!(
+                s,
+                "| {} | {} | {} | {} | {} | {} | {:.2} | {} | {} |",
+                o.id,
+                snake(&format!("{:?}", o.kind)),
+                cell(&o.title),
+                cell(&o.segments.join(", ")),
+                cell(o.journey_step.as_deref().unwrap_or("")),
+                snake(&format!("{:?}", o.severity)),
+                o.confidence,
+                cell(&basis_str(o)),
+                cell(&o.evidence.join(", "))
+            );
+        }
+        s.push('\n');
+        for o in observations {
+            let _ = writeln!(
+                s,
+                "- **{}** {}{} — *Observed:* {}{}",
+                o.id,
+                o.title,
+                dom_only_mark(o),
+                o.observed.trim(),
+                if o.inferred.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(" *Inferred:* {}", o.inferred.trim())
+                }
+            );
+        }
+        s.push('\n');
+    }
 }
 
 /// `850ms`, `4.6s`, `15m10s`, as in the TUI.
@@ -1234,5 +1257,56 @@ mod tests {
             "{s}"
         );
         assert!(s.contains("| **Run** | **32m10s** | **18** |"), "{s}");
+    }
+
+    #[test]
+    fn experience_observations_not_seen_are_marked_dom_only() {
+        let o = |id: &str, kind, basis| Observation {
+            id: id.into(),
+            kind,
+            title: format!("title {id}"),
+            observed: "observed".into(),
+            inferred: String::new(),
+            segments: vec![],
+            journey_step: None,
+            severity: Severity::Medium,
+            confidence: 0.5,
+            evidence: vec![],
+            metrics: Default::default(),
+            basis,
+            created_by: "taster-1".into(),
+        };
+        let mut s = String::new();
+        observations_section(
+            &mut s,
+            &[
+                o(
+                    "O-001",
+                    ObservationKind::Experience,
+                    Some(ObservationBasis::Dom),
+                ),
+                o(
+                    "O-002",
+                    ObservationKind::Experience,
+                    Some(ObservationBasis::Visual),
+                ),
+                o(
+                    "O-003",
+                    ObservationKind::Technical,
+                    Some(ObservationBasis::Dom),
+                ),
+                o("O-004", ObservationKind::Data, None),
+            ],
+        );
+        assert!(s.contains("| Confidence | Basis | Evidence |"), "{s}");
+        assert!(s.contains("| 0.50 | dom |"), "{s}");
+        assert!(s.contains("| 0.50 | — |"), "data has no basis: {s}");
+        assert!(
+            s.contains("**O-001** title O-001 (DOM only: layout not seen) —"),
+            "{s}"
+        );
+        for id in ["O-002", "O-003", "O-004"] {
+            assert!(s.contains(&format!("**{id}** title {id} —")), "{id}: {s}");
+        }
     }
 }

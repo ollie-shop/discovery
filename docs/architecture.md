@@ -302,7 +302,8 @@ append results → repeat until the agent calls `finish` (plain-text turns get o
 `max_turns`, budget, or cancellation. Warnings at 70/85/95% of turns/budget. Oversized tool
 output is truncated with the full text saved under `transcripts/`. Because history is
 append-only (ADR 0010), each agent carries at most 6 images; later screenshots return their
-evidence id only.
+evidence id only. A provider that can't pass images (`images: false`) gets none: the tool result
+says the model cannot view images and points to `browser_snapshot` and `browser_measure` (ADR 0021).
 
 ### 3.8 `discovery-tui`
 

@@ -212,6 +212,7 @@ impl Engine {
             } else {
                 p.highlight_cap
             },
+            model_sees_images: rt.llm.capabilities().images,
         });
         Engine {
             cfg,
@@ -430,6 +431,7 @@ impl Engine {
             goal: self.cfg.goal.as_deref(),
             coverage: &self.deps.coverage,
             tools,
+            images: self.rt.llm.capabilities().images,
         };
         system_prompt(&inp).unwrap_or_else(|e| {
             self.rt.run.events.warn(format!("prompt rendering failed for {role}: {e}"));
@@ -907,7 +909,12 @@ impl Engine {
                     .map(|e| format!("- {id}: {}", e.summary))
                     .or_else(|| {
                         state.observations.iter().find(|o| &o.id == id).map(|o| {
-                            format!("- {id}: {} — {}", o.title, truncate(&o.observed, 300))
+                            format!(
+                                "- {id}: {}{} — {}",
+                                o.title,
+                                crate::report::dom_only_mark(o),
+                                truncate(&o.observed, 300)
+                            )
                         })
                     })
             })
