@@ -86,7 +86,7 @@ async fn posthog_adapter_against_mock_server() {
             "{q}"
         );
         assert!(!q.contains("distinct_id"), "{q}");
-        assert!(q.contains("LIMIT"));
+        assert!(q.contains("LIMIT") && !q.contains("OFFSET"), "{q}");
     }
     assert!(
         reqs.iter()
@@ -117,6 +117,84 @@ async fn posthog_adapter_against_mock_server() {
         )
         .unwrap();
     assert_eq!(r.rows[0], vec![json!("mobile"), json!(true), json!(120.5)]);
+}
+
+#[tokio::test]
+async fn posthog_pages_after_the_last_row_without_offset() {
+    // PostHog refuses OFFSET with a personal API key (#125). Page 1 is full (100 rows, the
+    // smallest page) and its last event shares its timestamp with page 2's first event.
+    let (base, log) = common::mock_server(|body| {
+        let event = |i: usize| {
+            let ts = format!("2026-10-02T10:{:02}:00Z", i / 2);
+            json!([format!("e{i:03}"), "s001", "p1", ts, "page_viewed"])
+        };
+        let session = |i: usize| json!([format!("s{i:03}"), "p1", "2026-10-02T10:00:00Z"]);
+        let (columns, results): (Value, Vec<Value>) = if body.contains("GROUP BY session_id") {
+            let rows = if body.contains("> 's100'") {
+                101..=101
+            } else {
+                1..=100
+            };
+            (
+                json!(["session_id", "visitor_id", "started_at"]),
+                rows.map(session).collect(),
+            )
+        } else {
+            let rows = if body.contains("> 'e100'") {
+                101..=102
+            } else {
+                1..=100
+            };
+            (
+                json!(["event_id", "session_id", "visitor_id", "ts", "name"]),
+                rows.map(event).collect(),
+            )
+        };
+        json!({"columns": columns, "results": results, "hasMore": null}).to_string()
+    })
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let target = TargetContext::from_input("shop.test");
+    let ws = DataWorkspace::in_memory().unwrap();
+    let source = json!({
+        "type": "posthog", "host": base, "project_id": "1",
+        "api_key": "${DISCOVERY_TEST_UNSET_PH_KEY:-phx_test_key}", "page_size": 100
+    });
+    let out = ingest_all(&[source], &ctx(&target, dir.path(), None), &ws).await;
+    assert!(out[0].ok(), "{:?}", out[0]);
+    assert_eq!(out[0].tables["events"], 102);
+    assert_eq!(out[0].tables["sessions"], 101);
+    let queries: Vec<String> = log
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(_, body)| {
+            let v: Value = serde_json::from_str(body).unwrap();
+            v["query"]["query"].as_str().unwrap().to_string()
+        })
+        .collect();
+    assert_eq!(queries.len(), 4, "{queries:?}");
+    assert!(
+        queries
+            .iter()
+            .all(|q| q.ends_with(" LIMIT 100") && !q.contains("OFFSET")),
+        "{queries:?}"
+    );
+    let ts = "toDateTime('2026-10-02T10:50:00Z')";
+    let events_page_2 = format!(
+        " AND (timestamp > {ts} OR (timestamp = {ts} AND toString(uuid) > 'e100')) \
+         ORDER BY timestamp, event_id LIMIT 100"
+    );
+    assert!(
+        queries.iter().any(|q| q.ends_with(&events_page_2)),
+        "{queries:?}"
+    );
+    let sessions_page_2 = " AND toString(properties.$session_id) > 's100' \
+                           GROUP BY session_id ORDER BY session_id LIMIT 100";
+    assert!(
+        queries.iter().any(|q| q.ends_with(sessions_page_2)),
+        "{queries:?}"
+    );
 }
 
 /// The HogQL queries a PostHog source sent, for a config with an empty mock project.

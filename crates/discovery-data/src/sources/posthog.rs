@@ -2,7 +2,8 @@
 //!
 //! Builds `events` from the `events` table (only allowlisted properties are selected —
 //! PostHog payloads can contain PII; `distinct_id` is never selected, `person_id` is used)
-//! and `sessions` by aggregating `$session_id` server-side.
+//! and `sessions` by aggregating `$session_id` server-side. Pages start after the previous page's
+//! last row (keyset): PostHog refuses `OFFSET` on queries made with a personal API key.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -142,6 +143,24 @@ fn host_filter(hosts: &[String]) -> anyhow::Result<String> {
     Ok(format!("properties.$host IN ({})", hosts.join(", ")))
 }
 
+type Row = serde_json::Map<String, Value>;
+
+/// Starts the next events page after `last`. Events sort on `(timestamp, uuid)`, so events that
+/// share a timestamp are neither skipped nor repeated at a page boundary.
+fn after_event(last: &Row) -> Option<String> {
+    let ts = q(last.get("ts")?.as_str()?);
+    let id = q(last.get("event_id")?.as_str()?);
+    Some(format!(
+        " AND (timestamp > toDateTime({ts}) OR (timestamp = toDateTime({ts}) AND toString(uuid) > {id}))"
+    ))
+}
+
+/// Starts the next sessions page after `last` (one row per session, sorted on `session_id`).
+fn after_session(last: &Row) -> Option<String> {
+    let id = q(last.get("session_id")?.as_str()?);
+    Some(format!(" AND toString(properties.$session_id) > {id}"))
+}
+
 fn alias(name: &str) -> String {
     let a: String = name
         .chars()
@@ -186,20 +205,22 @@ pub(super) async fn ingest(
         .map(|f| format!(" AND ({f})"))
         .unwrap_or_default();
     let page = c.page_size.clamp(100, 50_000);
-    let fetch = |query_base: String| {
+    // `query_base` ends inside its WHERE clause, so the keyset predicate goes before `tail`.
+    let fetch = |query_base: String, tail: &'static str, after: fn(&Row) -> Option<String>| {
         let url = url.clone();
         let headers = headers.clone();
         let max_rows = c.max_rows;
         let timeout = c.timeout_secs;
         async move {
             let mut rows: Vec<Value> = Vec::new();
-            let mut offset = 0usize;
+            let mut keyset = String::new();
             loop {
                 let limit = page.min(max_rows.saturating_sub(rows.len()));
                 if limit == 0 {
                     break;
                 }
-                let body = json!({"query": {"kind": "HogQLQuery", "query": format!("{query_base} LIMIT {limit} OFFSET {offset}")}});
+                let page_start = rows.len();
+                let body = json!({"query": {"kind": "HogQLQuery", "query": format!("{query_base}{keyset}{tail} LIMIT {limit}")}});
                 let resp = http_json("POST", &url, &headers, Some(&body), timeout).await?;
                 let cols: Vec<String> = resp
                     .get("columns")
@@ -232,7 +253,6 @@ pub(super) async fn ingest(
                     }
                     rows.push(Value::Object(obj));
                 }
-                offset += n;
                 let has_more = resp
                     .get("hasMore")
                     .and_then(Value::as_bool)
@@ -240,6 +260,11 @@ pub(super) async fn ingest(
                 if n < limit || !has_more {
                     break;
                 }
+                keyset = rows[page_start..]
+                    .last()
+                    .and_then(Value::as_object)
+                    .and_then(after)
+                    .ok_or_else(|| anyhow!("PostHog page has no row to continue from"))?;
             }
             anyhow::Ok(rows)
         }
@@ -279,10 +304,10 @@ pub(super) async fn ingest(
             )
         };
         let query = format!(
-            "SELECT {} FROM events WHERE {time}{ev_filter}{filter_sql} ORDER BY timestamp, uuid",
+            "SELECT {} FROM events WHERE {time}{ev_filter}{filter_sql}",
             select.join(", ")
         );
-        let rows = fetch(query).await?;
+        let rows = fetch(query, " ORDER BY timestamp, event_id", after_event).await?;
         if rows.len() >= c.max_rows {
             out.warnings
                 .push(format!("events capped at max_rows={}", c.max_rows));
@@ -312,10 +337,10 @@ pub(super) async fn ingest(
              argMin(properties.$pathname, timestamp) AS landing_path, argMax(properties.$pathname, timestamp) AS exit_path, \
              countIf(event = '$pageview') AS pageviews, count() AS events, \
              countIf(event IN ({conv})) > 0 AS converted, {revenue} AS revenue \
-             FROM events WHERE {time} AND properties.$session_id IS NOT NULL{filter_sql} \
-             GROUP BY session_id ORDER BY session_id"
+             FROM events WHERE {time} AND properties.$session_id IS NOT NULL{filter_sql}"
         );
-        let rows = fetch(query).await?;
+        let tail = " GROUP BY session_id ORDER BY session_id";
+        let rows = fetch(query, tail, after_session).await?;
         let rep = ws.ingest_rows("sessions", &rows, id)?;
         out.add(&rep);
     }
