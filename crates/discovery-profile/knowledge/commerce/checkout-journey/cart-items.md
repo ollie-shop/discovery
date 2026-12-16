@@ -25,19 +25,18 @@ the cart to payment, without a separate box competing with the total.
 
 **Always true:**
 - The remaining amount uses the same base the platform uses to grant free
-  shipping. A common base is the item's own price (not the list price) ×
-  quantity of the items that can ship by the free delivery method, before
-  the coupon and cart-level promotions; items without that method (another
-  seller, pickup only) do not count, and the shopper is told so. Confirm the
-  base on each store.
+  shipping, confirmed on each store. Items that cannot ship by the free
+  delivery method (another seller, pickup only) do not count, and the shopper
+  is told so.
 - "Reached" is what the platform applied, never the arithmetic: the delivery
   method costs zero in the quote. A cart over the amount with no postcode yet
   reads "enter your postcode to confirm"; a cart over the amount and still
   charged reads "free shipping does not apply to this order". It never
   contradicts the shipping that is charged.
-- The threshold comes from a store setting. Some platforms (VTEX, for one)
-  list the promotion in the cart only once it has applied, so before that
-  there is nothing to read.
+- The threshold is read from somewhere that holds it before the cart reaches
+  it. Reasoning: a promotion the cart lists only once it applies cannot tell
+  the shopper how far they are. That is how VTEX's cart behaved where we
+  checked (observation, not a documented rule).
 - States: remaining amount, reached without a quote, reached (charged zero),
   does not apply (excluded item, delivery method or region), loading.
 - The amount is announced in text, not only drawn as a bar.
@@ -47,8 +46,13 @@ the cart to payment, without a separate box competing with the total.
 - How: progress bar, text only, or text with an icon.
 - Which stages: cart only, or cart to payment.
 - The threshold and the delivery method it frees; one threshold per customer
-  group if the store has one. Where the platform exposes the promotion rule
-  before it applies, the threshold can be read from it instead of a setting.
+  group if the store has one. Where it comes from: a store setting by
+  default, or the platform's promotion rule where the platform exposes it
+  before it applies.
+- The base the platform grants on. Reasoning, to confirm per store: often the
+  item's own price (not the list price) × quantity of the items that can ship
+  by the free method, before the coupon; a store may also grant before or
+  after cart-level promotions.
 - Exclusions by item or seller.
 
 **Default:** Inside the summary under "Shipping", text with a thin bar, from cart to payment, threshold from a store setting.
