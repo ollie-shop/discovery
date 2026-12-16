@@ -25,17 +25,19 @@ the cart to payment, without a separate box competing with the total.
 
 **Always true:**
 - The remaining amount uses the same base the platform uses to grant free
-  shipping. Measured on one store (Oct 2026): price × quantity of the
-  items that can ship by the free delivery method, before the coupon; items
-  without that method (another seller, pickup only) do not count, and the
-  shopper is told so. Confirm the base on each store.
+  shipping. A common base is the item's own price (not the list price) ×
+  quantity of the items that can ship by the free delivery method, before
+  the coupon and cart-level promotions; items without that method (another
+  seller, pickup only) do not count, and the shopper is told so. Confirm the
+  base on each store.
 - "Reached" is what the platform applied, never the arithmetic: the delivery
-  method costs zero in the quote. Reached the amount with no postcode yet reads
-  "enter your postcode to confirm"; reached and still charged reads "free
-  shipping does not apply to this order". It never contradicts the shipping
-  that is charged.
-- The threshold comes from a store setting. Platforms usually expose the
-  promotion only once it has applied, so before that there is nothing to read.
+  method costs zero in the quote. A cart over the amount with no postcode yet
+  reads "enter your postcode to confirm"; a cart over the amount and still
+  charged reads "free shipping does not apply to this order". It never
+  contradicts the shipping that is charged.
+- The threshold comes from a store setting. Some platforms (VTEX, for one)
+  list the promotion in the cart only once it has applied, so before that
+  there is nothing to read.
 - States: remaining amount, reached without a quote, reached (charged zero),
   does not apply (excluded item, delivery method or region), loading.
 - The amount is announced in text, not only drawn as a bar.
@@ -45,7 +47,8 @@ the cart to payment, without a separate box competing with the total.
 - How: progress bar, text only, or text with an icon.
 - Which stages: cart only, or cart to payment.
 - The threshold and the delivery method it frees; one threshold per customer
-  group if the store has one.
+  group if the store has one. Where the platform exposes the promotion rule
+  before it applies, the threshold can be read from it instead of a setting.
 - Exclusions by item or seller.
 
 **Default:** Inside the summary under "Shipping", text with a thin bar, from cart to payment, threshold from a store setting.
@@ -54,7 +57,7 @@ the cart to payment, without a separate box competing with the total.
 lands just below it gains most from a prominent position), whether thresholds
 differ by delivery method, share of sessions on phones.
 
-**How to measure:** two events, `free_shipping_shown` (first render, with the state and the remaining amount) and `free_shipping_reached` (when the quote charges zero, not when the arithmetic crosses). From them: share of carts that start below the threshold and cross it; average order value of those carts; cart to next stage must not drop.
+**How to measure:** two events, `free_shipping_shown` (first render with a known state, not loading, with the state and the remaining amount) and `free_shipping_reached` (when the quote charges zero, not when the arithmetic crosses). From them: share of carts that start below the threshold and cross it; average order value of those carts; cart to next stage must not drop.
 
 ### Shipping price and date in the cart
 
