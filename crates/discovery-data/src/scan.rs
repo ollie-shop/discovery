@@ -13,7 +13,7 @@ use crate::funnel::step_predicate;
 use crate::guard;
 use crate::stats;
 use crate::value::{as_f64, as_str};
-use crate::workspace::{DataWorkspace, render_table, sql_str};
+use crate::workspace::{DataWorkspace, QueryResult, render_table, sql_str};
 
 /// Event names and codes that read like a failure.
 static FAILURE_LIKE: LazyLock<Regex> = LazyLock::new(|| {
@@ -25,6 +25,10 @@ static FAILURE_LIKE: LazyLock<Regex> = LazyLock::new(|| {
 const SAME_MECHANISM: f64 = 0.9;
 /// Uncorrected p below which a cell that is not confirmed is still a candidate.
 const CANDIDATE_P: f64 = 0.05;
+/// Fewest sessions with a mark for an untested cell to be listed.
+const MIN_LISTED: u64 = 3;
+/// Most rows one scan query may return; past it the scan fails instead of testing part of them.
+const MAX_ROWS: usize = 50_000;
 
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
@@ -49,7 +53,8 @@ impl Default for ScanOptions {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Ordered from strongest to weakest: a merged row takes its strongest member's status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Status {
     Confirmed,
     Candidate,
@@ -95,6 +100,8 @@ pub struct ScanResult {
     pub cleared: Vec<ScanRow>,
     /// Failure-like marks with lower passing but too few sessions to test.
     pub too_few: Vec<ScanRow>,
+    /// Events and errors in the cohort with no timestamp and no step of their own (not assessed).
+    pub unplaced: u64,
 }
 
 impl ScanRow {
@@ -131,8 +138,9 @@ fn ctes(def: &FunnelDef, opts: &ScanOptions) -> anyhow::Result<String> {
     let mut own = Vec::new();
     for (i, st) in steps.iter().enumerate() {
         let k = i + 1;
+        // A hit without `ts` still counts as reaching the step; it only cannot place other events.
         hits.push(format!(
-            "SELECT e.session_id, {k} AS k, e.ts FROM events e WHERE e.session_id IS NOT NULL AND e.ts IS NOT NULL AND {}",
+            "SELECT e.session_id, {k} AS k, e.ts FROM events e WHERE e.session_id IS NOT NULL AND {}",
             step_predicate(st)?
         ));
         let names: Vec<String> =
@@ -170,7 +178,7 @@ fn ctes(def: &FunnelDef, opts: &ScanOptions) -> anyhow::Result<String> {
     let code = "nullif(coalesce(json_extract_string(e.props, '$.error_code'), json_extract_string(e.props, '$.code'), json_extract_string(e.props, '$.status_code')), '')";
     Ok(format!(
         "WITH hits AS ({hits}),
-reach AS (SELECT session_id, k, min(ts) AS t FROM hits GROUP BY ALL),
+reach AS (SELECT DISTINCT session_id, k FROM hits),
 last_step AS (SELECT session_id, max(k) AS maxk FROM reach GROUP BY 1),
 cohort AS (
   SELECT r.session_id, r.k, {grp} AS grp,
@@ -187,7 +195,7 @@ raw AS (
   FROM errors x WHERE x.session_id IS NOT NULL
 ),
 placed AS (
-  SELECT r.session_id, r.mark, coalesce({own_case}, h.k) AS k
+  SELECT r.session_id, r.mark, r.ts, coalesce({own_case}, h.k) AS k
   FROM raw r ASOF LEFT JOIN hits h ON r.session_id = h.session_id AND r.ts >= h.ts
 ),
 marks AS (SELECT DISTINCT session_id, k, mark FROM placed WHERE k IS NOT NULL)",
@@ -215,6 +223,17 @@ fn rate(x: u64, n: u64) -> f64 {
     if n > 0 { x as f64 / n as f64 } else { 0.0 }
 }
 
+/// Every row of a scan query, or an error when there are more than `cap`.
+fn all_rows(ws: &DataWorkspace, sql: &str, cap: usize) -> anyhow::Result<QueryResult> {
+    let r = ws.rows(sql, cap)?;
+    if r.truncated {
+        bail!(
+            "the scan has more than {cap} step × group × event rows to read; narrow it with `filter` or a coarser `by`"
+        );
+    }
+    Ok(r)
+}
+
 /// Run the scan over a finalized workspace.
 pub fn run(ws: &DataWorkspace, def: &FunnelDef, opts: &ScanOptions) -> anyhow::Result<ScanResult> {
     if let Some(g) = &opts.group_expr {
@@ -227,12 +246,20 @@ pub fn run(ws: &DataWorkspace, def: &FunnelDef, opts: &ScanOptions) -> anyhow::R
     let keys: Vec<String> = session_steps(def).iter().map(|s| s.key.clone()).collect();
     let key = |k: usize| keys.get(k.wrapping_sub(1)).cloned().unwrap_or_default();
 
-    let per_step = ws.rows(
+    let per_step = all_rows(
+        ws,
         &format!(
             "{with}\nSELECT k, count(DISTINCT session_id) AS n FROM cohort GROUP BY 1 ORDER BY 1"
         ),
-        100,
+        MAX_ROWS,
     )?;
+    let unplaced = ws
+        .scalar_f64(&format!(
+            "{with}\nSELECT count(*) FROM placed WHERE k IS NULL AND ts IS NULL \
+             AND session_id IN (SELECT session_id FROM cohort)"
+        ))?
+        .map(|n| n as u64)
+        .unwrap_or(0);
     let steps: Vec<(String, u64)> = (0..per_step.rows.len())
         .map(|i| {
             (
@@ -242,13 +269,17 @@ pub fn run(ws: &DataWorkspace, def: &FunnelDef, opts: &ScanOptions) -> anyhow::R
         })
         .collect();
 
-    let r = ws.rows(
+    // Cells below both the test minimum and the listing minimum can never be shown.
+    let floor = opts.min_sessions.min(MIN_LISTED);
+    let r = all_rows(
+        ws,
         &format!(
             "{with},
 cells AS (
   SELECT c.k, c.grp, m.mark, count(*) AS nw,
          count(*) FILTER (WHERE c.pass) AS pw, count(*) FILTER (WHERE c.conv) AS cw
   FROM cohort c JOIN marks m ON m.session_id = c.session_id AND m.k = c.k GROUP BY ALL
+  HAVING count(*) >= {floor}
 ),
 tot AS (
   SELECT k, grp, count(*) AS n, count(*) FILTER (WHERE pass) AS p, count(*) FILTER (WHERE conv) AS cv
@@ -257,7 +288,7 @@ tot AS (
 SELECT cells.k, cells.grp, cells.mark, nw, pw, cw, n, p, cv
 FROM cells JOIN tot USING (k, grp) ORDER BY cells.k, cells.grp, cells.mark"
         ),
-        50_000,
+        MAX_ROWS,
     )?;
     let cells: Vec<Cell> = r
         .rows
@@ -334,7 +365,7 @@ FROM cells JOIN tot USING (k, grp) ORDER BY cells.k, cells.grp, cells.mark"
             match r.status {
                 Status::Confirmed | Status::Candidate => true,
                 Status::Clear => failure_like(r),
-                Status::TooFew => failure_like(r) && r.sessions >= 3 && r.z <= -1.0,
+                Status::TooFew => failure_like(r) && r.sessions >= MIN_LISTED && r.z <= -1.0,
             }
         })
         .collect();
@@ -372,10 +403,13 @@ FROM cells JOIN tot USING (k, grp) ORDER BY cells.k, cells.grp, cells.mark"
         rows,
         cleared,
         too_few,
+        unplaced,
     })
 }
 
-/// Merge the shown rows of one step and group whose sessions nearly coincide.
+/// Merge the shown rows of one step and group whose sessions nearly coincide. Strongest first
+/// (status, then z), each row joins the first group whose every member shares ≥ `SAME_MECHANISM`
+/// of the sessions with it both ways; the group's first member carries the numbers.
 fn merge(
     ws: &DataWorkspace,
     with: &str,
@@ -383,12 +417,57 @@ fn merge(
     out: &[ScanRow],
     listed: &[usize],
 ) -> anyhow::Result<Vec<ScanRow>> {
-    if listed.len() < 2 {
-        return Ok(listed.iter().map(|&i| out[i].clone()).collect());
+    let shared = if listed.len() < 2 {
+        BTreeMap::new()
+    } else {
+        shared_sessions(ws, with, cells, listed)?
+    };
+    let same = |a: usize, b: usize| {
+        let both = shared.get(&(a.min(b), a.max(b))).copied().unwrap_or(0.0);
+        both >= SAME_MECHANISM * cells[a].nw as f64 && both >= SAME_MECHANISM * cells[b].nw as f64
+    };
+    // On a tie, a failure-like or shorter name leads; the cell order settles the rest.
+    let rank = |i: usize| (!failure_like(&out[i]), out[i].marks[0].len(), i);
+    let mut order = listed.to_vec();
+    order.sort_by(|&a, &b| {
+        (out[a].status.cmp(&out[b].status))
+            .then(out[a].z.total_cmp(&out[b].z))
+            .then(rank(a).cmp(&rank(b)))
+    });
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for i in order {
+        match groups.iter_mut().find(|g| g.iter().all(|&j| same(i, j))) {
+            Some(g) => g.push(i),
+            None => groups.push(vec![i]),
+        }
     }
+    Ok(groups
+        .into_iter()
+        .map(|members| {
+            let mut row = out[members[0]].clone();
+            let mut rest: Vec<String> = members[1..]
+                .iter()
+                .map(|&i| out[i].marks[0].clone())
+                .collect();
+            rest.sort();
+            row.marks.extend(rest);
+            row
+        })
+        .collect())
+}
+
+/// Sessions shared by each pair of listed cells of the same step and group, keyed by
+/// (lower index, higher index); pairs that share none are absent.
+fn shared_sessions(
+    ws: &DataWorkspace,
+    with: &str,
+    cells: &[Cell],
+    listed: &[usize],
+) -> anyhow::Result<BTreeMap<(usize, usize), f64>> {
     let names: Vec<String> = listed.iter().map(|&i| sql_str(&cells[i].mark)).collect();
     let names = names.join(", ");
-    let r = ws.rows(
+    let r = all_rows(
+        ws,
         &format!(
             "{with}
 SELECT a.k, c.grp, a.mark AS ma, b.mark AS mb, count(*) AS n
@@ -396,7 +475,7 @@ FROM marks a JOIN marks b ON a.session_id = b.session_id AND a.k = b.k AND a.mar
 JOIN cohort c ON c.session_id = a.session_id AND c.k = a.k
 WHERE a.mark IN ({names}) AND b.mark IN ({names}) GROUP BY ALL"
         ),
-        50_000,
+        MAX_ROWS,
     )?;
     let index: BTreeMap<(usize, String, String), usize> = listed
         .iter()
@@ -407,15 +486,7 @@ WHERE a.mark IN ({names}) AND b.mark IN ({names}) GROUP BY ALL"
             )
         })
         .collect();
-    let mut parent: BTreeMap<usize, usize> = listed.iter().map(|&i| (i, i)).collect();
-    fn root(p: &mut BTreeMap<usize, usize>, i: usize) -> usize {
-        let mut r = i;
-        while p[&r] != r {
-            r = p[&r];
-        }
-        p.insert(i, r);
-        r
-    }
+    let mut shared = BTreeMap::new();
     for row in &r.rows {
         let f = |i: usize| row.get(i);
         let k = f(0).and_then(as_f64).unwrap_or(0.0) as usize;
@@ -424,44 +495,11 @@ WHERE a.mark IN ({names}) AND b.mark IN ({names}) GROUP BY ALL"
             f(2).map(as_str).unwrap_or_default(),
             f(3).map(as_str).unwrap_or_default(),
         );
-        let both = f(4).and_then(as_f64).unwrap_or(0.0);
-        let (Some(&a), Some(&b)) = (index.get(&(k, g.clone(), ma)), index.get(&(k, g, mb))) else {
-            continue;
-        };
-        if both >= SAME_MECHANISM * cells[a].nw as f64
-            && both >= SAME_MECHANISM * cells[b].nw as f64
-        {
-            let (ra, rb) = (root(&mut parent, a), root(&mut parent, b));
-            if ra != rb {
-                parent.insert(ra.max(rb), ra.min(rb));
-            }
+        if let (Some(&a), Some(&b)) = (index.get(&(k, g.clone(), ma)), index.get(&(k, g, mb))) {
+            shared.insert((a.min(b), a.max(b)), f(4).and_then(as_f64).unwrap_or(0.0));
         }
     }
-    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-    for &i in listed {
-        let r = root(&mut parent, i);
-        groups.entry(r).or_default().push(i);
-    }
-    Ok(groups
-        .into_values()
-        .map(|members| {
-            // The strongest member carries the numbers; on a tie, a failure-like or shorter name.
-            let rank = |i: usize| (!failure_like(&out[i]), out[i].marks[0].len());
-            let best = *members
-                .iter()
-                .min_by(|&&a, &&b| out[a].z.total_cmp(&out[b].z).then(rank(a).cmp(&rank(b))))
-                .unwrap_or(&members[0]);
-            let mut row = out[best].clone();
-            let mut rest: Vec<String> = members
-                .iter()
-                .filter(|&&i| i != best)
-                .map(|&i| out[i].marks[0].clone())
-                .collect();
-            rest.sort();
-            row.marks.extend(rest);
-            row
-        })
-        .collect())
+    Ok(shared)
 }
 
 fn pct(x: f64) -> String {
@@ -469,8 +507,9 @@ fn pct(x: f64) -> String {
 }
 
 impl ScanResult {
-    /// Text for the agent: method, rows, then the cleared and too-few lists.
-    pub fn to_text(&self, window_days: f64, top: usize) -> String {
+    /// Text for the agent: method, rows, then the cleared and too-few lists, each from row
+    /// `offset + 1` for `top` rows.
+    pub fn to_text(&self, window_days: f64, top: usize, offset: usize) -> String {
         let steps = self
             .steps
             .iter()
@@ -485,9 +524,43 @@ impl ScanResult {
              Lost = with-mark sessions × (rate without − rate with), so the baseline is the same step.\n",
             self.funnel, self.tests, self.min_sessions, self.fdr
         );
+        if self.unplaced > 0 {
+            out.push_str(&format!(
+                "{} events or errors in these sessions have no timestamp and no step of their own: the scan \
+                 cannot place them at a step and did not assess them.\n",
+                self.unplaced
+            ));
+        }
+        let longest = self
+            .rows
+            .len()
+            .max(self.cleared.len())
+            .max(self.too_few.len());
+        if longest > offset + top || offset > 0 {
+            out.push_str(&format!(
+                "Rows {}–{} of each list shown ({} flagged, {} cleared, {} too few).{}\n",
+                offset + 1,
+                offset + top,
+                self.rows.len(),
+                self.cleared.len(),
+                self.too_few.len(),
+                if longest > offset + top {
+                    format!(
+                        " Call again with the same inputs and offset {} for the next ones.",
+                        offset + top
+                    )
+                } else {
+                    String::new()
+                }
+            ));
+        }
+        let page = |list: &[ScanRow]| -> Vec<ScanRow> {
+            list.iter().skip(offset).take(top).cloned().collect()
+        };
+        let shown = page(&self.rows);
         if self.rows.is_empty() {
             out.push_str("\nNo event or error code goes with lower passing at any step.\n");
-        } else {
+        } else if !shown.is_empty() {
             let mut cols = vec!["status", "step"];
             if self.grouped {
                 cols.push("group");
@@ -505,10 +578,8 @@ impl ScanResult {
                 "lost conv/month",
             ]);
             let cols: Vec<String> = cols.iter().map(|s| s.to_string()).collect();
-            let rows: Vec<Vec<String>> = self
-                .rows
+            let rows: Vec<Vec<String>> = shown
                 .iter()
-                .take(top)
                 .map(|r| {
                     let mut v = vec![
                         if r.status == Status::Confirmed {
@@ -539,16 +610,8 @@ impl ScanResult {
                 .collect();
             out.push('\n');
             out.push_str(&render_table(&cols, &rows));
-            if self.rows.len() > top {
-                out.push_str(&format!(
-                    "({} more rows not shown)\n",
-                    self.rows.len() - top
-                ));
-            }
-            let same: Vec<String> = self
-                .rows
+            let same: Vec<String> = shown
                 .iter()
-                .take(top)
                 .filter(|r| r.marks.len() > 1)
                 .map(|r| format!("- {}\n", r.name()))
                 .collect::<std::collections::BTreeSet<_>>()
@@ -577,21 +640,17 @@ impl ScanResult {
                 r.z
             )
         };
-        if !self.cleared.is_empty() {
+        let cleared = page(&self.cleared);
+        if !cleared.is_empty() {
             out.push_str("\nFailure-like events tested with no significant loss at their step (not a loss at this level):\n");
-            self.cleared
-                .iter()
-                .take(top)
-                .for_each(|r| out.push_str(&line(r)));
+            cleared.iter().for_each(|r| out.push_str(&line(r)));
         }
-        if !self.too_few.is_empty() {
+        let too_few = page(&self.too_few);
+        if !too_few.is_empty() {
             out.push_str(
                 "\nFailure-like events with lower passing but too few sessions to test:\n",
             );
-            self.too_few
-                .iter()
-                .take(top)
-                .for_each(|r| out.push_str(&line(r)));
+            too_few.iter().for_each(|r| out.push_str(&line(r)));
         }
         out
     }
@@ -613,5 +672,24 @@ impl ScanResult {
             "event scan {}: {confirmed} confirmed, {candidates} candidates{top}",
             self.funnel
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_query_past_the_cap_fails_instead_of_testing_part_of_the_cells() {
+        let ws = DataWorkspace::in_memory().unwrap();
+        assert_eq!(
+            all_rows(&ws, "SELECT * FROM range(5)", 5)
+                .unwrap()
+                .rows
+                .len(),
+            5
+        );
+        let e = all_rows(&ws, "SELECT * FROM range(6)", 5).unwrap_err();
+        assert!(e.to_string().contains("narrow it with `filter`"), "{e}");
     }
 }

@@ -217,7 +217,8 @@ pub fn data_tools(ws: Arc<DataWorkspace>, cfg: DataToolsConfig) -> Vec<Arc<dyn T
                     "filter": {"type": "string", "description": filter_desc},
                     "min_sessions": {"type": "integer", "minimum": 5, "description": "Minimum sessions with and without an event to test it (default 30)."},
                     "fdr": {"type": "number", "description": "False discovery rate for `confirmed` (default 0.10)."},
-                    "top": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Rows per list (default 20)."}
+                    "top": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Rows per list (default 20)."},
+                    "offset": {"type": "integer", "minimum": 0, "description": "Skip this many rows of each list, to read past `top` (default 0)."}
                 }),
                 &[],
             ),
@@ -750,6 +751,7 @@ struct ScanIn {
     min_sessions: Option<u64>,
     fdr: Option<f64>,
     top: Option<usize>,
+    offset: Option<usize>,
 }
 
 fn event_scan_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutput, ToolError> {
@@ -771,7 +773,11 @@ fn event_scan_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutpu
         fdr,
     };
     let r = scan::run(&s.ws, &def, &opts).map_err(fail)?;
-    let text = r.to_text(window_days(&s.ws), f.top.unwrap_or(20).clamp(1, 60));
+    let text = r.to_text(
+        window_days(&s.ws),
+        f.top.unwrap_or(20).clamp(1, 60),
+        f.offset.unwrap_or(0),
+    );
     Ok(ToolOutput::text(text).with_summary(r.summary()))
 }
 

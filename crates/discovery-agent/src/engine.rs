@@ -20,7 +20,7 @@ use discovery_core::{
 use discovery_llm::Effort;
 use futures::StreamExt;
 
-use crate::agent::run_agent;
+use crate::agent::{run_agent, run_tool};
 use crate::board::{BoardConfig, BoardToolkit, board_summary, hypothesis_line};
 use crate::prompts::{PromptInputs, system_prompt};
 use crate::report::{ReportInputs, build_report, pick_recommended, rank_hypotheses, write_report};
@@ -634,8 +634,9 @@ impl Engine {
             agent_id: "engine".into(),
             phase,
         };
-        let text = match tool.call(&ctx, serde_json::json!({})).await {
-            Ok(out) => truncate(&out.text_content(), 8000),
+        // Through `run_tool`, so cancelling the run does not wait for the scan to finish.
+        let text = match run_tool(tool, &ctx, serde_json::json!({})).await {
+            Ok(out) => truncate(&out.text_content(), 12_000),
             Err(e) => format!("not available: {e}"),
         };
         self.scan = Some(text.clone());
