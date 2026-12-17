@@ -55,6 +55,7 @@ Everything in this directory is `audience: public`. Examples use fictional store
 | `core/segmentation` | Fixed and free levels, navigation and confirmation, personas and flows |
 | `core/hypothesis-writing` | Field contract, typing, good and bad examples |
 | `core/validation-and-stats` | z, Wilson, lift CI, MDE, sample size, FDR, low-traffic strategy |
+| `core/experiment-readout` | Reading an A/B test: allocation and balance, z or Fisher, slices, windows, verdict and next step |
 | `core/critic-checklist` (always, judge) | Independent critic procedure and checks, review marks |
 | `core/synthetic-shoppers` | Robot-shopper protocol |
 | `core/evidence-standards` | Evidence kinds, confidence, windows, citations |

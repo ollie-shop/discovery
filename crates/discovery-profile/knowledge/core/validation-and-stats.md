@@ -30,7 +30,7 @@ Two groups with successes `x1, x2`, sizes `n1, n2`, rates `p1 = x1/n1`, `p2 = x2
 
 ## Status vocabulary
 
-`confirmed`: >= 2 sigma, or a mechanism demonstrated in an independent source. `leading`: 1-2 sigma. `inconclusive`: below, with the MDE reported so "no evidence" is not read as "no effect". `refuted`: with the number. "Not significant" never means "the effect is gone": to say a gap closed, the post-change CI must exclude the old effect size, after at least 2-3 full days (more for slow outcomes).
+`confirmed`: >= 2 sigma, or a mechanism demonstrated in an independent source. `leading`: 1-2 sigma. `inconclusive`: below, with the MDE reported so "no evidence" is not read as "no effect". `refuted`: with the number. `blocked`: a validity check failed (allocation, balance or a ruler check in `core/measurement-ruler`), so no verdict until it is fixed. "Not significant" never means "the effect is gone": to say a gap closed, the post-change CI must exclude the old effect size, after at least 2-3 full days (more for slow outcomes).
 
 ## Rules that prevent false results
 
@@ -38,6 +38,7 @@ Two groups with successes `x1, x2`, sizes `n1, n2`, rates `p1 = x1/n1`, `p2 = x2
 - **Placebo segment** where no effect is predicted; **back-test** a dated drop on good and bad days (the cause is present on bad days and absent on good ones).
 - **Read in the exposed cell, never the aggregate**: a collapse in a small slice vanishes in the total, and diluted lifts need exposure-weighted reading.
 - **Reach first**: who is exposed (device, band, step, share of sessions). Uniform loss between exposed and unexposed refutes the mechanism.
+- **Choose the test before launch.** From the planned users per arm and the baseline, compute the expected successes and failures per arm. If any of them is below 5, declare Fisher exact in the validation plan; otherwise the two-proportion z. If the MDE at the planned horizon is larger than the effect that matters, declare another design instead (see Low-traffic strategy). Reading the test is in `core/experiment-readout`.
 - **Peeking**: fix the read date and horizon before launch. Do not stop on the first significant day. A readout that labels a result "decisive" with no stopping rule is not evidence. If sequential monitoring is needed, use a method designed for it (alpha spending), not repeated z-tests.
 - **Novelty and primacy**: compare week 1 vs later weeks and new vs returning users; short tests over-read novelty.
 - **Read the right unit**: randomized unit (user), paid orders joined by order id; report the join rate between the experiment's events and the order system. A per-session event count is not revenue.
