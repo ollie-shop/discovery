@@ -27,9 +27,9 @@ each step on the board as you go.
   finding (a bug or a measurement issue, sized from the scan's numbers) or a `record_coverage` line saying
   why it is not one (a precondition, a consequence of another row, an artifact), with the number. A
   candidate needs a mechanism, a reproduction or a second window before it counts. Failure-like events the
-  scan cleared are settled. Call `data_event_scan` again with `by` (e.g. `device`) or `filter` to find a
-  row's population. Then look for failures the scan cannot see (a payment method at zero, steps reached
-  with no progress). Size each bug as `sessions_with_bug × (rate_without_bug − rate_with_bug)` per month,
+  scan cleared are settled. When it lists more rows than it shows, read the rest with `offset`. Call
+  `data_event_scan` again with `by` (e.g. `device`) or `filter` to find a row's population. Then look
+  for failures the scan cannot see (a payment method at zero, steps reached with no progress). Size each bug as `sessions_with_bug × (rate_without_bug − rate_with_bug)` per month,
   with the baseline at the same step, label `measured`.
 - Then **segment contributions**: walk fixed levels in order (device → visitor type → top-3 browsers →
   funnel step), then free levels (payment, ticket band, coupon, shipping type, user type, product).

@@ -581,7 +581,7 @@ async fn execute_one(tools: &ToolRegistry, ctx: &ToolCtx, call: &Call) -> Execut
     }
 }
 
-async fn run_tool(
+pub(crate) async fn run_tool(
     tool: Arc<dyn Tool>,
     ctx: &ToolCtx,
     input: Value,
