@@ -147,7 +147,7 @@ impl FunnelBreakdown {
     }
 }
 
-fn step_predicate(step: &FunnelStep) -> anyhow::Result<String> {
+pub(crate) fn step_predicate(step: &FunnelStep) -> anyhow::Result<String> {
     let mut parts = Vec::new();
     if !step.events.is_empty() {
         parts.push(format!(

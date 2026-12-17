@@ -10,13 +10,14 @@ use discovery_agent::engine::EngineDeps;
 use discovery_agent::{AgentRuntime, DemoProvider, EngineConfig, run_engine};
 use discovery_core::{
     CoverageEntry, CoverageStatus, DataCoverage, DataLevel, HypothesisStatus, Phase, Report,
-    RunEvent, RunStatus,
+    RunEvent, RunStatus, ToolOutput,
 };
 use discovery_llm::{
     ContentBlock, LlmError, LlmProvider, LlmRequest, LlmResponse, ProviderCapabilities, StopReason,
     StreamSink,
 };
 use serde_json::json;
+use std::time::Duration;
 
 #[tokio::test]
 async fn demo_run_produces_a_complete_report() {
@@ -151,6 +152,13 @@ async fn demo_run_produces_a_complete_report() {
         .flatten()
         .collect();
     assert!(transcripts.len() >= 8, "one transcript per agent");
+    // The data analyst starts from the event scan the engine ran for it.
+    let analyst =
+        std::fs::read_to_string(paths.transcripts_dir().join("data_analyst-1.jsonl")).unwrap();
+    assert!(
+        analyst.contains(FAKE_EVENT_SCAN),
+        "event scan in the analyst task"
+    );
 
     // Events.
     let mut started = false;
@@ -351,4 +359,37 @@ async fn cancelled_run_still_writes_a_report() {
         .unwrap();
     assert_eq!(report.run.status, RunStatus::Cancelled);
     assert!(run.paths.report_json().exists());
+}
+
+#[tokio::test]
+async fn cancelling_during_the_event_scan_ends_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = run_context(dir.path());
+    let scan = FnTool::new("data_event_scan", "data", true, |_, _| {
+        Ok(ToolOutput::text("late"))
+    })
+    .with_delay(3_600_000);
+    let started = scan.calls.clone();
+    let rt = AgentRuntime::new(Arc::new(DemoProvider::new()), "mock/demo", run.clone());
+    let mut deps = EngineDeps::new(rt);
+    deps.data = Some(registry(vec![Arc::new(scan)]));
+    deps.coverage = DataCoverage {
+        level: DataLevel::Commerce,
+        ..Default::default()
+    };
+    let cancel = run.cancel.clone();
+    tokio::spawn(async move {
+        while started.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        cancel.cancel();
+    });
+    let report = tokio::time::timeout(
+        Duration::from_secs(30),
+        run_engine(EngineConfig::default(), deps),
+    )
+    .await
+    .expect("the run ends once cancelled, without waiting for the scan")
+    .unwrap();
+    assert_eq!(report.run.status, RunStatus::Cancelled);
 }

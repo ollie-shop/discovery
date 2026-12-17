@@ -75,7 +75,7 @@ async fn planted_issues_detectable_via_tools() {
         ..Default::default()
     };
     let tools = data_tools(ws.clone(), cfg);
-    assert_eq!(tools.len(), 10);
+    assert_eq!(tools.len(), 11);
     assert!(
         tools
             .iter()
@@ -384,5 +384,74 @@ async fn commerce_profile_rules_run_on_synth() {
         checkout.steps.last().unwrap().count,
         ga4.steps.last().unwrap().count,
         "orders = purchase events"
+    );
+}
+
+#[tokio::test]
+async fn event_scan_finds_the_planted_issues_without_a_model() {
+    let (dir, ws) = synth_ws(6000).await;
+    let tools = data_tools(ws.clone(), DataToolsConfig::default());
+    let ctx = common::tool_ctx(dir.path());
+    let text = common::call(&tools, &ctx, "data_event_scan", json!({}))
+        .await
+        .text_content();
+    let rows: Vec<&str> = text
+        .lines()
+        .filter(|l| l.starts_with("confirmed |") || l.starts_with("candidate |"))
+        .collect();
+    let confirmed = |rows: &[&str], step: &str, mark: &str| {
+        rows.iter()
+            .any(|l| l.starts_with("confirmed") && l.contains(step) && l.contains(mark))
+    };
+    // The Safari TypeError ranks first, as one mechanism under its three names.
+    assert!(
+        rows[0].contains("shipping") && rows[0].contains("error:TypeError_continue_btn (+2)"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "- error:TypeError_continue_btn = continue_to_payment_clicked = js_error:TypeError_continue_btn"
+        ),
+        "{text}"
+    );
+    assert!(
+        confirmed(&rows, "identification", "login_prompt_shown"),
+        "{text}"
+    );
+    assert!(
+        confirmed(&rows, "payment", "error:COUPON_INVALID"),
+        "{text}"
+    );
+    assert!(
+        confirmed(&rows, "payment", "antifraud_verification_shown"),
+        "{text}"
+    );
+    // A failure-like code that costs nothing is cleared, not flagged.
+    assert!(
+        text.contains("- error:ZIP_INVALID = form_error:ZIP_INVALID @shipping"),
+        "{text}"
+    );
+    assert!(!rows.iter().any(|l| l.contains("ZIP_INVALID")), "{text}");
+
+    // By device, the login wall is a mobile loss only.
+    let by = common::call(
+        &tools,
+        &ctx,
+        "data_event_scan",
+        json!({"by": "device", "top": 60}),
+    )
+    .await
+    .text_content();
+    let by_rows: Vec<&str> = by
+        .lines()
+        .filter(|l| l.starts_with("confirmed |"))
+        .collect();
+    assert!(
+        confirmed(&by_rows, "| mobile ", "login_prompt_shown"),
+        "{by}"
+    );
+    assert!(
+        !confirmed(&by_rows, "| desktop ", "login_prompt_shown"),
+        "{by}"
     );
 }
