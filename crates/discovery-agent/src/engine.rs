@@ -192,6 +192,8 @@ struct Engine {
     budget_hit: bool,
     fatal: Option<String>,
     reporter: Option<AgentOutcome>,
+    /// The event scan, computed once and shown to the data analyst, strategist and judge.
+    scan: Option<String>,
 }
 
 impl Engine {
@@ -225,6 +227,7 @@ impl Engine {
             budget_hit: false,
             fatal: None,
             reporter: None,
+            scan: None,
         }
     }
 
@@ -584,7 +587,10 @@ impl Engine {
         let Some(data) = self.deps.data.clone().filter(|d| !d.is_empty()) else {
             return "skipped: no data tools (heuristic + experience run)".into();
         };
-        let scan = self.event_scan(&data).await;
+        let scan = self
+            .event_scan(Phase::Data)
+            .await
+            .unwrap_or_else(|| "not available (no data_event_scan tool)".into());
         let board = self.board.registry();
         let tools = merge(&[
             &data,
@@ -615,20 +621,34 @@ impl Engine {
         format!("{:?}: {}", o.status, truncate(&o.summary, 300))
     }
 
-    /// The `data_event_scan` result for the analyst's task: every run starts from the same list,
-    /// whatever queries the model would have thought of.
-    async fn event_scan(&self, data: &ToolRegistry) -> String {
-        let Some(tool) = data.get("data_event_scan") else {
-            return "not available (no data_event_scan tool)".into();
-        };
+    /// The `data_event_scan` result, run once per run (on first use, so a run that skips the data
+    /// phase still gets it): every agent starts from the same list, whatever queries it would have
+    /// thought of. `None` when there is no scan tool.
+    async fn event_scan(&mut self, phase: Phase) -> Option<String> {
+        if let Some(s) = &self.scan {
+            return Some(s.clone());
+        }
+        let tool = self.deps.data.as_ref()?.get("data_event_scan")?;
         let ctx = ToolCtx {
             run: self.rt.run.clone(),
             agent_id: "engine".into(),
-            phase: Phase::Data,
+            phase,
         };
-        match tool.call(&ctx, serde_json::json!({})).await {
+        let text = match tool.call(&ctx, serde_json::json!({})).await {
             Ok(out) => truncate(&out.text_content(), 8000),
             Err(e) => format!("not available: {e}"),
+        };
+        self.scan = Some(text.clone());
+        Some(text)
+    }
+
+    /// The scan as a task section for the strategist and the judge, empty without one.
+    async fn scan_section(&mut self, phase: Phase) -> String {
+        match self.event_scan(phase).await {
+            Some(s) => format!(
+                "\n\nEvent scan (computed from the data; a bug's size comes from its row):\n{s}"
+            ),
+            None => String::new(),
         }
     }
 
@@ -830,10 +850,11 @@ impl Engine {
                 .events
                 .warn("hypothesize: the board is empty; the strategist works from heuristics only");
         }
+        let scan = self.scan_section(Phase::Hypothesize).await;
         let task = format!(
             "Phase: hypothesize. Turn the board into 3–7 typed, segment-targeted, sized, falsifiable hypotheses \
              (bugs and measurement issues typed as such). At most {cap} will be highlighted; the rest is backlog.\n\n\
-             Notes (verified rules, what exists, plans):\n{notes}\n\nBoard:\n{board}",
+             Notes (verified rules, what exists, plans):\n{notes}{scan}\n\nBoard:\n{board}",
             cap = self.highlight_cap(),
             notes = self.notes_text(20),
             board = self.board_text(40),
@@ -873,9 +894,10 @@ impl Engine {
             .iter()
             .map(|h| format!("- {}", hypothesis_line(h)))
             .collect();
+        let scan = self.scan_section(Phase::Judge).await;
         let task = format!(
             "Phase: judge. Give an independent verdict on each of these hypotheses (read each in full with \
-             read_board ids first):\n{}\n\nRuler, gap and evidence:\n{}",
+             read_board ids first):\n{}\n\nRuler, gap and evidence:\n{}{scan}",
             list.join("\n"),
             self.board_text(25),
         );

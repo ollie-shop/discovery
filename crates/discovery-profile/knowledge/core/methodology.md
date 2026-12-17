@@ -27,7 +27,7 @@ Purpose: find where an experience loses conversions, for which segment, how many
 8. **Observed is not inferred.** Keep two fields: what was seen (facts, numbers, screens) and what we conclude from it. A drop-off number tells you where, never why.
 9. **Segment-first.** Every observation and hypothesis targets at least one segment. "Everyone" is a smell; the average hides opposite effects.
 10. **Falsifiable and pre-registered.** Each hypothesis states what result would kill it, and the prediction in numbers is written before the data is cut.
-11. **Replicate.** A key number must repeat in a second window or an independent source before it headlines.
+11. **Replicate.** A key number must repeat in a second window or an independent source before it headlines. A deterministic bug is the exception: one window with the error in the affected sessions is enough.
 12. **A tool's or subagent's finding is a hypothesis until you verify it first-hand.** Re-run the query or re-look at the screen before promoting it.
 13. **Safe by default.** Read-only data, no PII in prompts or outputs, never complete a transaction, analytics blocked during browsing.
 14. **Decide, don't ask.** Lead with one Recommended item. Cap highlights (3 per critique, 5 per synthetic shopper). Ask only when a default would be unsafe or unknowable (money, legal, a rule you cannot see).

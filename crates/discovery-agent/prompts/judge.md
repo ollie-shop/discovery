@@ -39,3 +39,20 @@ A `measurement` item exists because something is measured wrong, so read its che
 
 Accept it when it is evidence-backed, these hold and its counts reconcile with the evidence it cites;
 otherwise revise and name what is missing.
+
+## Bug items
+
+A `bug` is a deterministic failure: an error code, or an error that always comes with the same broken state
+in the same sessions. It is fixed and monitored, not tested, so read its checks this way:
+- `replicated`: not required, and never a reason to revise or reject a bug. Neither is significance. Mark it
+  true when the error shows in both window halves; otherwise say so in the critique.
+- `sized`: the size comes from the bug's event scan row: low = central = the row's lost conv/month, high =
+  its sessions that did not convert, per month, label `measured`. Rerun `data_event_scan` with the item's
+  `by`/`filter` to check it. A size from another baseline (another browser, sessions that never reached the
+  step, a 25/50/100% spread) is a revise: ask for the row.
+- `correctly_typed`: an error that always comes with the same broken state (a rejected entry and a cleared
+  form) is a `bug`, not a `loss`; ask to retype it.
+- `falsifiable`: after the fix, sessions with the error pass the step like the rest (the row's rates).
+
+Accept it when it is evidence-backed, sized from its row, typed `bug` with a `ship_and_monitor` plan and not
+already fixed on the target.

@@ -272,8 +272,10 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 ### Event scan
 
 `data_event_scan` (`discovery_data::scan`) answers "which events or error codes go with shoppers
-not passing a step", with no model in the loop. The engine runs it once at the start of the data
-phase and puts its text in the data analyst's task, so every run starts from the same list.
+not passing a step", with no model in the loop. The engine runs it once per run, at the start of
+the data phase (or on first use when that phase is skipped), and puts its text in the data
+analyst's, strategist's and judge's tasks, so every run starts from the same list. A bug's size
+comes from its row: low = lost conversions, high = its sessions that did not convert.
 
 - **Steps** come from the funnel: `funnel`, else the profile's primary funnel, else the detected
   `events.step` order. Conversion steps (`from_conversions`) are the outcome, not a step.

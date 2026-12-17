@@ -230,8 +230,8 @@ pub struct DataToolsConfig { pub dimensions: Vec<DimensionDef>, pub taxonomies: 
 ```
 
 Data tools (category `data`): `data_catalog`, `data_query`, `data_funnel`, `data_event_scan`
-(events and error codes that go with stalling at a funnel step; the engine runs it before the data
-analyst), `data_segment_tree`, `data_segments` (taxonomy rules), `data_clusters`, `data_compare`
+(events and error codes that go with stalling at a funnel step; the engine runs it once and gives
+it to the data analyst, strategist and judge), `data_segment_tree`, `data_segments` (taxonomy rules), `data_clusters`, `data_compare`
 (two cohorts: z, CI), `data_sample_size`, `data_timeseries`, `data_shopper_profiles`
 (sample synthetic shopper profiles from real distributions).
 
