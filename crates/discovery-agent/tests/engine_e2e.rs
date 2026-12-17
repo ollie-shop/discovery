@@ -151,13 +151,15 @@ async fn demo_run_produces_a_complete_report() {
         .flatten()
         .collect();
     assert!(transcripts.len() >= 8, "one transcript per agent");
-    // The data analyst starts from the event scan the engine ran for it.
-    let analyst =
-        std::fs::read_to_string(paths.transcripts_dir().join("data_analyst-1.jsonl")).unwrap();
-    assert!(
-        analyst.contains(FAKE_EVENT_SCAN),
-        "event scan in the analyst task"
-    );
+    // The data analyst, strategist and judge start from the one event scan the engine ran.
+    for agent in ["data_analyst-1", "strategist-1", "judge-1"] {
+        let t = std::fs::read_to_string(paths.transcripts_dir().join(format!("{agent}.jsonl")))
+            .unwrap();
+        assert!(
+            t.contains(FAKE_EVENT_SCAN),
+            "event scan in the {agent} task"
+        );
+    }
 
     // Events.
     let mut started = false;

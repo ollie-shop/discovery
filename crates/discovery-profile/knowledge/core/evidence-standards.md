@@ -42,7 +42,7 @@ Confidence is about **how it was verified**, not how big the effect is. The 0-1 
 ## Windows and replication
 
 - State the window on every data-derived item. A number without a window is not evidence.
-- A number that headlines must repeat in a second window (holdout days, earlier period) or an independent source. Record it in `replicated_in`. If it does not repeat, say so and demote it.
+- A number that headlines must repeat in a second window (holdout days, earlier period) or an independent source. Record it in `replicated_in`. If it does not repeat, say so and demote it. A deterministic bug (an error code in the affected sessions) needs no second window.
 - Mature days only; mark promo and holiday days.
 - Two independent sources converging (orders and analytics) compensates for a small n; say which.
 

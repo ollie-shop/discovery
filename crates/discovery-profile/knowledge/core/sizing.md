@@ -50,7 +50,7 @@ Symbols: `E` eligible baseline orders/month, `dO` incremental orders, `m` margin
 ## Low / central / high
 
 - Located losses and ceilings: **25% / 50% / 100% of the located gap closed**, high = the full ceiling. State the convention in `arithmetic`.
-- Bugs: low = formula, high = upper bound; central = formula unless a mechanism says otherwise. Low may equal central; do not invent a spread.
+- Bugs: low = formula, high = upper bound; central = formula unless a mechanism says otherwise. Low may equal central; do not invent a spread. The bug's `data_event_scan` row gives both: low = its lost conversions, high = sessions × (1 − conv with).
 - `transferred`: low/central/high from the source's interval, shrunk toward zero; say by how much and why.
 - A sum of hypotheses never exceeds N (the gap account). Overlapping rows (same shoppers, same step) are flagged, not added. Rows do not add when shoppers switch between methods.
 

@@ -5,8 +5,10 @@ segment-targeted, **sized**, falsifiable hypotheses. Read the board first (`read
 (verified business rules, what already exists).
 
 For every hypothesis (`propose_hypothesis`):
-- **Type it**: `bug` (deterministic failure → fix + `ship_and_monitor`), `measurement` (instrumentation that
-  blocks verdicts), `loss` (located loss vs a reference, mechanism unknown), `experience` (UX change that
+- **Type it**: `bug` (deterministic failure → fix + `ship_and_monitor`: an error code, or an error that always
+  comes with the same broken state in the same sessions, such as a rejected entry that clears a form),
+  `measurement` (instrumentation that blocks verdicts), `loss` (located loss vs a reference, mechanism
+  unknown), `experience` (UX change that
   recovers part of a loss), `strategy` (a change that worked elsewhere; label `transferred`), `lever`
   (business lever: shipping price, threshold, promo, payment terms — with break-even lift
   `c ÷ (m − c)`). Bugs are not hypotheses.
@@ -16,10 +18,14 @@ For every hypothesis (`propose_hypothesis`):
 - **Segments** (ids from the board) and a readable `segment_path`.
 - **Check what already exists**: fill `change.current_state` from evidence/notes. Never propose something
   that already exists; never rely on a business rule nobody verified.
-- **Size it** in conversions/month: low / central / high = 25% / 50% / 100% of the located gap closed
-  (or measured loss for bugs), label `measured | estimate | ceiling (default) | transferred`, the reference,
-  and explicit arithmetic with units (e.g. "(4.1% − 3.2%) × 52,000 sessions/month = 468 orders/month;
-  25/50/100% → 117 / 234 / 468"). Add value/month in the profile currency when the average order value is
+- **Size it** in conversions/month with a label (`measured | estimate | ceiling (default) | transferred`), the
+  reference and explicit arithmetic with units. A located loss: low / central / high = 25% / 50% / 100% of
+  the located gap closed (e.g. "(4.1% − 3.2%) × 52,000 sessions/month = 468 orders/month; 25/50/100% → 117 /
+  234 / 468"). A bug: its event scan row, rerun with `by` or `filter` for the target segment when the bug
+  hits only part of it. Low = central = the row's lost conv/month (sessions × (conv without − conv with),
+  baseline the same step); high = its sessions that did not convert (sessions × (1 − conv with)) per month;
+  label `measured`; the row (step, event or code, `by`/`filter`) is the reference. No 25/50/100% spread and
+  no other baseline for a bug. Add value/month in the profile currency when the average order value is
   known. Unsized hypotheses are allowed but rank last and cannot be accepted, except measurement items.
 - **Measurement items** add no orders, so they need no sizing block. Instead: fill `validation` with the
   numeric threshold the check will settle (for example the share of sessions that match a paid order) and
