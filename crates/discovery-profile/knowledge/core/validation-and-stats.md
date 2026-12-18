@@ -1,6 +1,6 @@
 ---
 name: core/validation-and-stats
-description: Statistics for discovery and validation - two-proportion z, Wilson CI, lift CI, MDE, sample size and days, Benjamini-Hochberg, peeking, novelty, low-traffic strategy and validation design choices, with formulas and a worked example.
+description: Statistics for discovery and validation - two-proportion z, Wilson CI, lift CI, difference CI (Newcombe), MDE, sample size and days, Benjamini-Hochberg, peeking, novelty, low-traffic strategy and validation design choices, with formulas and a worked example.
 phases: [data, hypothesize, judge]
 roles: [data_analyst, strategist, judge]
 industries: [any]
@@ -22,6 +22,9 @@ Two groups with successes `x1, x2`, sizes `n1, n2`, rates `p1 = x1/n1`, `p2 = x2
 - **Two-proportion z**: `z = (p1 - p2) / sqrt(p (1 - p) (1/n1 + 1/n2))`. |z| >= 1.96 is p < 0.05 two-sided.
 - **Wilson CI** for one rate (z = 1.96): `center = (p + z^2/2n) / (1 + z^2/n)`, `half = z sqrt(p(1-p)/n + z^2/4n^2) / (1 + z^2/n)`. Use for small n or extreme p; use it for allocation shares (distinct coin flips, not repeated users).
 - **Lift (ratio) and its CI**: `lift = p1/p2 - 1`; `SE(ln(p1/p2)) = sqrt(1/x1 - 1/n1 + 1/x2 - 1/n2)`; CI = `exp(ln(p1/p2) +- 1.96 SE) - 1`.
+- **Difference and its CI (Newcombe)**: `d = p1 - p2`; with the Wilson CIs `[l1, u1]` and `[l2, u2]`, lower = `d - sqrt((p1 - l1)^2 + (u2 - p2)^2)`, upper = `d + sqrt((u1 - p1)^2 + (p2 - l2)^2)`. It holds for small counts and zero events, where the lift CI fails (Newcombe 1998, method 10). Compare an absolute falsifier or guardrail with this CI, a relative one with the lift CI.
+- **Fisher exact**, two-sided, for the table `a, b` (group 1: successes, failures) and `c, d` (group 2): `P(table) = C(a+b, a) x C(c+d, c) / C(n, a+c)`. Keep the row and column totals fixed, list every table with them, and add P over the tables with `P <= P(observed)`. Use it when any expected cell (row total x column total / n) is below 5.
+- **Sigma of a p**: `z = Φ⁻¹(1 - p/2)`; p = 0.17 is about 1.4 sigma.
 - **Sample size per arm** for absolute difference `d` (alpha 0.05 two-sided, power 80%): `n = 15.7 x p(1-p) / d^2` with `p` the mean of the two rates. For relative effect `r` at baseline `p`: **paid conversions needed per arm = 15.7 x (1 - p) / r^2**. At `r` = 20% that is about 380 conversions per arm, independent of traffic; at `r` = 10% about 1,500.
 - **Duration**: `days = 2 x n_per_arm / eligible_users_per_day` for a 50/50 split; round up to whole weeks (at least two full weekly cycles).
 - **Minimum detectable effect** for a fixed `n`: invert the formula: `r = sqrt(15.7 (1 - p) / conversions_per_arm)`.
@@ -30,7 +33,7 @@ Two groups with successes `x1, x2`, sizes `n1, n2`, rates `p1 = x1/n1`, `p2 = x2
 
 ## Status vocabulary
 
-`confirmed`: >= 2 sigma, or a mechanism demonstrated in an independent source. `leading`: 1-2 sigma. `inconclusive`: below, with the MDE reported so "no evidence" is not read as "no effect". `refuted`: with the number. `blocked`: a validity check failed (allocation, balance or a ruler check in `core/measurement-ruler`), so no verdict until it is fixed. "Not significant" never means "the effect is gone": to say a gap closed, the post-change CI must exclude the old effect size, after at least 2-3 full days (more for slow outcomes).
+`confirmed`: >= 2 sigma, or a mechanism demonstrated in an independent source. `leading`: 1-2 sigma. `inconclusive`: below, with the MDE reported so "no evidence" is not read as "no effect". `refuted`: with the number. `blocked`: a validity check failed (an allocation check in `core/experiment-readout`, or a ruler check in `core/measurement-ruler`), so no verdict until it is fixed. "Not significant" never means "the effect is gone": to say a gap closed, the post-change CI must exclude the old effect size, after at least 2-3 full days (more for slow outcomes).
 
 ## Rules that prevent false results
 
