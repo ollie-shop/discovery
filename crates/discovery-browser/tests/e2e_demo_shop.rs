@@ -197,6 +197,19 @@ async fn demo_shop_end_to_end() {
             && desktop.tools.get("draft_list_page_tools").is_none()
     );
 
+    // Every session also reads the shop without the browser.
+    let page = desktop
+        .ok(
+            "http_fetch",
+            json!({"url": "/checkout.html", "find": "<title>[^<]*</title>"}),
+        )
+        .await;
+    assert!(page.contains("→ 200"), "{page}");
+    assert!(
+        page.contains("<title>Checkout · Fernhill Supply</title>"),
+        "{page}"
+    );
+
     let desktop_flow = async {
         let d = &desktop;
         let snap = d

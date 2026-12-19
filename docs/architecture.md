@@ -250,7 +250,9 @@ Each `create()` starts an isolated browser session (Playwright MCP over stdio vi
 `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_select`,
 `browser_press_key`, `browser_back`, `browser_wait`, `browser_set_device`,
 `browser_screenshot` (records `Evidence`), `browser_console`, `browser_network`,
-`browser_measure` (read-only JS: timings, element boxes), and draft tools
+`browser_measure` (read-only JS: timings, element boxes), `http_fetch` (a plain GET or
+HEAD to the target's hosts, without the browser: status, redirects, response headers, and the
+body in parts or searched, saved under the session's evidence directory), and draft tools
 `draft_apply` / `draft_reset` (CSS/JS injection, or WebMCP calls such as Ollie's
 `push_component`). A **transaction guard** blocks clicks/typing that would place orders or
 enter payment data, and typing into fields a profile forbids, unless `allow_transactions`.

@@ -161,7 +161,7 @@ export default async ({{ page }}: {{ page: any }}) => {{
 }
 
 /// `${VAR}` / `${VAR:-}` (the whole value) → `VAR`.
-fn env_ref(value: &str) -> Option<&str> {
+pub(crate) fn env_ref(value: &str) -> Option<&str> {
     let inner = value.trim().strip_prefix("${")?.strip_suffix('}')?;
     let name = inner.strip_suffix(":-").unwrap_or(inner);
     let valid = !name.is_empty()
@@ -553,37 +553,46 @@ impl BrowserSession {
         (st.url.clone(), st.device.clone())
     }
 
-    /// Navigation policy: http(s) only, not a blocked host, and within `allowed_hosts`
-    /// (+ target hosts) when that list is non-empty.
+    /// Navigation policy: see [`check_url`].
     pub(crate) fn check_navigation(&self, url: &url::Url) -> Result<(), ToolError> {
-        if !matches!(url.scheme(), "http" | "https") {
-            return Err(ToolError::Denied(format!(
-                "only http(s) URLs can be opened, not `{}:`",
-                url.scheme()
-            )));
-        }
-        let host = url.host_str().unwrap_or_default();
-        if self.cfg.block_hosts.iter().any(|h| host_matches(host, h)) {
-            return Err(ToolError::Denied(format!(
-                "`{host}` is a blocked (analytics/tracking) host"
-            )));
-        }
-        if !self.cfg.allowed_hosts.is_empty() {
-            let ok = self
-                .cfg
-                .allowed_hosts
-                .iter()
-                .chain(self.run.target.hosts.iter())
-                .any(|h| host_matches(host, h));
-            if !ok {
-                return Err(ToolError::Denied(format!(
-                    "`{host}` is outside the allowed hosts ({}); stay on the target",
-                    self.cfg.allowed_hosts.join(", ")
-                )));
-            }
-        }
-        Ok(())
+        check_url(&self.cfg, &self.run.target.hosts, url)
     }
+}
+
+/// The policy for every URL the session opens or fetches (`browser_navigate`, `http_fetch` and
+/// each redirect it follows): http(s) only, not a blocked host, and within `allowed_hosts`
+/// (+ the target's hosts) when that list is non-empty.
+pub(crate) fn check_url(
+    cfg: &BrowserConfig,
+    target_hosts: &[String],
+    url: &url::Url,
+) -> Result<(), ToolError> {
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(ToolError::Denied(format!(
+            "only http(s) URLs can be opened, not `{}:`",
+            url.scheme()
+        )));
+    }
+    let host = url.host_str().unwrap_or_default();
+    if cfg.block_hosts.iter().any(|h| host_matches(host, h)) {
+        return Err(ToolError::Denied(format!(
+            "`{host}` is a blocked (analytics/tracking) host"
+        )));
+    }
+    if !cfg.allowed_hosts.is_empty() {
+        let ok = cfg
+            .allowed_hosts
+            .iter()
+            .chain(target_hosts.iter())
+            .any(|h| host_matches(host, h));
+        if !ok {
+            return Err(ToolError::Denied(format!(
+                "`{host}` is outside the allowed hosts ({}); stay on the target",
+                cfg.allowed_hosts.join(", ")
+            )));
+        }
+    }
+    Ok(())
 }
 
 #[async_trait]
