@@ -12,6 +12,7 @@ use discovery_integrations::command::{self, CommandSpec};
 
 use crate::config::{BrowserConfig, DraftMode};
 use crate::draft::draft_tools;
+use crate::fetch::fetch_tool;
 use crate::session::{BrowserSession, host_matches, slug};
 use crate::tools::browser_tools;
 
@@ -52,6 +53,11 @@ impl BrowserFactory {
         let mut tools = ToolRegistry::new();
         tools.extend(browser_tools(&session));
         tools.extend(draft_tools(&session));
+        tools.extend(fetch_tool(
+            &session.cfg,
+            run,
+            session.output_dir.join("fetch"),
+        ));
         Ok((session, tools))
     }
 
