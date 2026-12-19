@@ -20,7 +20,9 @@ use discovery_core::tool::parse_input;
 use discovery_core::{RunContext, Tool, ToolCtx, ToolError, ToolOutput, ToolSpec};
 use regex::{Regex, RegexBuilder};
 use reqwest::Method;
-use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, LOCATION, SET_COOKIE};
+use reqwest::header::{
+    CONTENT_TYPE, COOKIE, HeaderMap, HeaderName, HeaderValue, LOCATION, SET_COOKIE,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -40,11 +42,14 @@ const MIN_CHARS: usize = 500;
 const MAX_CHARS: usize = 40_000;
 /// Characters shown on each side of a `find` match.
 const FIND_CONTEXT: usize = 160;
+/// Characters shown of one match: a greedy regex can match a whole minified file.
+const FIND_MATCH_CHARS: usize = 300;
 const FIND_SHOWN: usize = 20;
 const FIND_COUNTED: usize = 1_000;
 /// Responses kept per session, so paging through a file doesn't fetch it again.
 const CACHED: usize = 8;
 const HEADER_VALUE_CHARS: usize = 300;
+const HEADERS_SHOWN: usize = 50;
 
 /// The `http_fetch` tool of one browser session, or `None` (logged) if no HTTP client can be
 /// built.
@@ -155,6 +160,35 @@ impl FetchTool {
         Ok(url)
     }
 
+    /// The browser's policy ([`check_url`]), plus one rule of its own: the host must be one of the
+    /// target's hosts or `allowed_hosts`, even when `allowed_hosts` is empty (a session built
+    /// without the CLI's settings), so `http_fetch` never reaches past the target.
+    fn check(&self, url: &url::Url) -> Result<(), ToolError> {
+        check_url(&self.cfg, &self.target_hosts, url)?;
+        let host = url.host_str().unwrap_or_default();
+        let known: Vec<&String> = self
+            .cfg
+            .allowed_hosts
+            .iter()
+            .chain(self.target_hosts.iter())
+            .collect();
+        if known.iter().any(|h| host_matches(host, h)) {
+            return Ok(());
+        }
+        let known = if known.is_empty() {
+            "none known".to_string()
+        } else {
+            known
+                .iter()
+                .map(|h| h.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        Err(ToolError::Denied(format!(
+            "`{host}` is not one of the target's hosts ({known}); http_fetch only reads the target"
+        )))
+    }
+
     fn cached(&self, method: &Method, url: &str) -> Option<Arc<Fetched>> {
         let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         cache
@@ -211,7 +245,7 @@ impl FetchTool {
                 ));
                 break resp;
             }
-            if let Err(e) = check_url(&self.cfg, &self.target_hosts, &next) {
+            if let Err(e) = self.check(&next) {
                 let why = match e {
                     ToolError::Denied(m) => m,
                     other => other.to_string(),
@@ -250,18 +284,15 @@ impl FetchTool {
         let saved = if body.is_empty() {
             None
         } else {
-            self.save(&url, &content_type, &body)
+            self.save(&url, &content_type, &body).await
         };
-        let (text, pretty) = if method == Method::HEAD || is_binary(&content_type, &body) {
-            (None, false)
-        } else {
-            let raw = String::from_utf8_lossy(&body).into_owned();
-            match pretty_json(&content_type, &raw) {
-                Some(p) => (Some(p), true),
-                None => (Some(raw), false),
-            }
-        };
-        let chars = text.as_deref().map(|t| t.chars().count()).unwrap_or(0);
+        let bytes = body.len();
+        // Decoding and pretty-printing up to MAX_BODY_BYTES is CPU work: keep it off the runtime.
+        let head = method == Method::HEAD;
+        let ct = content_type.clone();
+        let (text, pretty, chars) = tokio::task::spawn_blocking(move || decode(head, &ct, &body))
+            .await
+            .map_err(|e| ToolError::failed(format!("decoding {url} failed: {e}")))?;
         Ok(Fetched {
             method,
             requested,
@@ -269,7 +300,7 @@ impl FetchTool {
             stopped,
             headers,
             content_type,
-            bytes: body.len(),
+            bytes,
             cut,
             text,
             chars,
@@ -279,7 +310,7 @@ impl FetchTool {
     }
 
     /// Keep the raw body under the run directory, so a person can open what the model read.
-    fn save(&self, url: &url::Url, content_type: &str, body: &[u8]) -> Option<PathBuf> {
+    async fn save(&self, url: &url::Url, content_type: &str, body: &[u8]) -> Option<PathBuf> {
         let n = self.count.fetch_add(1, Ordering::SeqCst) + 1;
         let name = format!(
             "{n:02}-{}.{}",
@@ -287,8 +318,10 @@ impl FetchTool {
             extension(content_type)
         );
         let path = self.out_dir.join(name);
-        let written =
-            std::fs::create_dir_all(&self.out_dir).and_then(|_| std::fs::write(&path, body));
+        let written = match tokio::fs::create_dir_all(&self.out_dir).await {
+            Ok(()) => tokio::fs::write(&path, body).await,
+            Err(e) => Err(e),
+        };
         match written {
             Ok(()) => Some(path),
             Err(e) => {
@@ -338,7 +371,7 @@ impl Tool for FetchTool {
             }
         };
         let url = self.resolve(&i.url)?;
-        check_url(&self.cfg, &self.target_hosts, &url)?;
+        self.check(&url)?;
         let find = match i.find.as_deref().map(str::trim).filter(|f| !f.is_empty()) {
             Some(f) => Some(
                 RegexBuilder::new(f)
@@ -366,14 +399,13 @@ impl Tool for FetchTool {
             .max_chars
             .unwrap_or(DEFAULT_CHARS)
             .clamp(MIN_CHARS, MAX_CHARS);
-        let text = render(
-            &fetched,
-            &ctx.run.paths,
-            reused,
-            i.offset,
-            max,
-            find.as_ref(),
-        );
+        // A `find` scans up to MAX_BODY_BYTES: keep it off the runtime too.
+        let (f, paths, offset) = (fetched.clone(), ctx.run.paths.clone(), i.offset);
+        let text = tokio::task::spawn_blocking(move || {
+            render(&f, &paths, reused, offset, max, find.as_ref())
+        })
+        .await
+        .map_err(|e| ToolError::failed(format!("rendering the reply failed: {e}")))?;
         let (status, last) = fetched.hops.last().cloned().unwrap_or_default();
         Ok(ToolOutput::text(mask_emails(&text))
             .with_summary(format!("{} {last} → {status}", fetched.method)))
@@ -382,7 +414,8 @@ impl Tool for FetchTool {
 
 /// The profile's `[browser.headers]` for a request to `url`, applied as the browser applies
 /// them: only on `allowed_hosts`; a value that is exactly `${VAR}` is read at request time and
-/// dropped when unset or empty.
+/// dropped when unset or empty. A `Cookie` is never sent: `http_fetch` reads what a new visitor
+/// gets, never a session.
 fn request_headers(
     cfg: &BrowserConfig,
     url: &url::Url,
@@ -394,6 +427,9 @@ fn request_headers(
         return out;
     }
     for (name, value) in &cfg.request_headers {
+        if name.trim().eq_ignore_ascii_case(COOKIE.as_str()) {
+            continue;
+        }
         let value = match env_ref(value) {
             Some(var) => match lookup(var) {
                 Some(v) if !v.is_empty() => v,
@@ -448,6 +484,21 @@ fn is_binary(content_type: &str, body: &[u8]) -> bool {
         .iter()
         .any(|p| ct.starts_with(p));
     binary_type || body.iter().take(1024).any(|b| *b == 0)
+}
+
+/// The body as text for the model: (text, pretty-printed JSON, chars). No text for HEAD and
+/// binary bodies.
+fn decode(head: bool, content_type: &str, body: &[u8]) -> (Option<String>, bool, usize) {
+    if head || is_binary(content_type, body) {
+        return (None, false, 0);
+    }
+    let raw = String::from_utf8_lossy(body).into_owned();
+    let (text, pretty) = match pretty_json(content_type, &raw) {
+        Some(p) => (p, true),
+        None => (raw, false),
+    };
+    let chars = text.chars().count();
+    (Some(text), pretty, chars)
 }
 
 /// JSON bodies, pretty-printed so they can be read in parts.
@@ -549,8 +600,14 @@ fn render(
         );
     } else {
         out.push_str("\nResponse headers:\n");
-        for (k, v) in &f.headers {
+        for (k, v) in f.headers.iter().take(HEADERS_SHOWN) {
             out.push_str(&format!("  {k}: {v}\n"));
+        }
+        if f.headers.len() > HEADERS_SHOWN {
+            out.push_str(&format!(
+                "  … {} more not shown\n",
+                f.headers.len() - HEADERS_SHOWN
+            ));
         }
     }
 
@@ -570,7 +627,7 @@ fn render(
         ""
     };
     match find {
-        Some(re) => out.push_str(&render_find(text, f.chars, re, pretty)),
+        Some(re) => out.push_str(&render_find(text, f.chars, re, max, pretty)),
         None => out.push_str(&render_part(text, f.chars, offset, max, pretty)),
     }
     out
@@ -599,7 +656,9 @@ fn render_part(text: &str, chars: usize, offset: usize, max: usize, pretty: &str
     )
 }
 
-fn render_find(text: &str, chars: usize, re: &Regex, pretty: &str) -> String {
+/// Matches with the text around them. Each match is cut at FIND_MATCH_CHARS and the snippets
+/// stop once they pass `max` chars, so one greedy regex can't return a whole file.
+fn render_find(text: &str, chars: usize, re: &Regex, max: usize, pretty: &str) -> String {
     let matches: Vec<(usize, usize)> = re
         .find_iter(text)
         .take(FIND_COUNTED)
@@ -617,16 +676,16 @@ fn render_find(text: &str, chars: usize, re: &Regex, pretty: &str) -> String {
     } else {
         matches.len().to_string()
     };
-    let mut out = format!(
-        "\nfind /{}/: {total} match(es) in {} chars{pretty}; showing {}:\n",
-        re.as_str(),
-        thousands(chars),
-        matches.len().min(FIND_SHOWN)
-    );
+    let mut snippets = String::new();
+    let mut snippet_chars = 0;
+    let mut shown = 0;
     // Byte positions → char offsets, walking the text once.
     let mut walked_bytes = 0;
     let mut walked_chars = 0;
-    for (start, end) in matches.into_iter().take(FIND_SHOWN) {
+    for &(start, end) in matches.iter().take(FIND_SHOWN) {
+        if shown > 0 && snippet_chars >= max {
+            break;
+        }
         walked_chars += text[walked_bytes..start].chars().count();
         walked_bytes = start;
         let before: String = {
@@ -639,11 +698,36 @@ fn render_find(text: &str, chars: usize, re: &Regex, pretty: &str) -> String {
             let n = head.chars().count();
             head.chars().skip(n.saturating_sub(FIND_CONTEXT)).collect()
         };
-        let after: String = text[end..].chars().take(FIND_CONTEXT).collect();
-        let snippet = format!("{before}{}{after}", &text[start..end]).replace('\n', "⏎");
-        out.push_str(&format!("[offset {walked_chars}] …{snippet}…\n"));
+        let mut matched: String = text[start..end]
+            .chars()
+            .take(FIND_MATCH_CHARS + 1)
+            .collect();
+        let after: String = if matched.chars().count() > FIND_MATCH_CHARS {
+            matched = matched.chars().take(FIND_MATCH_CHARS).collect();
+            format!(
+                "… [the match runs {} chars]",
+                thousands(text[start..end].chars().count())
+            )
+        } else {
+            text[end..].chars().take(FIND_CONTEXT).collect()
+        };
+        let inner = format!("{before}{matched}{after}").replace('\n', "⏎");
+        let snippet = format!("[offset {walked_chars}] …{inner}…\n");
+        snippet_chars += snippet.chars().count();
+        snippets.push_str(&snippet);
+        shown += 1;
     }
-    out.push_str("Read around a match with `offset`.\n");
+    let mut out = format!(
+        "\nfind /{}/: {total} match(es) in {} chars{pretty}; showing {shown}:\n{snippets}",
+        re.as_str(),
+        thousands(chars),
+    );
+    if shown < matches.len() {
+        out.push_str("Narrow the regex to see the others, or ");
+        out.push_str("read around a match with `offset`.\n");
+    } else {
+        out.push_str("Read around a match with `offset`.\n");
+    }
     out
 }
 
@@ -974,6 +1058,8 @@ mod tests {
                 ("x-bypass".to_string(), "${BYPASS}".to_string()),
                 ("x-unset".to_string(), "${NOT_SET:-}".to_string()),
                 ("x-literal".to_string(), "on".to_string()),
+                ("Cookie".to_string(), "session=abc".to_string()),
+                ("cookie".to_string(), "${BYPASS}".to_string()),
             ]),
             ..BrowserConfig::default()
         };
@@ -983,8 +1069,88 @@ mod tests {
         assert_eq!(h.get("x-bypass").unwrap(), "secret");
         assert_eq!(h.get("x-literal").unwrap(), "on");
         assert!(h.get("x-unset").is_none());
+        assert!(h.get(COOKIE).is_none(), "never a session cookie");
+        assert_eq!(h.len(), 2);
         let off = url::Url::parse("https://cdn.other.com/x.js").unwrap();
         assert!(request_headers(&cfg, &off, lookup).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_greedy_find_stays_small() {
+        let dir = tempfile::tempdir().unwrap();
+        let (base, _) = serve(route).await;
+        let ctx = ctx(dir.path(), &base);
+        let t = tool(&ctx);
+
+        // One match spanning the whole 30,064-char file.
+        let whole = call(
+            &t,
+            &ctx,
+            json!({"url": "/files/big.js", "find": ".*rule.*"}),
+        )
+        .await
+        .unwrap();
+        assert!(whole.contains("1 match(es)"), "{whole}");
+        assert!(whole.contains("[the match runs 30,064 chars]"), "{whole}");
+        assert!(
+            whole.chars().count() < 2_000,
+            "{} chars",
+            whole.chars().count()
+        );
+
+        // Many matches: the snippets stop at `max_chars`.
+        let many = call(
+            &t,
+            &ctx,
+            json!({"url": "/files/big.js", "find": "a{100}", "max_chars": 500}),
+        )
+        .await
+        .unwrap();
+        assert!(many.contains("200 match(es)"), "{many}");
+        assert!(many.contains("showing 2:"), "{many}");
+        assert!(
+            many.contains("Narrow the regex to see the others"),
+            "{many}"
+        );
+    }
+
+    #[tokio::test]
+    async fn stays_on_the_target_without_allowed_hosts() {
+        let dir = tempfile::tempdir().unwrap();
+        let (base, _) = serve(route).await;
+        let ctx = ctx(dir.path(), &base);
+        // A session built without the CLI's settings: no `allowed_hosts`.
+        let t = FetchTool::new(
+            &BrowserConfig::default(),
+            &ctx.run,
+            dir.path().join("fetch"),
+        )
+        .unwrap();
+        let err = call(
+            &t,
+            &ctx,
+            json!({"url": "http://169.254.169.254/latest/meta-data/"}),
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err, ToolError::Denied(_)), "{err}");
+        assert!(
+            err.to_string().contains("not one of the target's hosts"),
+            "{err}"
+        );
+        let away = call(&t, &ctx, json!({"url": "/away"})).await.unwrap();
+        assert!(away.contains("not followed"), "{away}");
+        let ok = call(&t, &ctx, json!({"url": "/new"})).await.unwrap();
+        assert!(ok.contains("moved here"), "{ok}");
+
+        // A target with no known host reads nothing.
+        let mut run = ctx.run.clone();
+        run.target.hosts.clear();
+        let t = FetchTool::new(&BrowserConfig::default(), &run, dir.path().join("fetch")).unwrap();
+        let err = call(&t, &ctx, json!({"url": format!("{base}/new")}))
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("none known"), "{err}");
     }
 
     #[test]

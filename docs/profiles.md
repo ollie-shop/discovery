@@ -302,7 +302,8 @@ would skip it) or matches empty text (it would block every click, or every field
 
 `headers` reach only the target's hosts, never third parties, in the browser and in `http_fetch`
 (a plain GET or HEAD the agents use to read files, JSON endpoints and response headers; it
-opens the same hosts as the browser). Write a secret as a whole-value
+reads only the target's hosts, and leaves out a `Cookie` header, since it never reads a
+session). Write a secret as a whole-value
 `${VAR}` (or `${VAR:-}`): the browser process, or `http_fetch`, reads it from the environment at
 request time, so it never lands in the run directory. An unset variable drops the header.
 
