@@ -93,12 +93,15 @@ internal contrast (mobile vs desktop) as the answer.
 ## Example (fictional)
 
 Store A, a regional grocery chain, converts 12% of checkout sessions; its sister Store B, same
-checkout, converts 25%. In Store A one national campaign brings 1,500 of 6,000 sessions and 9
-orders; 60% of the sessions that reach the shipping options see none. Without that campaign
-mobile converts 14% and desktop 20%. Reading: most of the A-B gap is demand Store A cannot
-serve (owner: marketing, then supply). A mobile gap of 6 points survives: it is a candidate to
-investigate in the checkout, still unexplained until a mechanism is found. The no-option screen
-is a dead end worth fixing for the shoppers who are in the area.
+checkout, converts 25%, a 13-point gap. In Store A one national campaign brings 1,500 of 6,000
+sessions and 9 of 720 orders. Without it Store A converts 15.8% (711 of 4,500): the campaign
+explains about 4 of the 13 points. Compared on sessions that got a shipping option, Store A
+converts 22% and Store B 26%, so carts with no option inside the area (stock or network) explain
+most of the rest. Reading: about 9 of the 13 points are demand Store A cannot serve (owners:
+marketing for the campaign, supply for the in-area carts); the last 4 points stay unexplained.
+Without the campaign, mobile converts 14% and desktop 20%: that 6-point gap is a candidate to
+investigate in the checkout, unexplained until a mechanism is found. The no-option screen is a
+dead end worth fixing for the shoppers who are in the area.
 
 ## Anti-patterns
 
