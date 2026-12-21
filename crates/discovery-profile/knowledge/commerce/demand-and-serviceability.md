@@ -92,16 +92,21 @@ internal contrast (mobile vs desktop) as the answer.
 
 ## Example (fictional)
 
-Store A, a regional grocery chain, converts 12% of checkout sessions; its sister Store B, same
-checkout, converts 25%, a 13-point gap. In Store A one national campaign brings 1,500 of 6,000
-sessions and 9 of 720 orders. Without it Store A converts 15.8% (711 of 4,500): the campaign
-explains about 4 of the 13 points. Compared on sessions that got a shipping option, Store A
-converts 22% and Store B 26%, so carts with no option inside the area (stock or network) explain
-most of the rest. Reading: about 9 of the 13 points are demand Store A cannot serve (owners:
-marketing for the campaign, supply for the in-area carts); the last 4 points stay unexplained.
-Without the campaign, mobile converts 14% and desktop 20%: that 6-point gap is a candidate to
-investigate in the checkout, unexplained until a mechanism is found. The no-option screen is a
-dead end worth fixing for the shoppers who are in the area.
+Store A, a regional grocery chain, converts 12% of checkout sessions (720 of 6,000); its sister
+Store B, same checkout, converts 25%, a 13-point gap. Sessions with no shipping option convert
+almost nothing, so each rate is the share of sessions that got an option times the conversion
+of those sessions: Store A 55% × 21.8% (720 of 3,300), Store B 96% × 26%. Split on the original denominator:
+
+- option share: (96% − 55%) × 26% ≈ 10.7 points;
+- conversion among sessions with an option: 55% × (26% − 21.8%) ≈ 2.3 points.
+
+Of Store A's 2,700 sessions with no option, 1,400 come from one national campaign (out of area,
+owner marketing) and 1,300 are in the area (stock or network, owner supply). Reading: about 11
+of the 13 points are carts Store A cannot serve, roughly half from the campaign; the 2 points
+among carts with an option stay unexplained. Without the campaign, mobile converts 14% and
+desktop 20%: that 6-point gap is a candidate to investigate in the checkout, unexplained until
+a mechanism is found. The no-option screen is a dead end worth fixing for the shoppers who are
+in the area.
 
 ## Anti-patterns
 
