@@ -14,8 +14,8 @@ tags: [browsing, page, snapshot, screenshot, states, dead-end, overlay, evidence
 # Reading a page
 
 `core/synthetic-shoppers` says who the robot is and what it must never do. This pack says how
-to turn what a page shows into a finding that survives review. Most wrong experience findings
-come from answering a question with the wrong tool.
+to turn what a page shows into a finding that survives review. Reasoning, not a measured rate:
+many wrong experience findings come from answering a question with the wrong tool.
 
 ## Which tool answers which question
 
@@ -34,9 +34,11 @@ measure instead of the screenshot.
 
 ## Compare states, not screens
 
-The expensive defects live in the difference between two states of the same screen. Around
-every input that matters (address or postal code, shipping choice, coupon, quantity, payment
-method) record the same four things before and after:
+Reasoning from real runs, not a measured rate: costly defects often live in the difference
+between two states of the same screen. Around every input that changes what the page shows or
+offers (address or postal code, shipping choice, coupon, quantity, payment method) record the
+same four things before and after. An input that changes nothing until submit needs only the
+state after submit.
 
 1. the lines of the order summary and the total;
 2. which primary action is enabled;
@@ -69,8 +71,9 @@ seller change can produce it legitimately; write that as the alternative to rule
 
 ## Your artifacts are not the page's behaviour
 
-- Requests your own harness blocks (analytics, tag managers) appear as console errors: never
-  cite the error count, cite the failures the shopper's browser would also have.
+- Requests your own harness blocks (analytics, tag managers) appear as console errors. Cite the
+  failures the shopper's browser would also have, not the raw error count; a count is usable
+  only after the requests the harness blocked are taken out.
 - An invalid test value produces a real-looking failure. A postal code that does not exist
   returns "no options": verify test values against a public source or the page's own lookup
   (it resolved the address) before reporting.
@@ -101,4 +104,5 @@ says where to look; it does not say how often it happens.
 For each finding: a screenshot of the state, the snapshot or measure that names the element, the
 input that led there, and the same pair for the state before. For a suspected failure: the
 request and its status. For a claim about position: the element's box and the viewport.
-Evidence you did not obtain from a tool call in this session does not exist: do not record it.
+Record only evidence you obtained from a tool call in this session. A fact from a source the run
+loaded (its data, a profile document) is cited as that source, not as something you saw.
