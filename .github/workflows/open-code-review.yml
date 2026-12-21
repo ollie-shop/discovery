@@ -130,7 +130,7 @@ jobs:
         id: review
         # When Dependabot bumps this SHA, set ocr_version to the same release, and check that the
         # approval step below still finds the report.
-        uses: alibaba/open-code-review@90457245bcd4a0af3ad32856c8a4f03051c43e5f # v1.14.9
+        uses: alibaba/open-code-review@d15d02ffda8f4319406af310d9fec1a2b32eedda # v1.14.13
         with:
           # Only the action's GitHub steps (range, posting) use this token. The model's tools only
           # read the checkout, with no shell, and its process gets the Claude token alone.
