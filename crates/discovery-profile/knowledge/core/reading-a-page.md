@@ -56,8 +56,10 @@ seller change can produce it legitimately; write that as the alternative to rule
 - **Covered control.** A tap that times out or lands on something else. Measure what covers
   the element (an overlay left mounted, a sticky bar, a consent or promotion dialog) and name
   it. It is a layout defect, not "the button does not work".
-- **Duplicated control.** Several elements with the same label, some hidden. Say how many and
-  which one responds; shoppers and assistive technology meet the wrong twin.
+- **Duplicated control.** Several elements with the same label can be intentional, such as
+  separate mobile and desktop controls with the unused copy hidden. Report a defect only when
+  both copies are exposed to shoppers or assistive technology, or a shopper's interaction reaches
+  the wrong copy. Say how many are exposed and which one responds.
 - **Silent switch.** The page changes a choice on its own (delivery to pickup, one option to
   another, a default method) without saying why. Record the message it showed, if any.
 - **Stale promise.** A banner or progress bar that keeps promising what the current state has
