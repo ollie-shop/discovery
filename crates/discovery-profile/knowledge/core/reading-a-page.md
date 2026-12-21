@@ -29,7 +29,8 @@ come from answering a question with the wrong tool.
 "The shopper does not see X" is a layout claim: it needs a screenshot or a measure, never the
 snapshot alone. "The page has no X" is an existence claim: it needs the snapshot, after
 checking that the snapshot was not truncated, that you scrolled, and that the content was not
-still loading. If your model cannot view images, say so and mark the finding `basis: dom`.
+still loading. If your model cannot view images, say so and prove a layout claim with an element
+measure instead of the screenshot.
 
 ## Compare states, not screens
 
