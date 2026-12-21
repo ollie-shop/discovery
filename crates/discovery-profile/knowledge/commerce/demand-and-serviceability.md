@@ -95,14 +95,15 @@ internal contrast (mobile vs desktop) as the answer.
 Store A, a regional grocery chain, converts 12% of checkout sessions (720 of 6,000); its sister
 Store B, same checkout, converts 25%, a 13-point gap. Sessions with no shipping option convert
 almost nothing, so each rate is the share of sessions that got an option times the conversion
-of those sessions: Store A 55% × 21.8% (720 of 3,300), Store B 96% × 26%. Split on the original denominator:
+of those sessions: Store A 55% × 21.8% (720 of 3,300), Store B 96% × 26%. Split on the
+original denominator:
 
 - option share: (96% − 55%) × 26% ≈ 10.7 points;
 - conversion among sessions with an option: 55% × (26% − 21.8%) ≈ 2.3 points.
 
 Of Store A's 2,700 sessions with no option, 1,400 come from one national campaign (out of area,
 owner marketing) and 1,300 are in the area (stock or network, owner supply). Reading: about 11
-of the 13 points are carts Store A cannot serve, roughly half from the campaign; the 2 points
+of the 13 points are carts Store A cannot serve, roughly half from the campaign; the 2.3 points
 among carts with an option stay unexplained. Without the campaign, mobile converts 14% and
 desktop 20%: that 6-point gap is a candidate to investigate in the checkout, unexplained until
 a mechanism is found. The no-option screen is a dead end worth fixing for the shoppers who are
