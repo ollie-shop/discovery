@@ -21,7 +21,7 @@ Namespaced ids: `device:mobile`, `visitor:returning`, `browser:safari`, `band:30
 
 ## Before the levels: who arrives
 
-Cut by acquisition first: campaign, channel and visitor region, one level each, not nested. A source the target cannot serve or that never converts changes what every level below means, because it is unevenly spread across devices and visitor types. Record the cut in coverage even when clean, then walk the levels twice when a source was flagged: with and without it. In commerce, add the serviceability cut (`commerce/demand-and-serviceability`). These cuts are not optional under a turn or cost budget: drop a free level instead.
+Cut by acquisition first, when the data has the fields: campaign, channel and visitor region, one level each, not nested. A field with no values is recorded as not available. A source the target cannot serve or that never converts changes what every level below means, because it is unevenly spread across devices and visitor types. Record the cut in coverage even when clean, then walk the levels twice when a source was flagged: with and without it. When the target is a store and `commerce/demand-and-serviceability` is loaded, add its serviceability cut. If a turn or cost budget forces a choice, keep these cuts and skip a free level.
 
 ## Fixed levels (every branch walks them in order)
 

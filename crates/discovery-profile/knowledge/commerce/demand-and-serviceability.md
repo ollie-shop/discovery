@@ -6,7 +6,7 @@ roles: [recon, data_analyst, strategist, judge, reporter]
 industries: [commerce]
 always: false
 audience: public
-priority: 84
+priority: 83
 tags: [acquisition, campaign, region, serviceability, shipping, stock, coverage, traffic-mix]
 ---
 <!-- audience: public — portable method, no merchant, store or data-source specifics -->
@@ -17,6 +17,10 @@ A checkout converts only the carts the store is able to deliver or hand over. A 
 delivery and no pickup option leaves at the shipping step whatever the interface does. Until
 that share is known, every gap measured downstream (device, step, payment, new vs returning)
 is partly a statement about who arrived, not about the experience.
+
+It matters most where fulfilment depends on the shopper's area or on local stock (see the
+reasoning under the next table). Elsewhere the two cuts below are still cheap: run them and
+record them, even when they come back clean.
 
 ## Three kinds of cart no interface converts
 
@@ -38,7 +42,9 @@ number, also when it is clean.
 
 1. **Acquisition.** Sessions and conversions by campaign, then by channel and by visitor
    region. Flag any source with a meaningful volume (at least 100 sessions in the window) and a
-   conversion rate under a quarter of the store's.
+   conversion rate under a quarter of the store's. These thresholds are a reasoned default, not
+   a benchmark: on a low-traffic store or a short window, use the intervals in
+   `core/validation-and-stats` instead.
 2. **Serviceability.** Share of carts that received no fulfilment option after the address or
    postal code, overall and by campaign and region. Sources, best first: a per-cart read of the
    offered options; an event that reports what the shipping step had to offer; the shipping
@@ -81,7 +87,8 @@ is the shopper told as early as the store can know (product page, cart) that the
 served; does the no-option state say why and offer the next step (another address, pickup
 nearby, a similar item in stock); does anything else on the page change in that state (totals,
 discounts, promises of free shipping) in a way the shopper will read as a penalty. Size it on
-no-option carts as a ceiling and expect a small recoverable share.
+no-option carts as a ceiling. Reasoning, not a measured rate: expect a small recoverable share,
+because most of these shoppers are outside the area or want an item that is not in stock.
 
 ## When the goal compares the store with another
 
