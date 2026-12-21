@@ -62,6 +62,7 @@ Everything in this directory is `audience: public`. Examples use fictional store
 | `commerce/checkout-journey` | The checkout journey: stages, what each settles and carries forward, cross-stage rules, the item shape |
 | `commerce/checkout-journey/{cart,cart-items,identification,shipping,payment,confirmation}` | One pack per stage: what it must show, rules, states, items with defaults, signals and measures |
 | `commerce/checkout-scenarios` | Flow-type matrix |
+| `commerce/demand-and-serviceability` | Who arrives and whether the store can serve them, before any funnel gap: the two cuts, sizing, owners |
 | `commerce/levers-economics` | Business levers, break-even, strategy format |
 | `commerce/checkout-copy` | Microcopy craft |
 | `commerce/design-judging-rubric` | Advisory rubric for drafted UI changes |
