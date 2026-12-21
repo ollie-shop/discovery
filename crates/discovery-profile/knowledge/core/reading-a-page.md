@@ -37,8 +37,8 @@ measure instead of the screenshot.
 Reasoning from real runs, not a measured rate: costly defects often live in the difference
 between two states of the same screen. Around every input that changes what the page shows or
 offers (address or postal code, shipping choice, coupon, quantity, payment method) record the
-same four things before and after. An input that changes nothing until submit needs only the
-state after submit.
+same four things before and after. For an input that changes nothing until submit, "before" is
+the state before you type it and "after" the state after submit.
 
 1. the lines of the order summary and the total;
 2. which primary action is enabled;
