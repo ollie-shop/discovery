@@ -26,9 +26,10 @@ is partly a statement about who arrived, not about the experience.
 | In-area, no stock | the area is served, but no fulfilment point that serves the channel has the item | catalog and supply: stock shown vs stock real |
 | Method mismatch | only pickup exists where the shopper expected delivery, or the reverse | logistics: network and carrier coverage |
 
-Regional stores, stores fulfilled from physical shops, perishable or regulated goods and
-marketplaces with local sellers are the usual cases. A national store with one warehouse rarely
-has the first kind and often has the second.
+**Reasoning, not a measured benchmark:** regional stores, stores fulfilled from physical shops,
+perishable or regulated goods and marketplaces with local sellers may be especially exposed. A
+national store with one warehouse may face less out-of-area demand but still lack stock. Check
+both on the target; store type alone does not establish either share.
 
 ## Two cuts that are never skipped
 
@@ -43,7 +44,8 @@ number, also when it is clean.
    offered options; an event that reports what the shipping step had to offer; the shipping
    step's completion rate by region as a proxy (label it inferred).
 
-If neither can be computed, say so in the first lines of the report and treat every
+If either cut cannot be computed, record which one is missing and why in the coverage ledger
+and the first lines of the report. When serviceability cannot be computed, treat every
 shipping-step finding as unsplit between coverage and interface.
 
 ## Reading the result
@@ -52,7 +54,9 @@ shipping-step finding as unsplit between coverage and interface.
   paid traffic the store cannot serve. Sibling campaigns that name a region make the contrast.
 - A served region with a high no-option share points to stock or network, not to the page.
 - Recompute the device and step gaps without the flagged sources and report both versions. A
-  gap that survives is a property of the experience; one that shrinks was traffic mix.
+  gap that shrinks was traffic mix. A gap that survives is a candidate for the experience, not
+  yet its cause: stock, delivery coverage and product mix can still differ between devices, so
+  it stays unexplained until a mechanism is located.
 - The interface cannot tell "no carrier reaches here" from "nothing in stock": the store's
   logistics and inventory configuration can. Ask for it, do not guess.
 
@@ -88,12 +92,13 @@ internal contrast (mobile vs desktop) as the answer.
 
 ## Example (fictional)
 
-Store A, a regional pharmacy chain, converts 9% of checkout sessions; its sister Store B, same
-checkout, converts 33%. In Store A two national campaigns bring 400 of 2,200 sessions and 2
-orders; 80% of the sessions that reach the shipping options see none. Without the two campaigns
-mobile converts 8% and desktop 19%. Reading: most of the A-B gap is demand Store A cannot
-serve (owner: marketing, then supply); a mobile gap of 11 points survives and is the checkout
-item; the no-option screen is a dead end worth fixing for the shoppers who are in the area.
+Store A, a regional grocery chain, converts 12% of checkout sessions; its sister Store B, same
+checkout, converts 25%. In Store A one national campaign brings 1,500 of 6,000 sessions and 9
+orders; 60% of the sessions that reach the shipping options see none. Without that campaign
+mobile converts 14% and desktop 20%. Reading: most of the A-B gap is demand Store A cannot
+serve (owner: marketing, then supply). A mobile gap of 6 points survives: it is a candidate to
+investigate in the checkout, still unexplained until a mechanism is found. The no-option screen
+is a dead end worth fixing for the shoppers who are in the area.
 
 ## Anti-patterns
 
