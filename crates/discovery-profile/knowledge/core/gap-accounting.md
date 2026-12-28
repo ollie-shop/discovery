@@ -51,6 +51,7 @@ Order of work:
 
 A bug is a failure with a deterministic mechanism: error code, a payment method at zero paid, a field that never reaches a downstream system, a success screen on an unpaid order. It needs a size, not a significance test; a small bug stays on the list with its small number.
 
+- With `data_event_scan`, start from its list: every event and error code per funnel step, against the sessions that reached the same step without it, BH-corrected, with names that hit the same sessions grouped into one row. Each row it flags is a bug, a measurement issue or a dismissal with its number. The steps below cover what it cannot see.
 - Enumerate: every error code by service, plus silent failures (events named `*_not_ready`, `*_failed`, `*denied*`); success screen vs final order status; payment methods at zero in one group while the other has dozens (a missing renderer until proven otherwise).
 - Keep what blocks an order (create-order failures, or an action with no way forward). A failing recommendation shelf is volume, not a blocker.
 - Group by **mechanism one fix removes**. Three codes from one wallet are one row; one code produced by two mechanisms is split. An error naming a state ("no inventory") is a symptom: find what produced the state.

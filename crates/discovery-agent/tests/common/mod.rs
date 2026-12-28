@@ -204,6 +204,9 @@ pub fn registry(tools: Vec<Arc<dyn Tool>>) -> ToolRegistry {
 
 // ------------------------------------------------------------------ fake data + browser
 
+/// What the fake `data_event_scan` returns.
+pub const FAKE_EVENT_SCAN: &str = "event scan · confirmed | shipping | error:FAKE_SCAN_ROW";
+
 pub fn fake_data_tools() -> ToolRegistry {
     registry(vec![
         Arc::new(FnTool::new("data_catalog", "data", true, |_, _| {
@@ -215,6 +218,9 @@ pub fn fake_data_tools() -> ToolRegistry {
             Ok(ToolOutput::json(
                 &json!({"steps": [{"key": "cart", "sessions": 60000}, {"key": "purchase", "sessions": 1500}]}),
             ))
+        })),
+        Arc::new(FnTool::new("data_event_scan", "data", true, |_, _| {
+            Ok(ToolOutput::text(FAKE_EVENT_SCAN))
         })),
     ])
 }

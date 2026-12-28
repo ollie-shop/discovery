@@ -15,12 +15,12 @@ use discovery_core::defs::ShopperProfile;
 use discovery_core::model::*;
 use discovery_core::{
     DataCoverage, HARNESS_VERSION, Phase, PhaseStats, Report, RunEvent, RunInfo, RunStatus,
-    ToolRegistry, Toolset, ToolsetFactory, Usage,
+    ToolCtx, ToolRegistry, Toolset, ToolsetFactory, Usage,
 };
 use discovery_llm::Effort;
 use futures::StreamExt;
 
-use crate::agent::run_agent;
+use crate::agent::{run_agent, run_tool};
 use crate::board::{BoardConfig, BoardToolkit, board_summary, hypothesis_line};
 use crate::prompts::{PromptInputs, system_prompt};
 use crate::report::{ReportInputs, build_report, pick_recommended, rank_hypotheses, write_report};
@@ -584,6 +584,7 @@ impl Engine {
         let Some(data) = self.deps.data.clone().filter(|d| !d.is_empty()) else {
             return "skipped: no data tools (heuristic + experience run)".into();
         };
+        let scan = self.event_scan(&data).await;
         let board = self.board.registry();
         let tools = merge(&[
             &data,
@@ -595,6 +596,7 @@ impl Engine {
             "Phase: data. Build the measurement ruler, run the checks, turn the gap into N missing conversions \
              per month (bugs first, then segment contributions), record sized segments, evidence, observations \
              and coverage, and sample 3–5 synthetic shoppers for the taste phase.\n\nData level: {:?}.\n\n\
+             Event scan, computed before you started (see *Bugs first*):\n{scan}\n\n\
              Notes from recon:\n{notes}\n\nBoard so far:\n{board}",
             self.deps.coverage.level,
             notes = self.notes_text(12),
@@ -611,6 +613,24 @@ impl Engine {
         let o = run_agent(spec, &self.rt).await;
         self.absorb(&o);
         format!("{:?}: {}", o.status, truncate(&o.summary, 300))
+    }
+
+    /// The `data_event_scan` result for the analyst's task: every run starts from the same list,
+    /// whatever queries the model would have thought of.
+    async fn event_scan(&self, data: &ToolRegistry) -> String {
+        let Some(tool) = data.get("data_event_scan") else {
+            return "not available (no data_event_scan tool)".into();
+        };
+        let ctx = ToolCtx {
+            run: self.rt.run.clone(),
+            agent_id: "engine".into(),
+            phase: Phase::Data,
+        };
+        // Through `run_tool`, so cancelling the run does not wait for the scan to finish.
+        match run_tool(tool, &ctx, serde_json::json!({})).await {
+            Ok(out) => truncate(&out.text_content(), 12_000),
+            Err(e) => format!("not available: {e}"),
+        }
     }
 
     fn shoppers(&self) -> Vec<ShopperProfile> {

@@ -229,8 +229,9 @@ pub fn data_tools(ws: Arc<DataWorkspace>, cfg: DataToolsConfig) -> Vec<Arc<dyn T
 pub struct DataToolsConfig { pub dimensions: Vec<DimensionDef>, pub taxonomies: Vec<TaxonomyDef>, pub funnels: Vec<FunnelDef>, pub currency: Option<String> }
 ```
 
-Data tools (category `data`): `data_catalog`, `data_query`, `data_funnel`,
-`data_segment_tree`, `data_segments` (taxonomy rules), `data_clusters`, `data_compare`
+Data tools (category `data`): `data_catalog`, `data_query`, `data_funnel`, `data_event_scan`
+(events and error codes that go with stalling at a funnel step; the engine runs it before the data
+analyst), `data_segment_tree`, `data_segments` (taxonomy rules), `data_clusters`, `data_compare`
 (two cohorts: z, CI), `data_sample_size`, `data_timeseries`, `data_shopper_profiles`
 (sample synthetic shopper profiles from real distributions).
 
