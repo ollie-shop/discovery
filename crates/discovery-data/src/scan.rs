@@ -434,12 +434,37 @@ fn merge(
             .then(out[a].z.total_cmp(&out[b].z))
             .then(rank(a).cmp(&rank(b)))
     });
-    let mut groups: Vec<Vec<usize>> = Vec::new();
-    for i in order {
-        match groups.iter_mut().find(|g| g.iter().all(|&j| same(i, j))) {
-            Some(g) => g.push(i),
-            None => groups.push(vec![i]),
+    // A group can only take `i` if it holds one of `i`'s partners, so only those groups are checked.
+    let mut partners: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for &(a, b) in shared.keys() {
+        if same(a, b) {
+            partners.entry(a).or_default().push(b);
+            partners.entry(b).or_default().push(a);
         }
+    }
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut group_of: BTreeMap<usize, usize> = BTreeMap::new();
+    for i in order {
+        let mut candidates: Vec<usize> = partners
+            .get(&i)
+            .into_iter()
+            .flatten()
+            .filter_map(|j| group_of.get(j).copied())
+            .collect();
+        candidates.sort_unstable();
+        candidates.dedup();
+        let g = match candidates
+            .into_iter()
+            .find(|&g| groups[g].iter().all(|&j| same(i, j)))
+        {
+            Some(g) => g,
+            None => {
+                groups.push(Vec::new());
+                groups.len() - 1
+            }
+        };
+        groups[g].push(i);
+        group_of.insert(i, g);
     }
     Ok(groups
         .into_iter()
@@ -536,19 +561,16 @@ impl ScanResult {
             .len()
             .max(self.cleared.len())
             .max(self.too_few.len());
-        if longest > offset + top || offset > 0 {
+        let end = offset.saturating_add(top);
+        if longest > end || offset > 0 {
             out.push_str(&format!(
-                "Rows {}–{} of each list shown ({} flagged, {} cleared, {} too few).{}\n",
-                offset + 1,
-                offset + top,
+                "Rows {}–{end} of each list shown ({} flagged, {} cleared, {} too few).{}\n",
+                offset.saturating_add(1),
                 self.rows.len(),
                 self.cleared.len(),
                 self.too_few.len(),
-                if longest > offset + top {
-                    format!(
-                        " Call again with the same inputs and offset {} for the next ones.",
-                        offset + top
-                    )
+                if longest > end {
+                    format!(" Call again with the same inputs and offset {end} for the next ones.")
                 } else {
                     String::new()
                 }
