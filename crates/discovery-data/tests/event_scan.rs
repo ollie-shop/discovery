@@ -236,4 +236,7 @@ fn lists_past_top_are_read_with_offset() {
     let (a, b) = (rows(&first), rows(&second));
     assert_eq!((a.len(), b.len()), (1, 1), "{first}\n{second}");
     assert_ne!(a, b);
+    // An offset past every list (even the largest) shows no rows and does not overflow.
+    let past = r.to_text(30.0, 20, usize::MAX);
+    assert!(rows(&past).is_empty(), "{past}");
 }
