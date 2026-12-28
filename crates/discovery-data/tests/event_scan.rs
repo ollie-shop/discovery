@@ -240,3 +240,60 @@ fn lists_past_top_are_read_with_offset() {
     let past = r.to_text(30.0, 20, usize::MAX);
     assert!(rows(&past).is_empty(), "{past}");
 }
+
+#[test]
+fn a_step_value_shared_by_two_funnel_steps_is_placed_by_time() {
+    // Shipping and payment both carry `step = checkout` and differ by event name. A quarter of the
+    // sessions get `card_declined` (step `checkout`) after the payment view and never convert.
+    let dir = tempfile::tempdir().unwrap();
+    let mut sessions = String::from("session_id,started_at,device,converted\n");
+    let mut events = String::from("session_id,ts,name,step\n");
+    for i in 0..400 {
+        let sid = format!("s{i:03}");
+        let ts = |m: u32| format!("2026-11-01 10:{m:02}:{:02}", i % 60);
+        writeln!(events, "{sid},{},step_view,cart", ts(0)).unwrap();
+        writeln!(events, "{sid},{},shipping_view,checkout", ts(3)).unwrap();
+        writeln!(events, "{sid},{},payment_view,checkout", ts(5)).unwrap();
+        let declined = i % 4 == 1;
+        if declined {
+            writeln!(events, "{sid},{},card_declined,checkout", ts(6)).unwrap();
+        }
+        let converted = !declined && i % 5 != 0;
+        writeln!(sessions, "{sid},{},mobile,{converted}", ts(0)).unwrap();
+    }
+    let ws = DataWorkspace::in_memory().unwrap();
+    for (table, body) in [("sessions", &sessions), ("events", &events)] {
+        let path = dir.path().join(format!("{table}.csv"));
+        std::fs::write(&path, body).unwrap();
+        ws.ingest_file(table, &path, FileFormat::Csv, &BTreeMap::new(), "test")
+            .unwrap();
+    }
+    ws.finalize(&FeatureSpec::default()).unwrap();
+    let step = |key: &str, event: &str, step: &str| FunnelStep {
+        key: key.into(),
+        label: key.into(),
+        events: vec![event.into()],
+        steps: vec![step.into()],
+        path_regex: None,
+        from_conversions: false,
+    };
+    let def = FunnelDef {
+        id: "checkout".into(),
+        label: "Checkout".into(),
+        unit: "session".into(),
+        steps: vec![
+            step("cart", "step_view", "cart"),
+            step("shipping", "shipping_view", "checkout"),
+            step("payment", "payment_view", "checkout"),
+        ],
+    };
+    let r = scan::run(&ws, &def, &ScanOptions::default()).unwrap();
+    let declined: Vec<_> = r
+        .rows
+        .iter()
+        .filter(|r| r.marks.iter().any(|m| m == "card_declined"))
+        .collect();
+    assert_eq!(declined.len(), 1, "{}", r.to_text(30.0, 20, 0));
+    assert_eq!(declined[0].step, "payment");
+    assert_eq!(declined[0].status, scan::Status::Confirmed);
+}
