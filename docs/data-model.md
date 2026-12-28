@@ -281,7 +281,8 @@ phase and puts its text in the data analyst's task, so every run starts from the
   step still count at the later ones. **Pass** = reached a later step, or converted.
 - **Marks**: every event name (with `:<code>` when its props carry `error_code`, `code` or
   `status_code`) and every `errors` row (`error:<code>`, else `error:<kind>`). A mark takes its
-  own `step` when that names a funnel step, else the step of the session's last step hit before it.
+  own `step` when that names exactly one funnel step, else the step of the session's last step hit
+  before it (a `step` value shared by several funnel steps is placed this way).
   An event without `ts` still counts toward the step it hits; a mark with neither `ts` nor its own
   step cannot be placed, and the scan says how many it left out.
 - **Test**: for each step × group × mark with at least `min_sessions` (default 30) sessions with and
@@ -289,7 +290,8 @@ phase and puts its text in the data analyst's task, so every run starts from the
   tested cells. `confirmed`: lower pass and q ≤ `fdr` (default 0.10). `candidate`: lower pass and
   an uncorrected p < 0.05, not confirmed; it needs a mechanism, a reproduction or a second window.
 - **Size**: lost passes and lost conversions = with-mark sessions × (rate without − rate with), so the
-  baseline is the same step; conversions are also shown per month.
+  baseline is the same step; conversions are also shown per month, over the days a `filter` covers
+  (its first to last session) or the whole window without one.
 - **One mechanism, several names**: shown marks of one step and group merge into one row
   (`name (+N)`, every name listed under the table) when each shares ≥ 90% of the sessions with
   every other member, both ways. The strongest member (confirmed before candidate before untested,

@@ -2,7 +2,7 @@
 //! and error code, Benjamini–Hochberg corrected and merged by mechanism. Method and output:
 //! `docs/data-model.md`, *Event scan*.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::bail;
 use discovery_core::defs::{FunnelDef, FunnelStep};
@@ -134,6 +134,20 @@ fn ctes(def: &FunnelDef, opts: &ScanOptions) -> anyhow::Result<String> {
     if steps.is_empty() {
         bail!("funnel `{}` has no session steps to scan", def.id);
     }
+    let own_names = |st: &FunnelStep| -> Vec<String> {
+        if st.steps.is_empty() && st.events.is_empty() && st.path_regex.is_none() {
+            vec![st.key.clone()]
+        } else {
+            st.steps.clone()
+        }
+    };
+    // A `step` value shared by several funnel steps does not say which one; time places it.
+    let mut uses: BTreeMap<String, usize> = BTreeMap::new();
+    for st in &steps {
+        for n in own_names(st).into_iter().collect::<BTreeSet<_>>() {
+            *uses.entry(n).or_default() += 1;
+        }
+    }
     let mut hits = Vec::new();
     let mut own = Vec::new();
     for (i, st) in steps.iter().enumerate() {
@@ -143,12 +157,10 @@ fn ctes(def: &FunnelDef, opts: &ScanOptions) -> anyhow::Result<String> {
             "SELECT e.session_id, {k} AS k, e.ts FROM events e WHERE e.session_id IS NOT NULL AND {}",
             step_predicate(st)?
         ));
-        let names: Vec<String> =
-            if st.steps.is_empty() && st.events.is_empty() && st.path_regex.is_none() {
-                vec![st.key.clone()]
-            } else {
-                st.steps.clone()
-            };
+        let names: Vec<String> = own_names(st)
+            .into_iter()
+            .filter(|n| uses.get(n) == Some(&1))
+            .collect();
         if !names.is_empty() {
             own.push(format!(
                 "WHEN r.step IN ({}) THEN {k}",

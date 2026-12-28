@@ -455,3 +455,41 @@ async fn event_scan_finds_the_planted_issues_without_a_model() {
         "{by}"
     );
 }
+
+#[tokio::test]
+async fn event_scan_scales_a_date_filter_to_its_own_days() {
+    let (dir, ws) = synth_ws(6000).await;
+    let tools = data_tools(ws.clone(), DataToolsConfig::default());
+    let ctx = common::tool_ctx(dir.path());
+    // Lost conv/month of the Safari error row: the table's last column.
+    let monthly = |t: &str| -> f64 {
+        let row = t
+            .lines()
+            .find(|l| l.starts_with("confirmed |") && l.contains("TypeError_continue_btn"))
+            .unwrap_or_else(|| panic!("{t}"));
+        row.trim_end_matches('|')
+            .rsplit('|')
+            .next()
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap()
+    };
+    let all = common::call(&tools, &ctx, "data_event_scan", json!({}))
+        .await
+        .text_content();
+    let half = common::call(
+        &tools,
+        &ctx,
+        "data_event_scan",
+        json!({"filter": "day < DATE '2026-10-16'"}),
+    )
+    .await
+    .text_content();
+    let (all, half) = (monthly(&all), monthly(&half));
+    // Half the window at the same rate loses about as much per month, not half as much.
+    assert!(
+        half > 0.75 * all && half < 1.33 * all,
+        "all {all}, first half {half}"
+    );
+}

@@ -127,6 +127,19 @@ fn window_days(ws: &DataWorkspace) -> f64 {
         .unwrap_or(1.0)
 }
 
+/// Workspace days between the first and last session a `filter` keeps, so a date filter scales to
+/// its own span and a segment filter to the whole window.
+fn filtered_window_days(ws: &DataWorkspace, filter: &str) -> f64 {
+    ws.scalar_f64(&format!(
+        "WITH f AS (SELECT min(day) AS a, max(day) AS b FROM session_features WHERE coalesce(({filter}), false))
+         SELECT greatest(count(DISTINCT CAST(s.started_at AS DATE)), 1) FROM sessions s, f
+         WHERE CAST(s.started_at AS DATE) BETWEEN f.a AND f.b"
+    ))
+    .ok()
+    .flatten()
+    .unwrap_or_else(|| window_days(ws))
+}
+
 fn require_sessions(ws: &DataWorkspace) -> Result<(), ToolError> {
     let n = ws.count("sessions").map_err(fail)?;
     if n == 0 {
@@ -773,8 +786,12 @@ fn event_scan_tool(s: &Shared, _ctx: &ToolCtx, input: Value) -> Result<ToolOutpu
         fdr,
     };
     let r = scan::run(&s.ws, &def, &opts).map_err(fail)?;
+    let days = match &opts.filter {
+        Some(flt) => filtered_window_days(&s.ws, flt),
+        None => window_days(&s.ws),
+    };
     let text = r.to_text(
-        window_days(&s.ws),
+        days,
         f.top.unwrap_or(20).clamp(1, 60),
         f.offset.unwrap_or(0),
     );
