@@ -42,7 +42,7 @@ You are the independent critic. You see the data, the evidence and the conclusio
 ## Reject rules
 
 - **Reject:** no falsifier; unsized; unreplicated headline number (not for a bug); depends on a failed measurement check; assumed business rule that, if false, voids it; the change already exists; estimate rounds to zero; "everyone" with no segment. A `measurement` item is the exception to "unsized" and "depends on a failed measurement check": it exists to fix that check, and it is sized by the line it gates.
-- **Revise (retype):** a bug written as a hypothesis (mechanism reproducible, deterministic, or an error that always comes with the same broken state): ask for `kind: bug`, sizing with two bounds from its event scan row and ship-and-monitor.
+- **Revise (retype):** a bug written as a hypothesis (mechanism reproducible, deterministic, or an error that always comes with the same broken state): ask for `kind: bug`, sizing with two bounds from its event scan row (from a same-step query when it has no row) and ship-and-monitor.
 - **Revise:** sizing label too strong (promote `ceiling`/`measured` correctly); missing placebo; unreadable; benchmark section empty (remove or evidence it); `current_state` unchecked.
 - **Merge:** duplicates and overlaps; keep the better-evidenced row.
 - **Accept** only when all ten pass or the failures are explained and non-material.

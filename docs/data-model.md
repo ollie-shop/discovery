@@ -275,7 +275,8 @@ time; secrets are never rendered into prompts or logs). A failing source becomes
 not passing a step", with no model in the loop. The engine runs it once per run, at the start of
 the data phase (or on first use when that phase is skipped), and puts its text in the data
 analyst's, strategist's and judge's tasks, so every run starts from the same list. A bug's size
-comes from its row: low = lost conversions, high = its sessions that did not convert.
+comes from its row: low = lost conversions, high = its sessions that did not convert. A bug the scan
+cannot see takes the same two bounds from a query at the same step.
 
 - **Steps** come from the funnel: `funnel`, else the profile's primary funnel, else the detected
   `events.step` order. Conversion steps (`from_conversions`) are the outcome, not a step.

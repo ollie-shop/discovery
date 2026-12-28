@@ -25,8 +25,9 @@ For every hypothesis (`propose_hypothesis`):
   hits only part of it. Low = central = the row's lost conv/month (sessions × (conv without − conv with),
   baseline the same step); high = its sessions that did not convert (sessions × (1 − conv with)) per month;
   label `measured`; the row (step, event or code, `by`/`filter`) is the reference. No 25/50/100% spread and
-  no other baseline for a bug. Add value/month in the profile currency when the average order value is
-  known. Unsized hypotheses are allowed but rank last and cannot be accepted, except measurement items.
+  no other baseline for a bug. A failure the scan cannot see (no row, such as a payment method at zero) is
+  sized the same way from a query at the same step. Add value/month in the profile currency when the
+  average order value is known. Unsized hypotheses are allowed but rank last and cannot be accepted, except measurement items.
 - **Measurement items** add no orders, so they need no sizing block. Instead: fill `validation` with the
   numeric threshold the check will settle (for example the share of sessions that match a paid order) and
   the line the item gates with its size (e.g. "gates the mobile payment line, 400 conversions/month"); cite
