@@ -75,7 +75,7 @@ jobs:
           jq -e 'any(.labels[]; .name == "needs-product-decision")' <<< "$item" > /dev/null && skip "already flagged"
           { echo "kind=$kind"; echo "number=$(jq -r .number <<< "$item")"; } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.item.outputs.number
         with:
           # main, even for a pull request aimed at another branch
@@ -228,7 +228,7 @@ jobs:
         issue:117 issue:125 issue:106 issue:39 issue:37 issue:128 issue:132 issue:29
         pr:112 pr:123
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
